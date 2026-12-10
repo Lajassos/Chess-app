@@ -1385,85 +1385,25 @@ function buildTrackedPieces(startFen, historyMoves) {
 // ============================================================================
 // SVG CHESS PIECES (NEO, CLASSIC STAUNTON, MINIMALIST) + CANVAS EXPORT HELPER
 // ============================================================================
+const CBURNETT_PIECES = {
+  "wK": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linejoin=\"miter\" d=\"M22.5 11.63V6M20 8h5\"/><path fill=\"#fff\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5\"/><path fill=\"#fff\" d=\"M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z\"/><path d=\"M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0\"/></g>",
+  "wQ": "<g fill=\"#fff\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path d=\"M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0m16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0\"/><path stroke-linecap=\"butt\" d=\"M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14z\"/><path stroke-linecap=\"butt\" d=\"M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z\"/><path fill=\"none\" d=\"M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0\"/></g>",
+  "wR": "<g fill=\"#fff\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linecap=\"butt\" d=\"M9 39h27v-3H9zm3-3v-4h21v4zm-1-22V9h4v2h5V9h5v2h5V9h4v5\"/><path d=\"m34 14-3 3H14l-3-3\"/><path stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M31 17v12.5H14V17\"/><path d=\"m31 29.5 1.5 2.5h-20l1.5-2.5\"/><path fill=\"none\" stroke-linejoin=\"miter\" d=\"M11 14h23\"/></g>",
+  "wB": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><g fill=\"#fff\" stroke-linecap=\"butt\"><path d=\"M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z\"/><path d=\"M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z\"/><path d=\"M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z\"/></g><path stroke-linejoin=\"miter\" d=\"M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5\"/></g>",
+  "wN": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path fill=\"#fff\" d=\"M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21\"/><path fill=\"#fff\" d=\"M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3\"/><path fill=\"#000\" d=\"M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5\"/></g>",
+  "wP": "<path fill=\"#fff\" stroke=\"#000\" stroke-linecap=\"round\" stroke-width=\"1.5\" d=\"M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z\"/>",
+  "bK": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linejoin=\"miter\" d=\"M22.5 11.6V6\"/><path fill=\"#000\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5\"/><path fill=\"#000\" d=\"M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z\"/><path stroke-linejoin=\"miter\" d=\"M20 8h5\"/><path stroke=\"#ececec\" d=\"M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9\"/><path stroke=\"#ececec\" d=\"M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0\"/></g>",
+  "bQ": "<g fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><g stroke=\"none\"><circle cx=\"6\" cy=\"12\" r=\"2.75\"/><circle cx=\"14\" cy=\"9\" r=\"2.75\"/><circle cx=\"22.5\" cy=\"8\" r=\"2.75\"/><circle cx=\"31\" cy=\"9\" r=\"2.75\"/><circle cx=\"39\" cy=\"12\" r=\"2.75\"/></g><path stroke-linecap=\"butt\" d=\"M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5z\"/><path stroke-linecap=\"butt\" d=\"M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z\"/><path fill=\"none\" stroke-linecap=\"butt\" d=\"M11 38.5a35 35 1 0 0 23 0\"/><path fill=\"none\" stroke=\"#ececec\" d=\"M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0\"/></g>",
+  "bR": "<g fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linecap=\"butt\" d=\"M9 39h27v-3H9zm3.5-7 1.5-2.5h17l1.5 2.5zm-.5 4v-4h21v4z\"/><path stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M14 29.5v-13h17v13z\"/><path stroke-linecap=\"butt\" d=\"M14 16.5 11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z\"/><path fill=\"none\" stroke=\"#ececec\" stroke-linejoin=\"miter\" stroke-width=\"1\" d=\"M12 35.5h21m-20-4h19m-18-2h17m-17-13h17M11 14h23\"/></g>",
+  "bB": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><g fill=\"#000\" stroke-linecap=\"butt\"><path d=\"M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-2 3-2 3-2z\"/><path d=\"M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z\"/><path d=\"M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z\"/></g><path stroke=\"#ececec\" stroke-linejoin=\"miter\" d=\"M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5\"/></g>",
+  "bN": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path fill=\"#000\" d=\"M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21\"/><path fill=\"#000\" d=\"M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-2 2.5-3c1 0 1 3 1 3\"/><path fill=\"#ececec\" stroke=\"#ececec\" d=\"M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.43-9.75a.5 1.5 30 1 1-.86-.5.5 1.5 30 1 1 .86.5\"/><path fill=\"#ececec\" stroke=\"none\" d=\"m24.55 10.4-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34s-5.79-6.64-9.19-7.16z\"/></g>",
+  "bP": "<path stroke=\"#000\" stroke-linecap=\"round\" stroke-width=\"1.5\" d=\"M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z\"/>"
+};
+
 function getPieceSvgMarkup(type, color, pieceSetId = 'neo') {
-  const isW = color === 'w';
-  const fill = isW ? '#F7F5EE' : '#1E2430';
-  const shade = isW ? '#DDD7C8' : '#131720';
-  const stroke = isW ? '#1B273D' : '#0E121A';
-  const inner = isW ? '#1B273D' : '#D9DFEA';
-  const sw = pieceSetId === 'minimal' ? 1.85 : 1.55;
-
-  let body = '';
-  if (type === 'p') {
-    body = `
-      <circle cx="22.5" cy="11.5" r="5.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M23.5 6.8 A5.2 5.2 0 0 1 25.8 15.8 A4.8 4.8 0 0 0 23.5 6.8 Z" fill="${shade}"/>
-      <rect x="16" y="16.4" width="13" height="2.6" rx="1.3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M18.2 19 C17.8 24.5 15.5 30 14 34.5 H31 C29.5 30 27.2 24.5 26.8 19 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M24.2 19.5 C25.2 25 27.2 29.8 28.8 34 H30.2 C28.8 29.8 26.8 24.8 26.2 19.5 Z" fill="${shade}"/>
-      <rect x="11" y="34.5" width="23" height="3.2" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <rect x="9" y="37.7" width="27" height="3.8" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-    `;
-  } else if (type === 'r') {
-    body = `
-      <path d="M11 7.5 H15.8 V11.2 H19.8 V7.5 H25.2 V11.2 H29.2 V7.5 H34 V15 L30.5 18 V31.5 L33.5 34.5 H11.5 L14.5 31.5 V18 L11 15 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M26 18 H29.8 V31.2 L32 33.8 H26 Z" fill="${shade}"/>
-      <line x1="11.8" y1="15" x2="33.2" y2="15" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
-      <line x1="14.8" y1="18" x2="30.2" y2="18" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
-      <line x1="14.8" y1="31.5" x2="30.2" y2="31.5" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
-      <rect x="9.8" y="34.5" width="25.4" height="3.2" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <rect x="8.2" y="37.7" width="28.6" height="3.8" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-    `;
-  } else if (type === 'n') {
-    body = `
-      <path d="M12.5 34.8 C13 29 17.5 25.5 21 22 C18.5 22.8 15.5 24 13 24.4 C10 24.8 7.8 22.6 8.2 19.8 C8.5 17.6 10.6 15.8 12.8 13.5 C15 11.2 17 8.4 18.8 6.4 L21.2 9.2 L23.5 6.4 L25.4 10.2 C32.5 12.8 36.2 20.8 35.6 31.5 L34.6 34.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M25.4 10.8 C31.6 13.4 34.8 21 34.2 31.5 L33.4 34.2 H26.8 C28.8 28 29.8 20.5 26.8 11.8 Z" fill="${shade}"/>
-      <path d="M15.8 12.8 C17.4 11.8 19.4 11.8 20.8 12.7 C19.5 14 17.6 14.3 15.8 12.8 Z" fill="${inner}"/>
-      <circle cx="11.2" cy="19.2" r="1.15" fill="${inner}"/>
-      <path d="M9.5 21.8 C10.8 22.5 12.4 22.2 13.4 21.2" fill="none" stroke="${inner}" stroke-width="1.25" stroke-linecap="round"/>
-      <path d="M25.2 11.5 C31.2 15.2 33.2 22.5 30.2 32.2" fill="none" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
-      <rect x="10.2" y="34.8" width="24.6" height="3.1" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <rect x="8.2" y="37.9" width="28.6" height="3.6" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-    `;
-  } else if (type === 'b') {
-    body = `
-      <circle cx="22.5" cy="6.6" r="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M22.5 9.2 C15.2 13.2 12.5 20.2 14.8 28.5 L12.8 32.5 H32.2 L30.2 28.5 C32.5 20.2 29.8 13.2 22.5 9.2 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M23.5 10.6 C29 14.6 31 20.8 29 28.5 L30.4 31.8 H24.5 C26.8 24.5 26.8 16.5 23.5 10.6 Z" fill="${shade}"/>
-      <line x1="18.8" y1="15.2" x2="26.2" y2="21.2" stroke="${inner}" stroke-width="1.7" stroke-linecap="round"/>
-      <line x1="22.5" y1="15.5" x2="22.5" y2="23.5" stroke="${inner}" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="19" y1="19.5" x2="26" y2="19.5" stroke="${inner}" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M14.5 28.8 C18.5 27.6 26.5 27.6 30.5 28.8" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
-      <rect x="10.2" y="32.5" width="24.6" height="2.6" rx="1.3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M9.5 38.2 C14.5 36.2 19 37.8 22.5 39.2 C26 37.8 30.5 36.2 35.5 38.2 L36.8 40.8 C31.2 38.8 26.5 40 22.5 41.4 C18.5 40 13.8 38.8 8.2 40.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-    `;
-  } else if (type === 'q') {
-    body = `
-      <circle cx="6.8" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-      <circle cx="13.8" cy="8.4" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-      <circle cx="22.5" cy="6.8" r="2.4" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-      <circle cx="31.2" cy="8.4" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-      <circle cx="38.2" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-      <path d="M8.2 14.4 L13.8 27.5 L14.8 10.8 L19.8 25.5 L22.5 9.4 L25.2 25.5 L30.2 10.8 L31.2 27.5 L36.8 14.4 L33.2 32.5 H11.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M23.2 11 L25.2 25.5 L30.2 10.8 L31.2 27.5 L36.2 15.2 L32.8 31.8 H25 Z" fill="${shade}"/>
-      <path d="M12.5 29.5 C17.5 28 27.5 28 32.5 29.5" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
-      <rect x="10.2" y="32.5" width="24.6" height="2.8" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M10.5 35.3 H34.5 L36.2 38.8 C31.5 40.5 27 41.2 22.5 41.2 C18 41.2 13.5 40.5 8.8 38.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-    `;
-  } else if (type === 'k') {
-    body = `
-      <path d="M22.5 4.2 V11.2 M18.8 7.5 H26.2" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M22.5 11.4 C19.5 11.4 17.5 13.2 17.5 15.8 C17.5 17.6 19.2 19.2 22.5 20.5 C25.8 19.2 27.5 17.6 27.5 15.8 C27.5 13.2 25.5 11.4 22.5 11.4 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M11.2 31.5 C7.5 23.5 8.8 15.2 15.5 15.2 C18.8 15.2 21 17.5 22.5 20.2 C24 17.5 26.2 15.2 29.5 15.2 C36.2 15.2 37.5 23.5 33.8 31.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M24 19.5 C26.2 16.5 28.8 15.6 31 16 C35.5 16.8 36.2 24 33 31 H25.2 Z" fill="${shade}"/>
-      <path d="M22.5 20.2 V31.2" stroke="${inner}" stroke-width="1.45" stroke-linecap="round"/>
-      <path d="M11.8 29.2 C17 27.5 28 27.5 33.2 29.2" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
-      <rect x="10.2" y="31.5" width="24.6" height="3.1" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M10 34.6 H35 L36.5 38.6 C31.5 40.5 27 41.2 22.5 41.2 C18 41.2 13.5 40.5 8.5 38.6 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-    `;
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">${body}</svg>`;
+  const key = (color === 'w' ? 'w' : 'b') + type.toUpperCase();
+  const inner = CBURNETT_PIECES[key] || '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2.5 2.5 40 40">${inner}</svg>`;
 }
 
 const ChessPieceSvg = React.memo(function ChessPieceSvg({ type, color, pieceSetId = 'neo', className = 'w-full h-full' }) {
@@ -2322,7 +2262,7 @@ function ChessProvider({ children }) {
       setPremoveQueue([]);
       return;
     }
-    if (gameMode === 'bot' && chess.turn() === humanColor && viewPly === history.length) {
+    if ((gameMode === 'bot' || gameMode === 'online') && chess.turn() === humanColor && viewPly === history.length) {
       const [nextPm, ...rest] = premoveQueue;
       setPremoveQueue(rest);
       const timer = setTimeout(() => {
@@ -2761,7 +2701,7 @@ function ChessBoard() {
   const attemptMove = useCallback(
     (from, to, droppedId = null) => {
       if (from === to) return false;
-      const isBotTurnWait = gameMode === 'bot' && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
+      const isBotTurnWait = (gameMode === 'bot' || gameMode === 'online') && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
       if (isBotTurnWait) {
         enqueuePremove(from, to);
         setSelectedSquare(null);
@@ -3110,7 +3050,7 @@ function ChessBoard() {
           return (
             <div
               key={p.id}
-              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[1.2%]"
+              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[0.4%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
                 transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
