@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: #302e2b;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+```[span_2](start_span)[span_2](end_span)
+
+5. Tap **Commit changes** (and confirm).
+
+Once `index.css` shows up next to `ChessPlatform.jsx` and `main.jsx`, tap **`Chess-app`** in the blue breadcrumb link (`Chess-app / src /`) to go back to the main folder, then continue with **Step 2** (adding `public/manifest.json`, `public/sw.js`, and the 3 icon PNGs) and **Step 3** (`.github/workflows/build-apk.yml`) from my previous message[span_3](start_span)[span_3](end_span)[span_4](start_span)[span_4](end_span).
