@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect width="1000" height="1000" fill="#1B273D"/>
+  <g id="drop-shadow" transform="translate(24, 24)">
+    <path d="M 426 136 L 478 188 L 516 146 L 544 218 C 668 272 722 414 714 584 C 710 658 692 710 684 736 L 318 736 C 324 636 378 552 464 476 C 414 494 374 522 336 534 C 282 550 238 516 238 468 C 238 436 262 406 294 368 C 334 320 374 252 414 204 Z" fill="#111928"/>
+    <rect x="275" y="736" width="452" height="58" rx="26" fill="#111928"/>
+    <rect x="240" y="802" width="522" height="68" rx="26" fill="#111928"/>
+  </g>
+  <g id="knight-body">
+    <defs>
+      <clipPath id="body-clip">
+        <path d="M 426 136 L 478 188 L 516 146 L 544 218 C 668 272 722 414 714 584 C 710 658 692 710 684 736 L 318 736 C 324 636 378 552 464 476 C 414 494 374 522 336 534 C 282 550 238 516 238 468 C 238 436 262 406 294 368 C 334 320 374 252 414 204 Z"/>
+      </clipPath>
+    </defs>
+    <path d="M 426 136 L 478 188 L 516 146 L 544 218 C 668 272 722 414 714 584 C 710 658 692 710 684 736 L 318 736 C 324 636 378 552 464 476 C 414 494 374 522 336 534 C 282 550 238 516 238 468 C 238 436 262 406 294 368 C 334 320 374 252 414 204 Z" fill="#F3F1E7"/>
+    <path d="M 544 218 C 668 272 722 414 714 584 C 710 658 692 710 684 736 L 548 736 C 588 618 610 472 572 224 Z" fill="#D3CEBE" clip-path="url(#body-clip)"/>
+    <!-- Eye -->
+    <path d="M 384 292 C 408 276 444 276 468 290 C 446 312 412 318 384 292 Z" fill="#1B273D"/>
+    <!-- Nostril -->
+    <ellipse cx="284" cy="444" rx="16" ry="10" transform="rotate(-18 284 444)" fill="#1B273D"/>
+    <!-- Muzzle smile -->
+    <path d="M 254 476 C 274 486 298 482 316 468" fill="none" stroke="#1B273D" stroke-width="11" stroke-linecap="round"/>
+    <!-- Cheek curve -->
+    <path d="M 476 368 C 502 402 496 448 468 478" fill="none" stroke="#1B273D" stroke-width="11" stroke-linecap="round"/>
+    <!-- Mane line -->
+    <path d="M 544 234 C 652 302 686 448 618 696" fill="none" stroke="#1B273D" stroke-width="12" stroke-linecap="round"/>
+    <!-- Mane cross ticks -->
+    <path d="M 604 288 L 656 276" fill="none" stroke="#1B273D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 648 384 L 702 390" fill="none" stroke="#1B273D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 656 482 L 710 500" fill="none" stroke="#1B273D" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <!-- Upper Base Tier -->
+  <g id="base-upper">
+    <rect x="275" y="736" width="452" height="58" rx="26" fill="#F3F1E7"/>
+    <path d="M 548 736 L 701 736 C 716 736 727 747 727 762 L 727 768 C 727 783 716 794 701 794 L 542 794 Z" fill="#D3CEBE"/>
+    <line x1="316" y1="736" x2="686" y2="736" stroke="#1B273D" stroke-width="6"/>
+  </g>
+  <!-- Lower Base Tier -->
+  <g id="base-lower">
+    <rect x="240" y="802" width="522" height="68" rx="26" fill="#F3F1E7"/>
+    <path d="M 542 802 L 736 802 C 751 802 762 813 762 828 L 762 844 C 762 859 751 870 736 870 L 534 870 Z" fill="#D3CEBE"/>
+    <line x1="274" y1="798" x2="728" y2="798" stroke="#1B273D" stroke-width="7"/>
+  </g>
+</svg>
