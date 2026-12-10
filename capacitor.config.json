@@ -1,0 +1,11 @@
+{
+  "appId": "com.chessplatform.app",
+  "appName": "Chess Platform",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#302e2b"
+  }
+}
