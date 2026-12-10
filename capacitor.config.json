@@ -1,11 +1,11 @@
 {
-  "appId": "com.chessplatform.app",
-  "appName": "Chess Platform",
+  "appId": "com.veritas.chess",
+  "appName": "VERITAS",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#302e2b"
+    "backgroundColor": "#0F172A"
   }
 }

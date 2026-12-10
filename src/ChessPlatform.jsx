@@ -4139,7 +4139,7 @@ function ExportShareModal() {
 
   if (!showExportModal) return null;
 
-  const fullPgn = `[Event "Chess Match"]\n[Site "Web Chess Platform"]\n[Date "${new Date().toISOString().slice(0, 10).replace(/-/g, '.')}"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n${chess.pgn() || '*'}`;
+  const fullPgn = `[Event "Chess Match"]\n[Site "VERITAS"]\n[Date "${new Date().toISOString().slice(0, 10).replace(/-/g, '.')}"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n${chess.pgn() || '*'}`;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowExportModal(false)}>
@@ -4246,8 +4246,8 @@ function SlideOutDrawer() {
       >
         <div className="h-14 px-4 flex items-center justify-between border-b border-[#383632]">
           <div className="flex items-center gap-2 font-bold text-[#f0eee9]">
-            <div className="w-6 h-6"><ChessPieceSvg type="n" color="w" /></div>
-            <span>Chess</span>
+            <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 rounded-[4px]" />
+            <span className="tracking-[0.14em]">VERITAS</span>
           </div>
           <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]">
             <X className="w-5 h-5" />
@@ -4431,9 +4431,9 @@ function TopNavbar() {
           <span className={`w-5 h-[2px] bg-[#d6d4cf] transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
         </TapButton>
 
-        <div className="flex items-center gap-2 select-none">
-          <div className="w-7 h-7"><ChessPieceSvg type="n" color="w" /></div>
-          <span className="font-bold text-[17px] tracking-tight text-[#f0eee9]">Chess</span>
+        <div className="flex items-center gap-2.5 select-none">
+          <img src="/icons/icon-192.png" alt="VERITAS" className="w-7 h-7 rounded-[5px]" />
+          <span className="font-bold text-[17px] tracking-[0.14em] text-[#f0eee9]">VERITAS</span>
         </div>
 
         {/* Desktop Tabs */}
