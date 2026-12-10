@@ -1387,55 +1387,79 @@ function buildTrackedPieces(startFen, historyMoves) {
 // ============================================================================
 function getPieceSvgMarkup(type, color, pieceSetId = 'neo') {
   const isW = color === 'w';
-  const fill = isW ? '#f8f8f6' : '#172135';
-  const stroke = isW ? '#172135' : '#11100f';
-  const accent = isW ? '#d4d1cb' : '#595652';
-  const sw = pieceSetId === 'minimal' ? 2.2 : 1.8;
+  const fill = isW ? '#F7F5EE' : '#1E2430';
+  const shade = isW ? '#DDD7C8' : '#131720';
+  const stroke = isW ? '#1B273D' : '#0E121A';
+  const inner = isW ? '#1B273D' : '#D9DFEA';
+  const sw = pieceSetId === 'minimal' ? 1.85 : 1.55;
 
   let body = '';
   if (type === 'p') {
     body = `
-      <circle cx="22.5" cy="14" r="5.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M16 37 C16 28 19 24 22.5 20.5 C26 24 29 28 29 37 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <rect x="12" y="36" width="21" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <circle cx="22.5" cy="11.5" r="5.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M23.5 6.8 A5.2 5.2 0 0 1 25.8 15.8 A4.8 4.8 0 0 0 23.5 6.8 Z" fill="${shade}"/>
+      <rect x="16" y="16.4" width="13" height="2.6" rx="1.3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M18.2 19 C17.8 24.5 15.5 30 14 34.5 H31 C29.5 30 27.2 24.5 26.8 19 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M24.2 19.5 C25.2 25 27.2 29.8 28.8 34 H30.2 C28.8 29.8 26.8 24.8 26.2 19.5 Z" fill="${shade}"/>
+      <rect x="11" y="34.5" width="23" height="3.2" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <rect x="9" y="37.7" width="27" height="3.8" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
     `;
   } else if (type === 'r') {
     body = `
-      <path d="M12 10 H16.5 V14 H20.2 V10 H24.8 V14 H28.5 V10 H33 V18 L30 21 V33 L33 36 V39 H12 V36 L15 33 V21 L12 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <line x1="15" y1="21" x2="30" y2="21" stroke="${accent}" stroke-width="1.5"/>
-      <line x1="15" y1="33" x2="30" y2="33" stroke="${accent}" stroke-width="1.5"/>
+      <path d="M11 7.5 H15.8 V11.2 H19.8 V7.5 H25.2 V11.2 H29.2 V7.5 H34 V15 L30.5 18 V31.5 L33.5 34.5 H11.5 L14.5 31.5 V18 L11 15 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M26 18 H29.8 V31.2 L32 33.8 H26 Z" fill="${shade}"/>
+      <line x1="11.8" y1="15" x2="33.2" y2="15" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="14.8" y1="18" x2="30.2" y2="18" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="14.8" y1="31.5" x2="30.2" y2="31.5" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
+      <rect x="9.8" y="34.5" width="25.4" height="3.2" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <rect x="8.2" y="37.7" width="28.6" height="3.8" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
     `;
   } else if (type === 'n') {
     body = `
-      <path d="M13 39 V35 C13 31 17 29 19 25 C17 24.5 14 25.5 12 24 C10.5 22.5 11.5 18 15 14.5 L16 10 L20 12.5 C25 11.5 31 15 32.5 22 C33.5 27 32 32 33 35 V39 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <circle cx="18.5" cy="17.5" r="1.4" fill="${isW ? '#172135' : '#F3F1E7'}"/>
-      <path d="M23 16 C27 18 29 23 28.5 31" fill="none" stroke="${accent}" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M12.5 34.8 C13 29 17.5 25.5 21 22 C18.5 22.8 15.5 24 13 24.4 C10 24.8 7.8 22.6 8.2 19.8 C8.5 17.6 10.6 15.8 12.8 13.5 C15 11.2 17 8.4 18.8 6.4 L21.2 9.2 L23.5 6.4 L25.4 10.2 C32.5 12.8 36.2 20.8 35.6 31.5 L34.6 34.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M25.4 10.8 C31.6 13.4 34.8 21 34.2 31.5 L33.4 34.2 H26.8 C28.8 28 29.8 20.5 26.8 11.8 Z" fill="${shade}"/>
+      <path d="M15.8 12.8 C17.4 11.8 19.4 11.8 20.8 12.7 C19.5 14 17.6 14.3 15.8 12.8 Z" fill="${inner}"/>
+      <circle cx="11.2" cy="19.2" r="1.15" fill="${inner}"/>
+      <path d="M9.5 21.8 C10.8 22.5 12.4 22.2 13.4 21.2" fill="none" stroke="${inner}" stroke-width="1.25" stroke-linecap="round"/>
+      <path d="M25.2 11.5 C31.2 15.2 33.2 22.5 30.2 32.2" fill="none" stroke="${inner}" stroke-width="1.3" stroke-linecap="round"/>
+      <rect x="10.2" y="34.8" width="24.6" height="3.1" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <rect x="8.2" y="37.9" width="28.6" height="3.6" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
     `;
   } else if (type === 'b') {
     body = `
-      <circle cx="22.5" cy="8.5" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-      <path d="M22.5 11.5 C16.5 15 14 21 15.5 28 L13 36 H32 L29.5 28 C31 21 28.5 15 22.5 11.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <line x1="22.5" y1="16" x2="22.5" y2="24" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>
-      <line x1="18.8" y1="20" x2="26.2" y2="20" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>
-      <rect x="11.5" y="36" width="22" height="3.5" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <circle cx="22.5" cy="6.6" r="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M22.5 9.2 C15.2 13.2 12.5 20.2 14.8 28.5 L12.8 32.5 H32.2 L30.2 28.5 C32.5 20.2 29.8 13.2 22.5 9.2 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M23.5 10.6 C29 14.6 31 20.8 29 28.5 L30.4 31.8 H24.5 C26.8 24.5 26.8 16.5 23.5 10.6 Z" fill="${shade}"/>
+      <line x1="18.8" y1="15.2" x2="26.2" y2="21.2" stroke="${inner}" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="22.5" y1="15.5" x2="22.5" y2="23.5" stroke="${inner}" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="19" y1="19.5" x2="26" y2="19.5" stroke="${inner}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M14.5 28.8 C18.5 27.6 26.5 27.6 30.5 28.8" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
+      <rect x="10.2" y="32.5" width="24.6" height="2.6" rx="1.3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M9.5 38.2 C14.5 36.2 19 37.8 22.5 39.2 C26 37.8 30.5 36.2 35.5 38.2 L36.8 40.8 C31.2 38.8 26.5 40 22.5 41.4 C18.5 40 13.8 38.8 8.2 40.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
     `;
   } else if (type === 'q') {
     body = `
-      <circle cx="9.5" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <circle cx="16" cy="9.5" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <circle cx="22.5" cy="8.5" r="2.4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <circle cx="29" cy="9.5" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <circle cx="35.5" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <path d="M10.5 15.5 L15 28 L16.5 12 L21 26 L22.5 11.5 L24 26 L28.5 12 L30 28 L34.5 15.5 L32 35 H13 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <rect x="11.5" y="35" width="22" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <circle cx="6.8" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+      <circle cx="13.8" cy="8.4" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+      <circle cx="22.5" cy="6.8" r="2.4" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+      <circle cx="31.2" cy="8.4" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+      <circle cx="38.2" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+      <path d="M8.2 14.4 L13.8 27.5 L14.8 10.8 L19.8 25.5 L22.5 9.4 L25.2 25.5 L30.2 10.8 L31.2 27.5 L36.8 14.4 L33.2 32.5 H11.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M23.2 11 L25.2 25.5 L30.2 10.8 L31.2 27.5 L36.2 15.2 L32.8 31.8 H25 Z" fill="${shade}"/>
+      <path d="M12.5 29.5 C17.5 28 27.5 28 32.5 29.5" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
+      <rect x="10.2" y="32.5" width="24.6" height="2.8" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M10.5 35.3 H34.5 L36.2 38.8 C31.5 40.5 27 41.2 22.5 41.2 C18 41.2 13.5 40.5 8.8 38.8 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
     `;
   } else if (type === 'k') {
     body = `
-      <line x1="22.5" y1="6" x2="22.5" y2="14" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-      <line x1="18.5" y1="9.5" x2="26.5" y2="9.5" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M13 35 L10 21 C10 15.5 16.5 13.5 22.5 17.5 C28.5 13.5 35 15.5 35 21 L32 35 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <line x1="22.5" y1="18" x2="22.5" y2="33" stroke="${accent}" stroke-width="1.6"/>
-      <rect x="11.5" y="35" width="22" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M22.5 4.2 V11.2 M18.8 7.5 H26.2" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M22.5 11.4 C19.5 11.4 17.5 13.2 17.5 15.8 C17.5 17.6 19.2 19.2 22.5 20.5 C25.8 19.2 27.5 17.6 27.5 15.8 C27.5 13.2 25.5 11.4 22.5 11.4 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M11.2 31.5 C7.5 23.5 8.8 15.2 15.5 15.2 C18.8 15.2 21 17.5 22.5 20.2 C24 17.5 26.2 15.2 29.5 15.2 C36.2 15.2 37.5 23.5 33.8 31.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M24 19.5 C26.2 16.5 28.8 15.6 31 16 C35.5 16.8 36.2 24 33 31 H25.2 Z" fill="${shade}"/>
+      <path d="M22.5 20.2 V31.2" stroke="${inner}" stroke-width="1.45" stroke-linecap="round"/>
+      <path d="M11.8 29.2 C17 27.5 28 27.5 33.2 29.2" fill="none" stroke="${inner}" stroke-width="1.35" stroke-linecap="round"/>
+      <rect x="10.2" y="31.5" width="24.6" height="3.1" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M10 34.6 H35 L36.5 38.6 C31.5 40.5 27 41.2 22.5 41.2 C18 41.2 13.5 40.5 8.5 38.6 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
     `;
   }
 
@@ -3086,7 +3110,7 @@ function ChessBoard() {
           return (
             <div
               key={p.id}
-              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[3%]"
+              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[1.2%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
                 transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
