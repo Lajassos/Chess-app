@@ -4504,8 +4504,8 @@ function MobileBottomNav() {
   const { activeTab, setActiveTab, loadPuzzle, filteredPuzzles, zenMode } = useChess();
   if (zenMode) return null;
   const items = [
-    { id: 'play', label: 'Play', icon: Swords },
-    { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
+    { id: 'play', label: 'Play', icon: Play },
+    { id: 'puzzles', label: 'Puzzles', icon: Target },
     { id: 'analyze', label: 'Analyze', icon: Search },
     { id: 'history', label: 'History', icon: History },
   ];
