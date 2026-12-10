@@ -1,0 +1,25 @@
+{
+  "name": "Chess Platform",
+  "short_name": "Chess",
+  "description": "Offline-ready Chess Platform with Human-Paced Bots, Analysis, Puzzles & Glicko-2 Ratings.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#302e2b",
+  "theme_color": "#262421",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
+```[span_0](start_span)[span_0](end_span)
+
+3. **Add `sw.js` inside `public`:**
+   * You are now inside the **`public`** folder. Tap **`...`** → **Upload files**, pick **`sw.js`** from your phone's extracted `public` folder, and tap **Commit changes**[span_1](start_span)[span_1](end_span).
+4. **Add the 3 PNG icons inside `public/icons`:**
+   * Still inside **`public`**, tap **`...`** → **Create new file**, type **`icons/.keep`** as the filename (leave the text box completely empty), and tap **Commit changes**.
+   * Open the new **`icons`** folder → tap **`...`** → **Upload files** → select all 3 PNG files (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) from your phone's `public/icons` folder → tap **Commit changes**[span_2](start_span)[span_2](end_span).
+
+Reply **"done"** once those 3 PNGs are uploaded, and we will do the final step that builds your downloadable `.apk`.
