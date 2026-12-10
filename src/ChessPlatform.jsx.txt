@@ -1,0 +1,4619 @@
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  createContext,
+  useContext,
+} from 'react';
+import { Chess } from 'chess.js';
+import {
+  Play,
+  RotateCcw,
+  FlipVertical2,
+  Volume2,
+  VolumeX,
+  Settings,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Flag,
+  Handshake,
+  Undo2,
+  Share2,
+  Download,
+  Copy,
+  Check,
+  Maximize2,
+  Minimize2,
+  Search,
+  Target,
+  Flame,
+  BookOpen,
+  Edit3,
+  Trash2,
+  History,
+  Award,
+  HelpCircle,
+  Users,
+  Monitor,
+  Clock,
+  ChevronDown,
+  Lightbulb,
+} from 'lucide-react';
+
+// ============================================================================
+// CHESS.JS V0.10 / V1.X COMPATIBILITY & EDGE-CASE RULE HELPERS
+// ============================================================================
+const isCheckmate = (c) => (typeof c.isCheckmate === 'function' ? c.isCheckmate() : Boolean(c.in_checkmate?.()));
+const isDraw = (c) => (typeof c.isDraw === 'function' ? c.isDraw() : Boolean(c.in_draw?.()));
+const isStalemate = (c) => (typeof c.isStalemate === 'function' ? c.isStalemate() : Boolean(c.in_stalemate?.()));
+const isThreefold = (c) =>
+  typeof c.isThreefoldRepetition === 'function' ? c.isThreefoldRepetition() : Boolean(c.in_threefold_repetition?.());
+const isInsufficient = (c) =>
+  typeof c.isInsufficientMaterial === 'function' ? c.isInsufficientMaterial() : Boolean(c.insufficient_material?.());
+const isCheck = (c) => (typeof c.isCheck === 'function' ? c.isCheck() : Boolean(c.in_check?.()));
+const isGameOver = (c) => (typeof c.isGameOver === 'function' ? c.isGameOver() : Boolean(c.game_over?.()));
+
+function hasInsufficientMatingMaterial(chessInstance, color) {
+  if (!chessInstance) return false;
+  const board = chessInstance.board();
+  let knights = 0;
+  let bishops = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p || p.color !== color || p.type === 'k') continue;
+      if (p.type === 'p' || p.type === 'r' || p.type === 'q') return false;
+      if (p.type === 'n') knights++;
+      if (p.type === 'b') bishops++;
+    }
+  }
+  return knights + bishops <= 1;
+}
+
+function getDrawTerminationReason(chessInstance) {
+  if (!chessInstance) return 'Draw';
+  if (isStalemate(chessInstance)) return 'Draw by Stalemate';
+  if (isThreefold(chessInstance)) return 'Draw by Threefold Repetition';
+  if (isInsufficient(chessInstance)) return 'Draw by Insufficient Material';
+  const halfmoveClock = parseInt((chessInstance.fen().split(' ')[4] || '0'), 10);
+  if (halfmoveClock >= 100) return 'Draw by 50-Move Rule';
+  return 'Draw';
+}
+
+const PIECE_NAMES_SR = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+function formatMoveAnnouncement(move, nextChess) {
+  if (!move) return '';
+  const side = move.color === 'w' ? 'White' : 'Black';
+  let text = '';
+  if (move.san.startsWith('O-O-O')) text = `${side} castles queenside`;
+  else if (move.san.startsWith('O-O')) text = `${side} castles kingside`;
+  else {
+    const pieceName = PIECE_NAMES_SR[move.piece] || 'Piece';
+    text = `${side} plays ${pieceName} ${move.captured ? 'captures on' : 'to'} ${move.to}`;
+    if (move.promotion) text += `, promoting to ${PIECE_NAMES_SR[move.promotion] || 'Queen'}`;
+  }
+  if (nextChess) {
+    if (isCheckmate(nextChess)) text += ', checkmate';
+    else if (isCheck(nextChess)) text += ', check';
+  }
+  return text;
+}
+
+function normalizeFen4(fen) {
+  return fen.split(' ').slice(0, 4).join(' ');
+}
+
+function squareToCoords(sq, orientation) {
+  const f = sq.charCodeAt(0) - 97;
+  const r = 8 - parseInt(sq[1], 10);
+  return {
+    col: orientation === 'w' ? f : 7 - f,
+    row: orientation === 'w' ? r : 7 - r,
+  };
+}
+
+function coordsToSquare(col, row, orientation) {
+  if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+  const f = orientation === 'w' ? col : 7 - col;
+  const r = orientation === 'w' ? 8 - row : row + 1;
+  return `${String.fromCharCode(97 + f)}${r}`;
+}
+
+function formatClock(seconds) {
+  if (seconds == null || !Number.isFinite(seconds)) return '∞';
+  const s = Math.max(0, seconds);
+  if (s < 20) {
+    const whole = Math.floor(s);
+    const tenths = Math.floor((s - whole) * 10);
+    return `0:${String(whole).padStart(2, '0')}.${tenths}`;
+  }
+  const mins = Math.floor(s / 60);
+  const secs = Math.floor(s % 60);
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+// ============================================================================
+// THEMES, SETTINGS, BOTS & TIME CONTROLS
+// ============================================================================
+const BOARD_THEMES = {
+  green: {
+    id: 'green',
+    name: 'Classic Green',
+    light: '#eeeed2',
+    dark: '#769656',
+    lastLight: '#f6f669',
+    lastDark: '#baca2b',
+    arrow: 'rgba(235, 168, 45, 0.85)',
+    highlight: 'rgba(215, 65, 55, 0.72)',
+  },
+  wood: {
+    id: 'wood',
+    name: 'Walnut Wood',
+    light: '#f0d9b5',
+    dark: '#b58863',
+    lastLight: '#f7ec74',
+    lastDark: '#dac34b',
+    arrow: 'rgba(235, 168, 45, 0.85)',
+    highlight: 'rgba(215, 65, 55, 0.72)',
+  },
+  blue: {
+    id: 'blue',
+    name: 'Tournament Blue',
+    light: '#dee3e6',
+    dark: '#8ca2ad',
+    lastLight: '#f6f682',
+    lastDark: '#c9d24a',
+    arrow: 'rgba(235, 168, 45, 0.85)',
+    highlight: 'rgba(215, 65, 55, 0.72)',
+  },
+  slate: {
+    id: 'slate',
+    name: 'Dark Slate',
+    light: '#a3a8ad',
+    dark: '#545b63',
+    lastLight: '#d8d675',
+    lastDark: '#9fa043',
+    arrow: 'rgba(235, 168, 45, 0.85)',
+    highlight: 'rgba(215, 65, 55, 0.72)',
+  },
+  tournament: {
+    id: 'tournament',
+    name: 'Club Emerald',
+    light: '#e8edf9',
+    dark: '#4f7a65',
+    lastLight: '#f5f57a',
+    lastDark: '#b3c940',
+    arrow: 'rgba(235, 168, 45, 0.85)',
+    highlight: 'rgba(215, 65, 55, 0.72)',
+  },
+  colorblind: {
+    id: 'colorblind',
+    name: 'Colorblind Safe',
+    light: '#f0e6d2',
+    dark: '#3b6ea5',
+    lastLight: '#e6c24c',
+    lastDark: '#b89428',
+    arrow: 'rgba(230, 159, 0, 0.92)',
+    highlight: 'rgba(213, 94, 0, 0.78)',
+  },
+};
+
+const ANIM_SPEEDS = {
+  instant: { id: 'instant', label: 'Off', ms: 0 },
+  fast: { id: 'fast', label: 'Fast', ms: 130 },
+  normal: { id: 'normal', label: 'Smooth', ms: 210 },
+  slow: { id: 'slow', label: 'Classic', ms: 310 },
+};
+
+const DEFAULT_SETTINGS = {
+  boardThemeId: 'green',
+  pieceSetId: 'neo',
+  animSpeedId: 'normal',
+  showCoordinates: true,
+  showLegalMoves: true,
+  showEvalBar: true,
+  autoFlipPassPlay: false,
+  autoQueen: false,
+  touchDragOffset: true,
+  botPacing: 'human',
+  soundEnabled: true,
+  soundVolume: 0.75,
+  soundTheme: 'wood',
+  uiTapSound: false,
+  showMultiPvArrows: true,
+};
+
+const BOTS = [
+  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
+  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
+  { id: 'david', name: 'David', elo: 1200, piece: 'b', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
+  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
+  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
+  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
+];
+
+const TIME_CONTROLS = [
+  { id: '1+0', label: '1 min', category: 'bullet', base: 60, inc: 0 },
+  { id: '1+1', label: '1 | 1', category: 'bullet', base: 60, inc: 1 },
+  { id: '2+1', label: '2 | 1', category: 'bullet', base: 120, inc: 1 },
+  { id: '3+0', label: '3 min', category: 'blitz', base: 180, inc: 0 },
+  { id: '3+2', label: '3 | 2', category: 'blitz', base: 180, inc: 2 },
+  { id: '5+0', label: '5 min', category: 'blitz', base: 300, inc: 0 },
+  { id: '10+0', label: '10 min', category: 'rapid', base: 600, inc: 0 },
+  { id: '15+10', label: '15 | 10', category: 'rapid', base: 900, inc: 10 },
+  { id: 'unlimited', label: 'Unlimited', category: 'rapid', base: null, inc: 0 },
+];
+
+// ============================================================================
+// MARK GLICKMAN GLICKO-2 RATING SYSTEM
+// ============================================================================
+const GLICKO_SCALE = 173.7178;
+const GLICKO_TAU = 0.5;
+
+const DEFAULT_RATINGS = {
+  bullet: { rating: 1200, rd: 250, vol: 0.06, games: 0, history: [1200] },
+  blitz: { rating: 1200, rd: 250, vol: 0.06, games: 0, history: [1200] },
+  rapid: { rating: 1200, rd: 250, vol: 0.06, games: 0, history: [1200] },
+  puzzle: { rating: 1200, rd: 200, vol: 0.06, games: 0, history: [1200] },
+};
+
+function updateGlicko2(player, oppRating, oppRd, score) {
+  const mu = (player.rating - 1500) / GLICKO_SCALE;
+  const phi = player.rd / GLICKO_SCALE;
+  const sigma = player.vol;
+
+  const muJ = (oppRating - 1500) / GLICKO_SCALE;
+  const phiJ = oppRd / GLICKO_SCALE;
+  const gPhiJ = 1 / Math.sqrt(1 + (3 * phiJ * phiJ) / (Math.PI * Math.PI));
+  const E = 1 / (1 + Math.exp(-gPhiJ * (mu - muJ)));
+  const v = 1 / (gPhiJ * gPhiJ * E * (1 - E));
+  const delta = v * gPhiJ * (score - E);
+
+  const a = Math.log(sigma * sigma);
+  const f = (x) => {
+    const ex = Math.exp(x);
+    const num = ex * (delta * delta - phi * phi - v - ex);
+    const den = 2 * Math.pow(phi * phi + v + ex, 2);
+    return num / den - (x - a) / (GLICKO_TAU * GLICKO_TAU);
+  };
+
+  let A = a;
+  let B;
+  if (delta * delta > phi * phi + v) {
+    B = Math.log(delta * delta - phi * phi - v);
+  } else {
+    let k = 1;
+    while (f(a - k * GLICKO_TAU) < 0 && k < 20) k++;
+    B = a - k * GLICKO_TAU;
+  }
+
+  let fA = f(A);
+  let fB = f(B);
+  for (let i = 0; i < 30 && Math.abs(B - A) > 1e-6; i++) {
+    const C = A + ((A - B) * fA) / (fB - fA);
+    const fC = f(C);
+    if (fC * fB <= 0) {
+      A = B;
+      fA = fB;
+    } else {
+      fA /= 2;
+    }
+    B = C;
+    fB = fC;
+  }
+
+  const sigmaPrime = Math.exp(A / 2);
+  const phiStar = Math.sqrt(phi * phi + sigmaPrime * sigmaPrime);
+  const phiPrime = 1 / Math.sqrt(1 / (phiStar * phiStar) + 1 / v);
+  const muPrime = mu + phiPrime * phiPrime * gPhiJ * (score - E);
+
+  const newRating = Math.round(Math.max(100, Math.min(3200, muPrime * GLICKO_SCALE + 1500)));
+  const newRd = Math.round(Math.max(35, Math.min(350, phiPrime * GLICKO_SCALE)));
+  const deltaRating = newRating - Math.round(player.rating);
+
+  return {
+    rating: newRating,
+    rd: newRd,
+    vol: sigmaPrime,
+    games: player.games + 1,
+    history: [...(player.history || [1200]), newRating].slice(-30),
+    delta: deltaRating,
+  };
+}
+
+// ============================================================================
+// OPENING EXPLORER (TRANSPOSITION-AWARE FEN INDEX)
+// ============================================================================
+const OPENING_REPERTOIRE = [
+  {
+    moves: [],
+    eco: 'A00',
+    name: 'Starting Position',
+    total: 4250000,
+    candidates: [
+      { san: 'e4', games: 1980000, w: 38, d: 31, b: 31 },
+      { san: 'd4', games: 1460000, w: 39, d: 34, b: 27 },
+      { san: 'Nf3', games: 410000, w: 38, d: 36, b: 26 },
+      { san: 'c4', games: 320000, w: 38, d: 35, b: 27 },
+    ],
+  },
+  {
+    moves: ['e4'],
+    eco: 'B00',
+    name: "King's Pawn Opening",
+    total: 1980000,
+    candidates: [
+      { san: 'c5', games: 860000, w: 36, d: 31, b: 33 },
+      { san: 'e5', games: 610000, w: 39, d: 32, b: 29 },
+      { san: 'e6', games: 240000, w: 40, d: 30, b: 30 },
+      { san: 'c6', games: 190000, w: 38, d: 33, b: 29 },
+    ],
+  },
+  {
+    moves: ['e4', 'c5'],
+    eco: 'B20',
+    name: 'Sicilian Defense',
+    total: 860000,
+    candidates: [
+      { san: 'Nf3', games: 640000, w: 37, d: 31, b: 32 },
+      { san: 'Nc3', games: 110000, w: 36, d: 30, b: 34 },
+      { san: 'c3', games: 72000, w: 38, d: 32, b: 30 },
+    ],
+  },
+  {
+    moves: ['e4', 'c5', 'Nf3'],
+    eco: 'B27',
+    name: 'Sicilian Defense: Open',
+    total: 640000,
+    candidates: [
+      { san: 'd6', games: 290000, w: 38, d: 30, b: 32 },
+      { san: 'Nc6', games: 210000, w: 37, d: 31, b: 32 },
+      { san: 'e6', games: 130000, w: 37, d: 32, b: 31 },
+    ],
+  },
+  {
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3'],
+    eco: 'B56',
+    name: 'Sicilian Defense: Open Main Line',
+    total: 230000,
+    candidates: [
+      { san: 'a6', games: 135000, w: 37, d: 31, b: 32 },
+      { san: 'g6', games: 42000, w: 40, d: 26, b: 34 },
+      { san: 'Nc6', games: 38000, w: 39, d: 30, b: 31 },
+    ],
+  },
+  {
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6'],
+    eco: 'B90',
+    name: 'Sicilian Defense: Najdorf Variation',
+    total: 135000,
+    candidates: [
+      { san: 'Be3', games: 48000, w: 38, d: 30, b: 32 },
+      { san: 'Bg5', games: 36000, w: 38, d: 32, b: 30 },
+      { san: 'Be2', games: 28000, w: 37, d: 33, b: 30 },
+    ],
+  },
+  {
+    moves: ['e4', 'e5'],
+    eco: 'C20',
+    name: "King's Pawn Game",
+    total: 610000,
+    candidates: [
+      { san: 'Nf3', games: 520000, w: 39, d: 33, b: 28 },
+      { san: 'Nc3', games: 38000, w: 38, d: 30, b: 32 },
+      { san: 'Bc4', games: 29000, w: 38, d: 31, b: 31 },
+    ],
+  },
+  {
+    moves: ['e4', 'e5', 'Nf3'],
+    eco: 'C40',
+    name: "King's Knight Opening",
+    total: 520000,
+    candidates: [
+      { san: 'Nc6', games: 410000, w: 39, d: 33, b: 28 },
+      { san: 'Nf6', games: 82000, w: 36, d: 40, b: 24 },
+      { san: 'd6', games: 19000, w: 44, d: 30, b: 26 },
+    ],
+  },
+  {
+    moves: ['e4', 'e5', 'Nf3', 'Nc6'],
+    eco: 'C44',
+    name: "King's Knight: 2...Nc6",
+    total: 410000,
+    candidates: [
+      { san: 'Bb5', games: 245000, w: 40, d: 34, b: 26 },
+      { san: 'Bc4', games: 108000, w: 38, d: 31, b: 31 },
+      { san: 'd4', games: 44000, w: 39, d: 32, b: 29 },
+    ],
+  },
+  {
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'],
+    eco: 'C60',
+    name: 'Ruy Lopez (Spanish Opening)',
+    total: 245000,
+    candidates: [
+      { san: 'a6', games: 165000, w: 40, d: 34, b: 26 },
+      { san: 'Nf6', games: 56000, w: 37, d: 40, b: 23 },
+      { san: 'Bc5', games: 14000, w: 41, d: 32, b: 27 },
+    ],
+  },
+  {
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'],
+    eco: 'C50',
+    name: 'Italian Game',
+    total: 108000,
+    candidates: [
+      { san: 'Bc5', games: 58000, w: 39, d: 31, b: 30 },
+      { san: 'Nf6', games: 44000, w: 38, d: 31, b: 31 },
+    ],
+  },
+  {
+    moves: ['e4', 'e6'],
+    eco: 'C00',
+    name: 'French Defense',
+    total: 240000,
+    candidates: [
+      { san: 'd4', games: 215000, w: 40, d: 30, b: 30 },
+      { san: 'd3', games: 16000, w: 37, d: 32, b: 31 },
+    ],
+  },
+  {
+    moves: ['e4', 'c6'],
+    eco: 'B10',
+    name: 'Caro-Kann Defense',
+    total: 190000,
+    candidates: [
+      { san: 'd4', games: 165000, w: 39, d: 33, b: 28 },
+      { san: 'Nc3', games: 18000, w: 37, d: 34, b: 29 },
+    ],
+  },
+  {
+    moves: ['d4'],
+    eco: 'A40',
+    name: "Queen's Pawn Opening",
+    total: 1460000,
+    candidates: [
+      { san: 'Nf6', games: 790000, w: 38, d: 35, b: 27 },
+      { san: 'd5', games: 520000, w: 39, d: 35, b: 26 },
+      { san: 'e6', games: 74000, w: 40, d: 32, b: 28 },
+    ],
+  },
+  {
+    moves: ['d4', 'd5'],
+    eco: 'D00',
+    name: "Queen's Pawn Game",
+    total: 520000,
+    candidates: [
+      { san: 'c4', games: 385000, w: 40, d: 35, b: 25 },
+      { san: 'Nf3', games: 78000, w: 38, d: 35, b: 27 },
+      { san: 'Bf4', games: 46000, w: 38, d: 33, b: 29 },
+    ],
+  },
+  {
+    moves: ['d4', 'd5', 'c4'],
+    eco: 'D06',
+    name: "Queen's Gambit",
+    total: 385000,
+    candidates: [
+      { san: 'e6', games: 185000, w: 40, d: 36, b: 24 },
+      { san: 'c6', games: 145000, w: 39, d: 36, b: 25 },
+      { san: 'dxc4', games: 44000, w: 41, d: 34, b: 25 },
+    ],
+  },
+  {
+    moves: ['d4', 'Nf6'],
+    eco: 'A45',
+    name: 'Indian Defense',
+    total: 790000,
+    candidates: [
+      { san: 'c4', games: 590000, w: 39, d: 35, b: 26 },
+      { san: 'Nf3', games: 135000, w: 38, d: 36, b: 26 },
+      { san: 'Bf4', games: 48000, w: 38, d: 33, b: 29 },
+    ],
+  },
+  {
+    moves: ['d4', 'Nf6', 'c4'],
+    eco: 'A50',
+    name: 'Indian Defense: 2.c4',
+    total: 590000,
+    candidates: [
+      { san: 'e6', games: 310000, w: 38, d: 36, b: 26 },
+      { san: 'g6', games: 215000, w: 40, d: 31, b: 29 },
+      { san: 'c5', games: 42000, w: 41, d: 31, b: 28 },
+    ],
+  },
+  {
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7'],
+    eco: 'E60',
+    name: "King's Indian Defense",
+    total: 165000,
+    candidates: [
+      { san: 'e4', games: 138000, w: 41, d: 30, b: 29 },
+      { san: 'Nf3', games: 21000, w: 39, d: 33, b: 28 },
+    ],
+  },
+  {
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4'],
+    eco: 'E20',
+    name: 'Nimzo-Indian Defense',
+    total: 142000,
+    candidates: [
+      { san: 'e3', games: 54000, w: 38, d: 37, b: 25 },
+      { san: 'Qc2', games: 48000, w: 39, d: 36, b: 25 },
+      { san: 'Nf3', games: 24000, w: 37, d: 37, b: 26 },
+    ],
+  },
+  {
+    moves: ['c4'],
+    eco: 'A10',
+    name: 'English Opening',
+    total: 320000,
+    candidates: [
+      { san: 'e5', games: 112000, w: 38, d: 34, b: 28 },
+      { san: 'Nf6', games: 98000, w: 38, d: 36, b: 26 },
+      { san: 'c5', games: 62000, w: 38, d: 37, b: 25 },
+    ],
+  },
+  {
+    moves: ['Nf3'],
+    eco: 'A04',
+    name: 'Réti Opening',
+    total: 410000,
+    candidates: [
+      { san: 'd5', games: 185000, w: 38, d: 35, b: 27 },
+      { san: 'Nf6', games: 145000, w: 38, d: 37, b: 25 },
+      { san: 'c5', games: 52000, w: 39, d: 34, b: 27 },
+    ],
+  },
+];
+
+const OPENING_INDEX = (() => {
+  const map = new Map();
+  for (const entry of OPENING_REPERTOIRE) {
+    const c = new Chess();
+    let ok = true;
+    for (const san of entry.moves) {
+      if (!c.move(san)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
+      map.set(normalizeFen4(c.fen()), entry);
+    }
+  }
+  return map;
+})();
+
+function detectOpeningFromHistory(history) {
+  const c = new Chess();
+  let found = null;
+  for (const m of history) {
+    const san = typeof m === 'string' ? m : m.san;
+    if (!c.move(san)) break;
+    const hit = OPENING_INDEX.get(normalizeFen4(c.fen()));
+    if (hit) found = { eco: hit.eco, name: hit.name };
+  }
+  return found;
+}
+
+// ============================================================================
+// CURATED 31-PUZZLE TACTICAL LIBRARY (VERIFIED LEGAL POSITIONS)
+// ============================================================================
+const PUZZLE_THEMES = ['All', 'Mate', 'Fork', 'Pin', 'Back Rank', 'Discovered Attack', 'Endgame'];
+
+const PUZZLES = [
+  { id: 'p01', title: 'Back Rank Strike', rating: 650, theme: 'Back Rank', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', moves: ['d1d8'] },
+  { id: 'p02', title: 'Queen Corner Mate', rating: 680, theme: 'Mate', fen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', moves: ['f7g7'] },
+  { id: 'p03', title: 'Scholar Finish', rating: 720, theme: 'Mate', fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', moves: ['h5f7'] },
+  { id: 'p04', title: 'Rook Ladder Finish', rating: 750, theme: 'Endgame', fen: '4k3/8/8/8/8/8/R7/1R4K1 w - - 0 1', moves: ['b1b8'] },
+  { id: 'p05', title: 'Knight Royal Fork', rating: 820, theme: 'Fork', fen: '4k3/8/3q4/8/4N3/8/8/4K3 w - - 0 1', moves: ['e4d6'] },
+  { id: 'p06', title: 'Bishop Pin Win', rating: 860, theme: 'Pin', fen: '3qk3/8/8/8/1B6/8/8/4K3 w - - 0 1', moves: ['b4a5'] },
+  { id: 'p07', title: 'Queen Fork on e5', rating: 900, theme: 'Fork', fen: 'r3k3/8/8/8/8/8/4Q3/4K3 w - - 0 1', moves: ['e2e5'] },
+  { id: 'p08', title: 'Smothered Prelude', rating: 950, theme: 'Mate', fen: '6rk/6pp/7N/8/8/8/8/6K1 w - - 0 1', moves: ['h6f7'] },
+  { id: 'p09', title: 'Double Rook Back Rank', rating: 980, theme: 'Back Rank', fen: '3r2k1/5ppp/8/8/8/8/5PPP/2RR2K1 w - - 0 1', moves: ['c1c8', 'd8c8', 'd1d8'] },
+  { id: 'p10', title: 'Pawn Promotion Race', rating: 1020, theme: 'Endgame', fen: '8/4P1k1/8/8/8/8/6K1/8 w - - 0 1', moves: ['e7e8q'] },
+  { id: 'p11', title: 'Knight Family Fork', rating: 1080, theme: 'Fork', fen: 'r3k2r/8/8/4N3/8/8/8/4K3 w kq - 0 1', moves: ['e5c6'] },
+  { id: 'p12', title: 'Arabian Mate', rating: 1120, theme: 'Mate', fen: '7k/7p/5N2/8/8/8/8/R5K1 w - - 0 1', moves: ['a1a8'] },
+  { id: 'p13', title: 'Skewer the Queen', rating: 1160, theme: 'Pin', fen: '4k3/8/8/8/8/8/4q3/R3K3 w - - 0 1', moves: ['a1a8'] },
+  { id: 'p14', title: 'Discovered Rook Check', rating: 1200, theme: 'Discovered Attack', fen: '4k3/8/8/3q4/4B3/8/8/4R1K1 w - - 0 1', moves: ['e4d5'] },
+  { id: 'p15', title: 'Back Rank Deflection', rating: 1240, theme: 'Back Rank', fen: '2r3k1/5ppp/8/8/8/2Q5/5PPP/3R2K1 w - - 0 1', moves: ['c3c8'] },
+  { id: 'p16', title: 'Battery Checkmate', rating: 1280, theme: 'Mate', fen: '5rk1/5ppp/8/8/2B5/8/5QPP/6K1 w - - 0 1', moves: ['f2f7', 'f8f7', 'c4f7'] },
+  { id: 'p17', title: 'Knight Fork c7', rating: 1320, theme: 'Fork', fen: 'r1bqkb1r/ppp2ppp/2n2n2/3Np3/2B1P3/8/PPPP1PPP/R1BQK1NR w KQkq - 0 5', moves: ['d5c7'] },
+  { id: 'p18', title: 'Pin & Win Rook', rating: 1360, theme: 'Pin', fen: '4k3/4r3/8/8/8/8/8/4R1K1 w - - 0 1', moves: ['e1e7'] },
+  { id: 'p19', title: 'Queen Sacrifice Back Rank', rating: 1420, theme: 'Back Rank', fen: '3r2k1/5ppp/8/8/8/5Q2/5PPP/3R2K1 w - - 0 1', moves: ['d1d8', 'f3f7'] },
+  { id: 'p20', title: 'Opposition Push', rating: 1460, theme: 'Endgame', fen: '8/8/4k3/8/4PK2/8/8/8 w - - 0 1', moves: ['f4g5'] },
+  { id: 'p21', title: 'Discovered Queen Win', rating: 1500, theme: 'Discovered Attack', fen: '4k3/4n3/8/1q6/8/4B3/8/4R1K1 w - - 0 1', moves: ['e3c5'] },
+  { id: 'p22', title: 'Anastasia Mate', rating: 1550, theme: 'Mate', fen: '5r1k/4N1pp/8/8/8/8/7R/6K1 w - - 0 1', moves: ['h2h7', 'h8h7', 'e7g6'] },
+  { id: 'p23', title: 'Knight Fork on f7', rating: 1600, theme: 'Fork', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 4 5', moves: ['g5f7'] },
+  { id: 'p24', title: 'Lucena Bridge Setup', rating: 1660, theme: 'Endgame', fen: '3K4/3P1k2/8/8/8/8/4R3/2r5 w - - 0 1', moves: ['e2f2'] },
+  { id: 'p25', title: 'Absolute Pin Trap', rating: 1720, theme: 'Pin', fen: 'r1bqk2r/ppp2ppp/2n5/3np3/2B5/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 6', moves: ['c4d5'] },
+  { id: 'p26', title: 'Discovered Attack on Queen', rating: 1780, theme: 'Discovered Attack', fen: '3q2k1/5ppp/8/8/3N4/8/5PPP/3R2K1 w - - 0 1', moves: ['d4c6'] },
+  { id: 'p27', title: 'Opera Mate Pattern', rating: 1840, theme: 'Mate', fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 0 1', moves: ['b3b8', 'd7b8', 'd1d8'] },
+  { id: 'p28', title: 'Back Rank Overload', rating: 1900, theme: 'Back Rank', fen: '2r3k1/5ppp/4q3/8/8/4Q3/5PPP/2R3K1 w - - 0 1', moves: ['c1c8', 'e6c8', 'e3e8'] },
+  { id: 'p29', title: 'Knight Fork Endgame', rating: 1980, theme: 'Fork', fen: '8/8/5k2/8/3N4/8/5r2/6K1 w - - 0 1', moves: ['g1f2'] },
+  { id: 'p30', title: 'Passed Pawn Breakthrough', rating: 2080, theme: 'Endgame', fen: '8/ppp5/8/PPP5/8/8/6k1/6K1 w - - 0 1', moves: ['b5b6'] },
+  { id: 'p31', title: 'Greek Gift Sac', rating: 2180, theme: 'Mate', fen: 'r1bq1rk1/ppp2ppp/2n1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7', moves: ['d3h7'] },
+];
+
+// ============================================================================
+// PHYSICALLY-MODELED WEB AUDIO FOLEY ENGINE
+// ============================================================================
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.compressor = null;
+    this.enabled = true;
+    this.volume = 0.75;
+    this.theme = 'wood';
+  }
+
+  configure({ enabled, volume, theme }) {
+    if (typeof enabled === 'boolean') this.enabled = enabled;
+    if (typeof volume === 'number') this.volume = volume;
+    if (theme) this.theme = theme;
+  }
+
+  ensureCtx() {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -12;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 6;
+      this.compressor.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  woodTap(time, baseFreq, gainAmt, decay = 0.065) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const pitchJitter = 1 + (Math.random() - 0.5) * 0.07;
+    const velJitter = 1 + (Math.random() - 0.5) * 0.12;
+    const f = baseFreq * pitchJitter;
+    const g = gainAmt * this.volume * velJitter;
+
+    // Resonant wood body oscillator
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = this.theme === 'marble' ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(f * 1.4, time);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.58, time + decay);
+    oscGain.gain.setValueAtTime(0.001, time);
+    oscGain.gain.linearRampToValueAtTime(g * 0.65, time + 0.004);
+    oscGain.gain.exponentialRampToValueAtTime(0.0008, time + decay);
+    osc.connect(oscGain).connect(this.compressor);
+    osc.start(time);
+    osc.stop(time + decay + 0.01);
+
+    // Filtered noise transient for realistic wood impact
+    const bufLen = Math.floor(ctx.sampleRate * 0.045);
+    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.22));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const bp1 = ctx.createBiquadFilter();
+    bp1.type = 'bandpass';
+    bp1.frequency.value = this.theme === 'marble' ? 1100 : this.theme === 'crisp' ? 920 : 340 * pitchJitter;
+    bp1.Q.value = 2.4;
+
+    const bp2 = ctx.createBiquadFilter();
+    bp2.type = 'bandpass';
+    bp2.frequency.value = this.theme === 'marble' ? 2100 : 780 * pitchJitter;
+    bp2.Q.value = 1.9;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(g * 0.85, time);
+    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+
+    noise.connect(bp1).connect(nGain);
+    noise.connect(bp2).connect(nGain);
+    nGain.connect(this.compressor);
+    noise.start(time);
+  }
+
+  play(type) {
+    if (!this.enabled || this.volume <= 0.01) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    if (type === 'move') {
+      this.woodTap(t, 260, 0.55, 0.06);
+    } else if (type === 'opponentMove') {
+      this.woodTap(t, 215, 0.48, 0.065);
+    } else if (type === 'capture') {
+      this.woodTap(t, 195, 0.72, 0.075);
+      this.woodTap(t + 0.028, 340, 0.55, 0.055);
+    } else if (type === 'castle') {
+      this.woodTap(t, 250, 0.52, 0.06);
+      this.woodTap(t + 0.09, 210, 0.52, 0.065);
+    } else if (type === 'check') {
+      this.woodTap(t, 290, 0.6, 0.06);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, t);
+      osc.frequency.exponentialRampToValueAtTime(480, t + 0.14);
+      gain.gain.setValueAtTime(0.24 * this.volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain).connect(this.compressor);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    } else if (type === 'promote') {
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.001, t + idx * 0.055);
+        g.gain.linearRampToValueAtTime(0.2 * this.volume, t + idx * 0.055 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.055 + 0.18);
+        osc.connect(g).connect(this.compressor);
+        osc.start(t + idx * 0.055);
+        osc.stop(t + idx * 0.055 + 0.2);
+      });
+    } else if (type === 'premove') {
+      this.woodTap(t, 420, 0.34, 0.035);
+    } else if (type === 'premoveCancel') {
+      this.woodTap(t, 165, 0.28, 0.04);
+    } else if (type === 'lowTime') {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      g.gain.setValueAtTime(0.16 * this.volume, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      osc.connect(g).connect(this.compressor);
+      osc.start(t);
+      osc.stop(t + 0.065);
+    } else if (type === 'gameStart' || type === 'gameEnd') {
+      const notes = type === 'gameStart' ? [440, 554.37] : [523.25, 392];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.18 * this.volume, t + idx * 0.11);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.11 + 0.25);
+        osc.connect(g).connect(this.compressor);
+        osc.start(t + idx * 0.11);
+        osc.stop(t + idx * 0.11 + 0.26);
+      });
+    } else if (type === 'uiTap') {
+      this.woodTap(t, 520, 0.14, 0.025);
+    } else if (type === 'error') {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 170;
+      g.gain.setValueAtTime(0.14 * this.volume, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(g).connect(this.compressor);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    }
+  }
+}
+
+const soundEngine = new SoundEngine();
+
+// ============================================================================
+// HUMAN-LIKE BOT THINK TIME MODEL
+// ============================================================================
+function computeHumanThinkTimeMs({
+  ply,
+  legalCount,
+  isCapture,
+  isCheckMove,
+  evalGap,
+  bot,
+  timeControl,
+  botRemainingSec,
+  pacing,
+}) {
+  if (pacing === 'instant') return 180;
+  let baseMs = 950;
+  if (legalCount <= 1) baseMs = 340;
+  else if (ply < 6) baseMs = 480 + Math.random() * 520;
+  else {
+    const complexity = Math.min(1.8, legalCount / 26);
+    const tension = evalGap < 60 ? 1.35 : evalGap > 220 ? 0.72 : 1.0;
+    baseMs = (750 + complexity * 750) * tension;
+    if (isCapture && evalGap > 120) baseMs *= 0.62;
+    if (isCheckMove) baseMs *= 0.85;
+    if (Math.random() < 0.11 && ply >= 10) baseMs *= 1.85; // occasional deep think
+  }
+
+  baseMs *= bot.thinkScale || 1;
+
+  if (timeControl?.base) {
+    const tcFactor = Math.min(1.25, Math.max(0.32, timeControl.base / 300));
+    baseMs *= tcFactor;
+    if (botRemainingSec != null && botRemainingSec < 20) {
+      baseMs = Math.min(baseMs, 320 + Math.random() * 380);
+    }
+  }
+
+  if (pacing === 'brisk') baseMs *= 0.55;
+
+  const jitter = 0.78 + Math.random() * 0.44;
+  return Math.round(Math.max(320, Math.min(6200, baseMs * jitter)));
+}
+
+// ============================================================================
+// SELF-CONTAINED CHESS ENGINE WEB WORKER (ALPHA-BETA + MULTI-PV)
+// ============================================================================
+const WORKER_SCRIPT = `
+const PVAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+const PST = {
+  p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+  n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+  b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+  r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+  q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+  k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+};
+
+function parseFen(fen) {
+  const parts = fen.split(' ');
+  const rows = parts[0].split('/');
+  const board = new Array(64).fill(null);
+  for (let r = 0; r < 8; r++) {
+    let c = 0;
+    for (const ch of rows[r]) {
+      if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+      else {
+        const color = ch === ch.toUpperCase() ? 'w' : 'b';
+        board[r * 8 + c] = { type: ch.toLowerCase(), color };
+        c++;
+      }
+    }
+  }
+  return {
+    board,
+    turn: parts[1] || 'w',
+    castling: parts[2] || '-',
+    ep: parts[3] === '-' ? -1 : (8 - parseInt(parts[3][1], 10)) * 8 + (parts[3].charCodeAt(0) - 97),
+  };
+}
+
+function sqName(idx) {
+  return String.fromCharCode(97 + (idx % 8)) + (8 - Math.floor(idx / 8));
+}
+
+function isAttacked(board, sq, byColor) {
+  const r = Math.floor(sq / 8), c = sq % 8;
+  const pDir = byColor === 'w' ? 1 : -1;
+  for (const dc of [-1, 1]) {
+    const pr = r + pDir, pc = c + dc;
+    if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8) {
+      const p = board[pr * 8 + pc];
+      if (p && p.color === byColor && p.type === 'p') return true;
+    }
+  }
+  const kn = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for (const [dr, dc] of kn) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr * 8 + nc];
+      if (p && p.color === byColor && p.type === 'n') return true;
+    }
+  }
+  const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  for (const [dr, dc] of diag) {
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr * 8 + nc];
+      if (p) {
+        if (p.color === byColor && (p.type === 'b' || p.type === 'q')) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  const orth = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (const [dr, dc] of orth) {
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr * 8 + nc];
+      if (p) {
+        if (p.color === byColor && (p.type === 'r' || p.type === 'q')) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const p = board[nr * 8 + nc];
+        if (p && p.color === byColor && p.type === 'k') return true;
+      }
+    }
+  }
+  return false;
+}
+
+function makeMoveState(st, m) {
+  const nb = st.board.slice();
+  const piece = nb[m.from];
+  nb[m.to] = m.promo ? { type: m.promo, color: piece.color } : piece;
+  nb[m.from] = null;
+  if (m.epCapture != null) nb[m.epCapture] = null;
+  if (m.rookFrom != null) {
+    nb[m.rookTo] = nb[m.rookFrom];
+    nb[m.rookFrom] = null;
+  }
+  let castling = st.castling;
+  if (piece.type === 'k') {
+    castling = piece.color === 'w' ? castling.replace(/[KQ]/g, '') : castling.replace(/[kq]/g, '');
+  }
+  if (m.from === 63 || m.to === 63) castling = castling.replace('K', '');
+  if (m.from === 56 || m.to === 56) castling = castling.replace('Q', '');
+  if (m.from === 7 || m.to === 7) castling = castling.replace('k', '');
+  if (m.from === 0 || m.to === 0) castling = castling.replace('q', '');
+  if (!castling) castling = '-';
+  let ep = -1;
+  if (piece.type === 'p' && Math.abs(m.to - m.from) === 16) ep = (m.from + m.to) / 2;
+  return { board: nb, turn: st.turn === 'w' ? 'b' : 'w', castling, ep };
+}
+
+function genMoves(st) {
+  const moves = [];
+  const us = st.turn, them = us === 'w' ? 'b' : 'w';
+  for (let i = 0; i < 64; i++) {
+    const p = st.board[i];
+    if (!p || p.color !== us) continue;
+    const r = Math.floor(i / 8), c = i % 8;
+    if (p.type === 'p') {
+      const dir = us === 'w' ? -1 : 1;
+      const startRow = us === 'w' ? 6 : 1;
+      const promoRow = us === 'w' ? 0 : 7;
+      const f1 = (r + dir) * 8 + c;
+      if (r + dir >= 0 && r + dir < 8 && !st.board[f1]) {
+        if (r + dir === promoRow) moves.push({ from: i, to: f1, promo: 'q' });
+        else {
+          moves.push({ from: i, to: f1 });
+          const f2 = (r + 2 * dir) * 8 + c;
+          if (r === startRow && !st.board[f2]) moves.push({ from: i, to: f2 });
+        }
+      }
+      for (const dc of [-1, 1]) {
+        const nc = c + dc, nr = r + dir;
+        if (nc < 0 || nc > 7 || nr < 0 || nr > 7) continue;
+        const to = nr * 8 + nc;
+        const target = st.board[to];
+        if (target && target.color === them) {
+          if (nr === promoRow) moves.push({ from: i, to, promo: 'q', cap: target.type });
+          else moves.push({ from: i, to, cap: target.type });
+        } else if (to === st.ep) {
+          moves.push({ from: i, to, epCapture: r * 8 + nc, cap: 'p' });
+        }
+      }
+    } else if (p.type === 'n') {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+        const to = nr * 8 + nc, t = st.board[to];
+        if (!t || t.color === them) moves.push({ from: i, to, cap: t ? t.type : null });
+      }
+    } else if (p.type === 'k') {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+          const to = nr * 8 + nc, t = st.board[to];
+          if (!t || t.color === them) moves.push({ from: i, to, cap: t ? t.type : null });
+        }
+      }
+      if (us === 'w' && i === 60 && !isAttacked(st.board, 60, 'b')) {
+        if (st.castling.includes('K') && !st.board[61] && !st.board[62] && !isAttacked(st.board, 61, 'b') && !isAttacked(st.board, 62, 'b')) {
+          moves.push({ from: 60, to: 62, rookFrom: 63, rookTo: 61 });
+        }
+        if (st.castling.includes('Q') && !st.board[59] && !st.board[58] && !st.board[57] && !isAttacked(st.board, 59, 'b') && !isAttacked(st.board, 58, 'b')) {
+          moves.push({ from: 60, to: 58, rookFrom: 56, rookTo: 59 });
+        }
+      }
+      if (us === 'b' && i === 4 && !isAttacked(st.board, 4, 'w')) {
+        if (st.castling.includes('k') && !st.board[5] && !st.board[6] && !isAttacked(st.board, 5, 'w') && !isAttacked(st.board, 6, 'w')) {
+          moves.push({ from: 4, to: 6, rookFrom: 7, rookTo: 5 });
+        }
+        if (st.castling.includes('q') && !st.board[3] && !st.board[2] && !st.board[1] && !isAttacked(st.board, 3, 'w') && !isAttacked(st.board, 2, 'w')) {
+          moves.push({ from: 4, to: 2, rookFrom: 0, rookTo: 3 });
+        }
+      }
+    } else {
+      const dirs = p.type === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : p.type === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const to = nr * 8 + nc, t = st.board[to];
+          if (!t) moves.push({ from: i, to });
+          else {
+            if (t.color === them) moves.push({ from: i, to, cap: t.type });
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+    }
+  }
+  const legal = [];
+  for (const m of moves) {
+    const next = makeMoveState(st, m);
+    let kSq = -1;
+    for (let j = 0; j < 64; j++) {
+      const p = next.board[j];
+      if (p && p.color === us && p.type === 'k') { kSq = j; break; }
+    }
+    if (kSq !== -1 && !isAttacked(next.board, kSq, them)) legal.push(m);
+  }
+  legal.sort((a, b) => ((b.cap ? PVAL[b.cap] : 0) + (b.promo ? 800 : 0)) - ((a.cap ? PVAL[a.cap] : 0) + (a.promo ? 800 : 0)));
+  return legal;
+}
+
+function evaluate(st) {
+  let score = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = st.board[i];
+    if (!p) continue;
+    const pstIdx = p.color === 'w' ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
+    const val = PVAL[p.type] + (PST[p.type][pstIdx] || 0);
+    score += p.color === 'w' ? val : -val;
+  }
+  return st.turn === 'w' ? score : -score;
+}
+
+function negamax(st, depth, alpha, beta) {
+  const moves = genMoves(st);
+  if (moves.length === 0) {
+    let kSq = -1;
+    const them = st.turn === 'w' ? 'b' : 'w';
+    for (let j = 0; j < 64; j++) {
+      const p = st.board[j];
+      if (p && p.color === st.turn && p.type === 'k') { kSq = j; break; }
+    }
+    if (kSq !== -1 && isAttacked(st.board, kSq, them)) return -19000 - depth * 10;
+    return 0;
+  }
+  if (depth === 0) return evaluate(st);
+  let best = -Infinity;
+  for (const m of moves) {
+    const val = -negamax(makeMoveState(st, m), depth - 1, -beta, -alpha);
+    if (val > best) best = val;
+    if (val > alpha) alpha = val;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function searchRoot(fen, depth, randomness, topN) {
+  const st = parseFen(fen);
+  const moves = genMoves(st);
+  if (moves.length === 0) return { bestMove: null, score: 0, lines: [], legalCount: 0, evalGap: 0 };
+  const scored = moves.map((m) => {
+    const next = makeMoveState(st, m);
+    const score = -negamax(next, Math.max(0, depth - 1), -30000, 30000);
+    return { m, uci: sqName(m.from) + sqName(m.to) + (m.promo || ''), score, isCapture: Boolean(m.cap) };
+  });
+  scored.sort((a, b) => b.score - a.score);
+
+  let chosen = scored[0];
+  if (randomness > 0 && scored.length > 1 && Math.random() < randomness) {
+    const pool = scored.slice(0, Math.min(scored.length, randomness > 0.5 ? 6 : 3));
+    chosen = pool[Math.floor(Math.random() * pool.length)];
+  }
+  const whiteSign = st.turn === 'w' ? 1 : -1;
+  const evalGap = scored.length > 1 ? Math.abs(scored[0].score - scored[1].score) : 999;
+
+  const lines = scored.slice(0, topN || 3).map((item, idx) => {
+    const pv = [item.uci];
+    let cur = makeMoveState(st, item.m);
+    for (let ply = 0; ply < 3; ply++) {
+      const nm = genMoves(cur);
+      if (!nm.length) break;
+      let bestM = nm[0], bestS = -Infinity;
+      for (const cand of nm.slice(0, 12)) {
+        const sc = -evaluate(makeMoveState(cur, cand));
+        if (sc > bestS) { bestS = sc; bestM = cand; }
+      }
+      pv.push(sqName(bestM.from) + sqName(bestM.to) + (bestM.promo || ''));
+      cur = makeMoveState(cur, bestM);
+    }
+    return { multipv: idx + 1, scoreWhite: item.score * whiteSign, pv };
+  });
+
+  return {
+    bestMove: chosen.uci,
+    scoreWhite: scored[0].score * whiteSign,
+    lines,
+    legalCount: moves.length,
+    evalGap,
+    isCapture: chosen.isCapture,
+  };
+}
+
+self.onmessage = (e) => {
+  const { type, requestId, gameSessionId, fen, depth, randomness, topN } = e.data;
+  try {
+    if (type === 'bestmove' || type === 'eval' || type === 'multipv') {
+      const res = searchRoot(fen, depth || 2, type === 'bestmove' ? (randomness || 0) : 0, topN || 3);
+      self.postMessage({ type, requestId, gameSessionId, ...res });
+    }
+  } catch (err) {
+    self.postMessage({ type: 'error', requestId, gameSessionId, message: String(err) });
+  }
+};
+`;
+
+function createEngineWorker() {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') return null;
+  try {
+    const blob = new Blob([WORKER_SCRIPT], { type: 'application/javascript' });
+    return new Worker(URL.createObjectURL(blob));
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// DETERMINISTIC PERSISTENT-ID PIECE TRACKING (GUARANTEED 60FPS GLIDE)
+// ============================================================================
+function buildTrackedPieces(startFen, historyMoves) {
+  const c = new Chess(startFen || undefined);
+  const idMap = new Map();
+  let nextUid = 1;
+  const initBoard = c.board();
+  for (let r = 0; r < 8; r++) {
+    for (let col = 0; col < 8; col++) {
+      const p = initBoard[r][col];
+      if (p) {
+        const sq = `${String.fromCharCode(97 + col)}${8 - r}`;
+        idMap.set(sq, { id: `pc_${nextUid++}`, type: p.type, color: p.color });
+      }
+    }
+  }
+
+  let lastCaptured = null;
+  for (let i = 0; i < historyMoves.length; i++) {
+    const mvInput = historyMoves[i];
+    const mv = c.move(typeof mvInput === 'string' ? mvInput : { from: mvInput.from, to: mvInput.to, promotion: mvInput.promotion });
+    if (!mv) break;
+    const moving = idMap.get(mv.from) || { id: `pc_${nextUid++}`, type: mv.piece, color: mv.color };
+    idMap.delete(mv.from);
+
+    let capturedSq = mv.to;
+    if (mv.flags && mv.flags.includes('e')) {
+      capturedSq = `${mv.to[0]}${mv.from[1]}`;
+    }
+    const capObj = idMap.get(capturedSq);
+    if (capObj && i === historyMoves.length - 1) {
+      lastCaptured = { ...capObj, square: capturedSq };
+    }
+    if (capturedSq !== mv.to) idMap.delete(capturedSq);
+
+    idMap.set(mv.to, {
+      id: moving.id,
+      type: mv.promotion || moving.type,
+      color: moving.color,
+    });
+
+    // Castling rook tracking so King & Rook glide simultaneously
+    if (mv.flags && mv.flags.includes('k')) {
+      const rank = mv.color === 'w' ? '1' : '8';
+      const rook = idMap.get(`h${rank}`);
+      if (rook) {
+        idMap.delete(`h${rank}`);
+        idMap.set(`f${rank}`, rook);
+      }
+    } else if (mv.flags && mv.flags.includes('q')) {
+      const rank = mv.color === 'w' ? '1' : '8';
+      const rook = idMap.get(`a${rank}`);
+      if (rook) {
+        idMap.delete(`a${rank}`);
+        idMap.set(`d${rank}`, rook);
+      }
+    }
+  }
+
+  const pieces = [];
+  idMap.forEach((val, square) => {
+    pieces.push({ ...val, square });
+  });
+  return { pieces, chessAtPly: c, lastCaptured };
+}
+
+// ============================================================================
+// SVG CHESS PIECES (NEO, CLASSIC STAUNTON, MINIMALIST) + CANVAS EXPORT HELPER
+// ============================================================================
+function getPieceSvgMarkup(type, color, pieceSetId = 'neo') {
+  const isW = color === 'w';
+  const fill = isW ? '#f8f8f6' : '#262421';
+  const stroke = isW ? '#262421' : '#11100f';
+  const accent = isW ? '#d4d1cb' : '#595652';
+  const sw = pieceSetId === 'minimal' ? 2.2 : 1.8;
+
+  let body = '';
+  if (type === 'p') {
+    body = `
+      <circle cx="22.5" cy="14" r="5.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M16 37 C16 28 19 24 22.5 20.5 C26 24 29 28 29 37 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <rect x="12" y="36" width="21" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+    `;
+  } else if (type === 'r') {
+    body = `
+      <path d="M12 10 H16.5 V14 H20.2 V10 H24.8 V14 H28.5 V10 H33 V18 L30 21 V33 L33 36 V39 H12 V36 L15 33 V21 L12 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <line x1="15" y1="21" x2="30" y2="21" stroke="${accent}" stroke-width="1.5"/>
+      <line x1="15" y1="33" x2="30" y2="33" stroke="${accent}" stroke-width="1.5"/>
+    `;
+  } else if (type === 'n') {
+    body = `
+      <path d="M13 39 V35 C13 31 17 29 19 25 C17 24.5 14 25.5 12 24 C10.5 22.5 11.5 18 15 14.5 L16 10 L20 12.5 C25 11.5 31 15 32.5 22 C33.5 27 32 32 33 35 V39 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <circle cx="18.5" cy="17.5" r="1.4" fill="${isW ? '#262421' : '#f0eee9'}"/>
+      <path d="M23 16 C27 18 29 23 28.5 31" fill="none" stroke="${accent}" stroke-width="1.6" stroke-linecap="round"/>
+    `;
+  } else if (type === 'b') {
+    body = `
+      <circle cx="22.5" cy="8.5" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <path d="M22.5 11.5 C16.5 15 14 21 15.5 28 L13 36 H32 L29.5 28 C31 21 28.5 15 22.5 11.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <line x1="22.5" y1="16" x2="22.5" y2="24" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="18.8" y1="20" x2="26.2" y2="20" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="11.5" y="36" width="22" height="3.5" rx="1.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+    `;
+  } else if (type === 'q') {
+    body = `
+      <circle cx="9.5" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <circle cx="16" cy="9.5" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <circle cx="22.5" cy="8.5" r="2.4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <circle cx="29" cy="9.5" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <circle cx="35.5" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <path d="M10.5 15.5 L15 28 L16.5 12 L21 26 L22.5 11.5 L24 26 L28.5 12 L30 28 L34.5 15.5 L32 35 H13 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <rect x="11.5" y="35" width="22" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+    `;
+  } else if (type === 'k') {
+    body = `
+      <line x1="22.5" y1="6" x2="22.5" y2="14" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="18.5" y1="9.5" x2="26.5" y2="9.5" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M13 35 L10 21 C10 15.5 16.5 13.5 22.5 17.5 C28.5 13.5 35 15.5 35 21 L32 35 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <line x1="22.5" y1="18" x2="22.5" y2="33" stroke="${accent}" stroke-width="1.6"/>
+      <rect x="11.5" y="35" width="22" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+    `;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">${body}</svg>`;
+}
+
+const ChessPieceSvg = React.memo(function ChessPieceSvg({ type, color, pieceSetId = 'neo', className = 'w-full h-full' }) {
+  const markup = useMemo(() => getPieceSvgMarkup(type, color, pieceSetId), [type, color, pieceSetId]);
+  return <div className={className} style={{ pointerEvents: 'none', userSelect: 'none' }} dangerouslySetInnerHTML={{ __html: markup }} />;
+});
+
+function PieceCrestAvatar({ piece = 'n', elo }) {
+  const bg =
+    elo >= 2400 ? '#5c4b27' : elo >= 1900 ? '#4d3a4b' : elo >= 1500 ? '#2f4b43' : elo >= 1100 ? '#2e4457' : '#3c3a37';
+  return (
+    <div
+      className="w-9 h-9 rounded-[4px] flex items-center justify-center border border-[#4a4844] shrink-0"
+      style={{ backgroundColor: bg }}
+    >
+      <div className="w-7 h-7">
+        <ChessPieceSvg type={piece} color="w" />
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// TACTILE TAP BUTTON & MATTE CONTROLS (ZERO AI LOOK)
+// ============================================================================
+function TapButton({ children, onClick, className = '', disabled = false, title, ariaLabel, type = 'button', style }) {
+  const [ripples, setRipples] = useState([]);
+  const handleClick = (e) => {
+    if (disabled) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    const id = Date.now() + Math.random();
+    setRipples((prev) => [...prev.slice(-3), { id, x, y }]);
+    setTimeout(() => setRipples((prev) => prev.filter((r) => r.id !== id)), 420);
+    onClick?.(e);
+  };
+
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      title={title}
+      aria-label={ariaLabel}
+      onClick={handleClick}
+      style={style}
+      className={`relative overflow-hidden select-none active:scale-[0.97] transition-transform duration-100 ${disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
+    >
+      {children}
+      {ripples.map((r) => (
+        <span
+          key={r.id}
+          className="pointer-events-none absolute rounded-full bg-white/20 animate-tap-ripple"
+          style={{ left: r.x - 24, top: r.y - 24, width: 48, height: 48 }}
+        />
+      ))}
+    </button>
+  );
+}
+
+function MatteToggle({ label, checked, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-1">
+      <span className="text-[13px] text-[#d6d4cf]">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${checked ? 'bg-[#81b64c]' : 'bg-[#464440]'}`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#f2f1ed] transition-transform duration-200 ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+        />
+      </button>
+    </div>
+  );
+}
+
+function DrawerAccordion({ title, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-b border-[#383632]">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="w-full flex items-center justify-between py-3 px-1 text-left text-[13px] font-semibold text-[#e6e4df] hover:text-white transition-colors"
+      >
+        <span>{title}</span>
+        <ChevronDown className={`w-4 h-4 text-[#9b9893] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div
+        className="grid transition-[grid-template-rows] duration-200 ease-out"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
+      >
+        <div className="overflow-hidden">
+          <div className="pb-3 px-1">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MAIN CHESS CONTEXT & STATE ENGINE
+// ============================================================================
+const ChessContext = createContext(null);
+
+function ChessProvider({ children }) {
+  // Persisted Settings
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chess_settings_v5');
+      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  const updateSetting = useCallback((key, value) => {
+    setSettings((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem('chess_settings_v5', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    soundEngine.configure({
+      enabled: settings.soundEnabled,
+      volume: settings.soundVolume,
+      theme: settings.soundTheme,
+    });
+  }, [settings.soundEnabled, settings.soundVolume, settings.soundTheme]);
+
+  // Persisted Ratings & Game History
+  const [ratings, setRatings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chess_ratings_v5');
+      return saved ? { ...DEFAULT_RATINGS, ...JSON.parse(saved) } : DEFAULT_RATINGS;
+    } catch {
+      return DEFAULT_RATINGS;
+    }
+  });
+
+  const [savedGames, setSavedGames] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chess_history_v5');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [rushBests, setRushBests] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chess_rush_bests_v5');
+      return saved ? JSON.parse(saved) : { timed: 0, survival: 0 };
+    } catch {
+      return { timed: 0, survival: 0 };
+    }
+  });
+
+  // Navigation & Shell UI
+  const [activeTab, setActiveTab] = useState('play'); // play | puzzles | analyze | history
+  const [playSubTab, setPlaySubTab] = useState('bot'); // bot | local | online
+  const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
+  const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState('customize');
+  const [zenMode, setZenMode] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((cur) => (cur === msg ? '' : cur)), 2400);
+  }, []);
+
+  // Core Game State
+  const [startFen, setStartFen] = useState(new Chess().fen());
+  const [chess, setChess] = useState(() => new Chess());
+  const [history, setHistory] = useState([]);
+  const [viewPly, setViewPly] = useState(0);
+  const [orientation, setOrientation] = useState('w');
+  const [suppressTransition, setSuppressTransition] = useState(false);
+  const [justDroppedId, setJustDroppedId] = useState(null);
+  const [captureGhost, setCaptureGhost] = useState(null);
+
+  const [gameMode, setGameMode] = useState('bot'); // bot | local | online | puzzle | analysis
+  const [selectedBot, setSelectedBot] = useState(BOTS[2]);
+  const [timeControl, setTimeControl] = useState(TIME_CONTROLS[4]); // 3|2
+  const [humanColor, setHumanColor] = useState('w');
+  const [gameStatus, setGameStatus] = useState('playing'); // playing | finished
+  const [gameResult, setGameResult] = useState(null);
+  const [lastRatingDelta, setLastRatingDelta] = useState(null);
+  const [showGameOverModal, setShowGameOverModal] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
+
+  // Clocks & Bot Thinking
+  const [whiteTime, setWhiteTime] = useState(TIME_CONTROLS[4].base);
+  const [blackTime, setBlackTime] = useState(TIME_CONTROLS[4].base);
+  const [botThinking, setBotThinking] = useState(false);
+  const [botThinkLabel, setBotThinkLabel] = useState('Thinking');
+  const botTimerRef = useRef(null);
+  const lastLowTimeSecRef = useRef(null);
+
+  // Board Interaction & Annotations
+  const [selectedSquare, setSelectedSquare] = useState(null);
+  const [pendingPromotion, setPendingPromotion] = useState(null);
+  const [premoveQueue, setPremoveQueue] = useState([]);
+  const [userHighlights, setUserHighlights] = useState([]);
+  const [userArrows, setUserArrows] = useState([]);
+  const [hintArrow, setHintArrow] = useState(null);
+  const [explorerHoverArrow, setExplorerHoverArrow] = useState(null);
+  const sanInputRef = useRef(null);
+
+  // Analysis, Multi-PV, What-If Variations & Game Review
+  const [evalScore, setEvalScore] = useState(0);
+  const [multiPvLines, setMultiPvLines] = useState([]);
+  const [savedMainLine, setSavedMainLine] = useState(null);
+  const [reviewData, setReviewData] = useState(null);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [retryState, setRetryState] = useState(null); // { ply, bestUci, feedback }
+
+  // Board Editor State
+  const [editorFen, setEditorFen] = useState(new Chess().fen());
+  const [editorTool, setEditorTool] = useState({ mode: 'move', piece: 'wQ' });
+
+  // Puzzles & Puzzle Rush State
+  const [puzzleFilter, setPuzzleFilter] = useState('All');
+  const [puzzleIdx, setPuzzleIdx] = useState(0);
+  const [puzzleMoveIdx, setPuzzleMoveIdx] = useState(0);
+  const [puzzleFeedback, setPuzzleFeedback] = useState('Find the best move');
+  const [puzzleDelta, setPuzzleDelta] = useState(null);
+  const [rushActive, setRushActive] = useState(false);
+  const [rushMode, setRushMode] = useState('timed'); // timed | survival
+  const [rushTime, setRushTime] = useState(180);
+  const [rushStrikes, setRushStrikes] = useState(0);
+  const [rushScore, setRushScore] = useState(0);
+  const [rushLog, setRushLog] = useState([]); // [{ id, title, fen, solved }]
+  const [rushFinished, setRushFinished] = useState(false);
+
+  // Online BroadcastChannel Room
+  const [onlineRoomCode, setOnlineRoomCode] = useState(() => `CHESS-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+  const [onlineConnected, setOnlineConnected] = useState(false);
+  const channelRef = useRef(null);
+
+  // Dual Web Workers
+  const botWorkerRef = useRef(null);
+  const evalWorkerRef = useRef(null);
+  const gameSessionRef = useRef(1);
+  const reqIdRef = useRef(1);
+
+  useEffect(() => {
+    botWorkerRef.current = createEngineWorker();
+    evalWorkerRef.current = createEngineWorker();
+    return () => {
+      botWorkerRef.current?.terminate();
+      evalWorkerRef.current?.terminate();
+      clearTimeout(botTimerRef.current);
+    };
+  }, []);
+
+  // Derived Board State at viewPly
+  const viewedHistory = useMemo(() => history.slice(0, viewPly), [history, viewPly]);
+  const { pieces: trackedPieces, chessAtPly, lastCaptured } = useMemo(
+    () => buildTrackedPieces(startFen, viewedHistory),
+    [startFen, viewedHistory]
+  );
+
+  const lastMove = useMemo(() => {
+    if (viewPly === 0 || !history[viewPly - 1]) return null;
+    return { from: history[viewPly - 1].from, to: history[viewPly - 1].to };
+  }, [history, viewPly]);
+
+  const openingInfo = useMemo(() => detectOpeningFromHistory(viewedHistory), [viewedHistory]);
+
+  const materialBalance = useMemo(() => {
+    const b = chessAtPly.board();
+    const counts = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+    for (let r = 0; r < 8; r++) {
+      for (let col = 0; col < 8; col++) {
+        const p = b[r][col];
+        if (p && p.type !== 'k') counts[p.color][p.type]++;
+      }
+    }
+    const startCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+    const capturedByWhite = [];
+    const capturedByBlack = [];
+    let wScore = 0;
+    let bScore = 0;
+    for (const t of ['q', 'r', 'b', 'n', 'p']) {
+      wScore += counts.w[t] * PIECE_VALUES[t];
+      bScore += counts.b[t] * PIECE_VALUES[t];
+      for (let i = 0; i < Math.max(0, startCounts[t] - counts.b[t]); i++) capturedByWhite.push(t);
+      for (let i = 0; i < Math.max(0, startCounts[t] - counts.w[t]); i++) capturedByBlack.push(t);
+    }
+    return { diff: wScore - bScore, capturedByWhite, capturedByBlack };
+  }, [chessAtPly]);
+
+  const flipBoard = useCallback(() => {
+    setSuppressTransition(true);
+    setOrientation((o) => (o === 'w' ? 'b' : 'w'));
+    requestAnimationFrame(() => requestAnimationFrame(() => setSuppressTransition(false)));
+  }, []);
+
+  const clearPremoveQueue = useCallback(() => {
+    setPremoveQueue((prev) => {
+      if (prev.length > 0) soundEngine.play('premoveCancel');
+      return [];
+    });
+  }, []);
+
+  const recordFinishedGame = useCallback(
+    (resultObj, finalChess, finalHist) => {
+      const pool = timeControl?.category || 'rapid';
+      let delta = null;
+      if (gameMode === 'bot') {
+        const score = resultObj.winner === 'draw' ? 0.5 : resultObj.winner === humanColor ? 1 : 0;
+        setRatings((prev) => {
+          const updated = updateGlicko2(prev[pool], selectedBot.elo, 85, score);
+          delta = updated.delta;
+          setLastRatingDelta(updated.delta);
+          const nextRatings = { ...prev, [pool]: updated };
+          try {
+            localStorage.setItem('chess_ratings_v5', JSON.stringify(nextRatings));
+          } catch {}
+          return nextRatings;
+        });
+      } else {
+        setLastRatingDelta(null);
+      }
+
+      const opening = detectOpeningFromHistory(finalHist);
+      const entry = {
+        id: `g_${Date.now()}`,
+        date: new Date().toLocaleDateString(),
+        opponent: gameMode === 'bot' ? `${selectedBot.name} (${selectedBot.elo})` : gameMode === 'online' ? `Room ${onlineRoomCode}` : 'Pass & Play',
+        result: resultObj.winner === 'draw' ? '1/2-1/2' : resultObj.winner === 'w' ? '1-0' : '0-1',
+        userOutcome:
+          resultObj.winner === 'draw' ? 'draw' : gameMode === 'bot' ? (resultObj.winner === humanColor ? 'win' : 'loss') : resultObj.winner === 'w' ? 'win' : 'loss',
+        reason: resultObj.reason,
+        moves: finalHist.length,
+        opening: opening ? `${opening.eco} ${opening.name}` : 'Unclassified',
+        pgn: finalChess.pgn(),
+        startFen,
+        history: finalHist,
+        timeControl: timeControl?.label || 'Unlimited',
+      };
+      setSavedGames((prev) => {
+        const next = [entry, ...prev].slice(0, 40);
+        try {
+          localStorage.setItem('chess_history_v5', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [gameMode, humanColor, selectedBot, timeControl, onlineRoomCode, startFen]
+  );
+
+  const startNewGame = useCallback(
+    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = humanColor, customFen = null } = {}) => {
+      clearTimeout(botTimerRef.current);
+      gameSessionRef.current += 1;
+      const fresh = new Chess(customFen || undefined);
+      setStartFen(fresh.fen());
+      setChess(fresh);
+      setHistory([]);
+      setViewPly(0);
+      setGameMode(mode);
+      setSelectedBot(bot);
+      setTimeControl(tc);
+      setHumanColor(color);
+      setOrientation(mode === 'bot' ? color : 'w');
+      setWhiteTime(tc?.base ?? null);
+      setBlackTime(tc?.base ?? null);
+      setGameStatus('playing');
+      setGameResult(null);
+      setLastRatingDelta(null);
+      setShowGameOverModal(false);
+      setConfirmResign(false);
+      setBotThinking(false);
+      setSelectedSquare(null);
+      setPendingPromotion(null);
+      setPremoveQueue([]);
+      setUserHighlights([]);
+      setUserArrows([]);
+      setHintArrow(null);
+      setSavedMainLine(null);
+      setReviewData(null);
+      setRetryState(null);
+      setEvalScore(0);
+      setMultiPvLines([]);
+      lastLowTimeSecRef.current = null;
+      soundEngine.play('gameStart');
+    },
+    [gameMode, selectedBot, timeControl, humanColor]
+  );
+
+  const enqueuePremove = useCallback(
+    (from, to, promotion) => {
+      if (gameStatus !== 'playing') return;
+      const piece = chess.get(from);
+      let promo = promotion;
+      if (!promo && piece && piece.type === 'p' && (to[1] === '8' || to[1] === '1')) {
+        promo = 'q';
+      }
+      setPremoveQueue((prev) => (prev.length >= 5 ? prev : [...prev, { from, to, promotion: promo }]));
+      soundEngine.play('premove');
+    },
+    [chess, gameStatus]
+  );
+
+  // Load a Puzzle
+  const loadPuzzle = useCallback((puzzle, isRush = false) => {
+    clearTimeout(botTimerRef.current);
+    gameSessionRef.current += 1;
+    const c = new Chess(puzzle.fen);
+    setStartFen(puzzle.fen);
+    setChess(c);
+    setHistory([]);
+    setViewPly(0);
+    setGameMode('puzzle');
+    setOrientation(c.turn());
+    setGameStatus('playing');
+    setGameResult(null);
+    setSelectedSquare(null);
+    setPendingPromotion(null);
+    setPremoveQueue([]);
+    setHintArrow(null);
+    setPuzzleMoveIdx(0);
+    setPuzzleDelta(null);
+    setPuzzleFeedback(isRush ? `${puzzle.theme} (${puzzle.rating})` : `Find the best move for ${c.turn() === 'w' ? 'White' : 'Black'}`);
+  }, []);
+
+  const filteredPuzzles = useMemo(
+    () => (puzzleFilter === 'All' ? PUZZLES : PUZZLES.filter((p) => p.theme === puzzleFilter)),
+    [puzzleFilter]
+  );
+
+  // Core Move Execution
+  const makeMove = useCallback(
+    (from, to, promotion = 'q', { isRemote = false, isBotMove = false, droppedPieceId = null } = {}) => {
+      // Retry Mistake Drill inside Game Review
+      if (retryState && analyzeSubTab === 'review') {
+        const testC = new Chess(chessAtPly.fen());
+        const mv = testC.move({ from, to, promotion });
+        if (!mv) return false;
+        const playedUci = `${from}${to}${mv.promotion || ''}`;
+        if (playedUci.slice(0, 4) === retryState.bestUci.slice(0, 4)) {
+          soundEngine.play('promote');
+          setRetryState({ ...retryState, feedback: 'correct' });
+          setHintArrow({ from: retryState.bestUci.slice(0, 2), to: retryState.bestUci.slice(2, 4), color: '#81b64c' });
+        } else {
+          soundEngine.play('error');
+          setRetryState({ ...retryState, feedback: 'wrong' });
+        }
+        return true;
+      }
+
+      // Puzzle Mode Handling
+      if (gameMode === 'puzzle') {
+        const activeList = rushActive ? [...PUZZLES].sort((a, b) => a.rating - b.rating) : filteredPuzzles;
+        const curPuzzle = activeList[puzzleIdx % activeList.length];
+        if (!curPuzzle) return false;
+        const expected = curPuzzle.moves[puzzleMoveIdx];
+        const nextC = new Chess(chess.fen());
+        const mv = nextC.move({ from, to, promotion });
+        if (!mv) return false;
+        const uci = `${from}${to}${mv.promotion || ''}`;
+
+        if (expected && uci.slice(0, 4) === expected.slice(0, 4)) {
+          if (droppedPieceId) setJustDroppedId(droppedPieceId);
+          const nextHist = [...history, mv];
+          setChess(nextC);
+          setHistory(nextHist);
+          setViewPly(nextHist.length);
+          setSelectedSquare(null);
+          setHintArrow(null);
+          soundEngine.play(mv.captured ? 'capture' : isCheck(nextC) ? 'check' : 'move');
+
+          if (puzzleMoveIdx + 1 >= curPuzzle.moves.length) {
+            soundEngine.play('promote');
+            setPuzzleFeedback('Solved!');
+            if (rushActive) {
+              const nextScore = rushScore + 1;
+              setRushScore(nextScore);
+              setRushLog((l) => [...l, { ...curPuzzle, solved: true }]);
+              setTimeout(() => {
+                const nextIdx = (puzzleIdx + 1) % activeList.length;
+                setPuzzleIdx(nextIdx);
+                loadPuzzle(activeList[nextIdx], true);
+              }, 480);
+            } else {
+              setRatings((prev) => {
+                const upd = updateGlicko2(prev.puzzle, curPuzzle.rating, 80, 1);
+                setPuzzleDelta(upd.delta);
+                const nextR = { ...prev, puzzle: upd };
+                try {
+                  localStorage.setItem('chess_ratings_v5', JSON.stringify(nextR));
+                } catch {}
+                return nextR;
+              });
+            }
+          } else {
+            // Auto-play opponent response in multi-move puzzle
+            const replyUci = curPuzzle.moves[puzzleMoveIdx + 1];
+            setPuzzleMoveIdx(puzzleMoveIdx + 2);
+            setTimeout(() => {
+              const c2 = new Chess(nextC.fen());
+              const rm = c2.move({ from: replyUci.slice(0, 2), to: replyUci.slice(2, 4), promotion: replyUci[4] || 'q' });
+              if (rm) {
+                setChess(c2);
+                setHistory((h) => {
+                  const nh = [...h, rm];
+                  setViewPly(nh.length);
+                  return nh;
+                });
+                soundEngine.play(rm.captured ? 'capture' : 'opponentMove');
+              }
+            }, 340);
+          }
+          return true;
+        } else {
+          soundEngine.play('error');
+          setPuzzleFeedback('Incorrect — try another move');
+          if (rushActive) {
+            const nextStrikes = rushStrikes + 1;
+            setRushStrikes(nextStrikes);
+            setRushLog((l) => [...l, { ...curPuzzle, solved: false }]);
+            if (nextStrikes >= 3) {
+              setRushActive(false);
+              setRushFinished(true);
+              setRushBests((prev) => {
+                const key = rushMode === 'timed' ? 'timed' : 'survival';
+                const nextB = { ...prev, [key]: Math.max(prev[key] || 0, rushScore) };
+                try {
+                  localStorage.setItem('chess_rush_bests_v5', JSON.stringify(nextB));
+                } catch {}
+                return nextB;
+              });
+            } else {
+              setTimeout(() => {
+                const nextIdx = (puzzleIdx + 1) % activeList.length;
+                setPuzzleIdx(nextIdx);
+                loadPuzzle(activeList[nextIdx], true);
+              }, 420);
+            }
+          } else {
+            setRatings((prev) => {
+              const upd = updateGlicko2(prev.puzzle, curPuzzle.rating, 80, 0);
+              setPuzzleDelta(upd.delta);
+              const nextR = { ...prev, puzzle: upd };
+              try {
+                localStorage.setItem('chess_ratings_v5', JSON.stringify(nextR));
+              } catch {}
+              return nextR;
+            });
+          }
+          return false;
+        }
+      }
+
+      // Free Analysis Branching ("What-If" Variation)
+      if (gameMode === 'analysis' && viewPly < history.length) {
+        if (!savedMainLine) setSavedMainLine(history);
+        const branchChess = new Chess(chessAtPly.fen());
+        const mv = branchChess.move({ from, to, promotion });
+        if (!mv) return false;
+        if (droppedPieceId) setJustDroppedId(droppedPieceId);
+        const nextHist = [...history.slice(0, viewPly), mv];
+        setChess(branchChess);
+        setHistory(nextHist);
+        setViewPly(nextHist.length);
+        setSelectedSquare(null);
+        setHintArrow(null);
+        soundEngine.play(mv.captured ? 'capture' : isCheck(branchChess) ? 'check' : 'move');
+        return true;
+      }
+
+      if (gameStatus !== 'playing' && gameMode !== 'analysis') return false;
+
+      const nextChess = new Chess(chess.fen());
+      const mv = nextChess.move({ from, to, promotion });
+      if (!mv) return false;
+
+      if (droppedPieceId) setJustDroppedId(droppedPieceId);
+      if (mv.captured) {
+        const capSq = mv.flags?.includes('e') ? `${mv.to[0]}${mv.from[1]}` : mv.to;
+        const capColor = mv.color === 'w' ? 'b' : 'w';
+        setCaptureGhost({ type: mv.captured, color: capColor, square: capSq, id: Date.now() });
+        setTimeout(() => setCaptureGhost(null), 240);
+      }
+
+      const nextHist = [...history, mv];
+      setChess(nextChess);
+      setHistory(nextHist);
+      setViewPly(nextHist.length);
+      setSelectedSquare(null);
+      setUserHighlights([]);
+      setUserArrows([]);
+      setHintArrow(null);
+      setConfirmResign(false);
+
+      // Increment clock on move
+      if (timeControl?.base && timeControl.inc > 0 && gameMode !== 'analysis' && nextHist.length >= 2) {
+        if (mv.color === 'w') setWhiteTime((t) => (t != null ? t + timeControl.inc : t));
+        else setBlackTime((t) => (t != null ? t + timeControl.inc : t));
+      }
+
+      // Acoustic SFX
+      if (isCheckmate(nextChess)) soundEngine.play('gameEnd');
+      else if (isCheck(nextChess)) soundEngine.play('check');
+      else if (mv.promotion) soundEngine.play('promote');
+      else if (mv.san.startsWith('O-O')) soundEngine.play('castle');
+      else if (mv.captured) soundEngine.play('capture');
+      else soundEngine.play(isBotMove || isRemote ? 'opponentMove' : 'move');
+
+      // Broadcast online move
+      if (gameMode === 'online' && !isRemote && channelRef.current) {
+        channelRef.current.postMessage({ type: 'move', from, to, promotion });
+      }
+
+      // Pass & Play Auto-Flip
+      if (gameMode === 'local' && settings.autoFlipPassPlay) {
+        setTimeout(() => flipBoard(), 220);
+      }
+
+      setLiveAnnouncement(formatMoveAnnouncement(mv, nextChess));
+
+      // Check Game Termination
+      if (gameMode !== 'analysis') {
+        if (isCheckmate(nextChess)) {
+          const res = { winner: mv.color, reason: 'Checkmate' };
+          setGameStatus('finished');
+          setGameResult(res);
+          setShowGameOverModal(true);
+          setPremoveQueue([]);
+          setLiveAnnouncement(`Game over. ${mv.color === 'w' ? 'White' : 'Black'} wins by checkmate.`);
+          recordFinishedGame(res, nextChess, nextHist);
+        } else if (isDraw(nextChess)) {
+          const reason = getDrawTerminationReason(nextChess);
+          const res = { winner: 'draw', reason };
+          setGameStatus('finished');
+          setGameResult(res);
+          setShowGameOverModal(true);
+          setPremoveQueue([]);
+          setLiveAnnouncement(`Game over. ${reason}.`);
+          recordFinishedGame(res, nextChess, nextHist);
+        }
+      }
+      return true;
+    },
+    [
+      retryState,
+      analyzeSubTab,
+      chessAtPly,
+      gameMode,
+      rushActive,
+      filteredPuzzles,
+      puzzleIdx,
+      puzzleMoveIdx,
+      chess,
+      history,
+      rushScore,
+      rushStrikes,
+      rushMode,
+      loadPuzzle,
+      viewPly,
+      savedMainLine,
+      gameStatus,
+      timeControl,
+      settings.autoFlipPassPlay,
+      flipBoard,
+      recordFinishedGame,
+    ]
+  );
+
+  // Clear justDroppedId right after render
+  useEffect(() => {
+    if (!justDroppedId) return;
+    const t = requestAnimationFrame(() => setJustDroppedId(null));
+    return () => cancelAnimationFrame(t);
+  }, [justDroppedId]);
+
+  // Bot Turn Trigger (Human-Paced Web Worker)
+  useEffect(() => {
+    if (gameMode !== 'bot' || gameStatus !== 'playing') return;
+    if (chess.turn() === humanColor) return;
+    const worker = botWorkerRef.current;
+    if (!worker) return;
+
+    const session = gameSessionRef.current;
+    const reqId = ++reqIdRef.current;
+    setBotThinking(true);
+    setBotThinkLabel(selectedBot.elo >= 1600 ? 'Calculating' : 'Thinking');
+
+    const botRem = humanColor === 'w' ? blackTime : whiteTime;
+    const scramble = botRem != null && botRem < 20;
+    const depth = scramble ? Math.max(1, selectedBot.depth - 1) : selectedBot.depth;
+    const randomness = scramble ? Math.min(0.85, selectedBot.randomness + 0.15) : selectedBot.randomness;
+
+    const onMsg = (e) => {
+      const data = e.data;
+      if (data.requestId !== reqId || data.gameSessionId !== session) return;
+      worker.removeEventListener('message', onMsg);
+      if (!data.bestMove) {
+        setBotThinking(false);
+        return;
+      }
+
+      const delay = computeHumanThinkTimeMs({
+        ply: history.length,
+        legalCount: data.legalCount,
+        isCapture: data.isCapture,
+        isCheckMove: false,
+        evalGap: data.evalGap,
+        bot: selectedBot,
+        timeControl,
+        botRemainingSec: botRem,
+        pacing: settings.botPacing,
+      });
+
+      botTimerRef.current = setTimeout(() => {
+        if (gameSessionRef.current !== session) return;
+        setBotThinking(false);
+        const uci = data.bestMove;
+        makeMove(uci.slice(0, 2), uci.slice(2, 4), uci[4] || 'q', { isBotMove: true });
+      }, delay);
+    };
+
+    worker.addEventListener('message', onMsg);
+    worker.postMessage({
+      type: 'bestmove',
+      requestId: reqId,
+      gameSessionId: session,
+      fen: chess.fen(),
+      depth,
+      randomness,
+    });
+
+    return () => {
+      worker.removeEventListener('message', onMsg);
+      clearTimeout(botTimerRef.current);
+    };
+  }, [chess, gameMode, gameStatus, humanColor, selectedBot, timeControl, settings.botPacing, history.length, makeMove]);
+
+  // Live Eval & Multi-PV Worker
+  useEffect(() => {
+    const worker = evalWorkerRef.current;
+    if (!worker || (!settings.showEvalBar && activeTab !== 'analyze')) return;
+    const reqId = ++reqIdRef.current;
+    const fen = chessAtPly.fen();
+
+    const onMsg = (e) => {
+      const data = e.data;
+      if (data.requestId !== reqId) return;
+      worker.removeEventListener('message', onMsg);
+      if (typeof data.scoreWhite === 'number') setEvalScore(data.scoreWhite);
+      if (Array.isArray(data.lines)) {
+        const formatted = data.lines.map((ln) => {
+          const temp = new Chess(fen);
+          const sans = [];
+          for (const uci of ln.pv) {
+            const m = temp.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+            if (!m) break;
+            sans.push(m.san);
+          }
+          return { ...ln, sans };
+        });
+        setMultiPvLines(formatted);
+      }
+    };
+
+    worker.addEventListener('message', onMsg);
+    worker.postMessage({ type: 'multipv', requestId: reqId, fen, depth: activeTab === 'analyze' ? 3 : 2, topN: 3 });
+    return () => worker.removeEventListener('message', onMsg);
+  }, [chessAtPly, settings.showEvalBar, activeTab]);
+
+  // Performance.now() Delta Clock + Low-Time Ticks + Timeout vs Insufficient Material
+  useEffect(() => {
+    if (gameStatus !== 'playing' || !timeControl?.base || gameMode === 'puzzle' || gameMode === 'analysis') return;
+    if (history.length < 2) return;
+    let lastTs = performance.now();
+    const iv = setInterval(() => {
+      const now = performance.now();
+      const delta = (now - lastTs) / 1000;
+      lastTs = now;
+      const turn = chess.turn();
+      const updateSide = (setter, loserColor, winnerColor) => {
+        setter((t) => {
+          if (t == null) return t;
+          const next = Math.max(0, t - delta);
+          if (next <= 10 && next > 0) {
+            const sec = Math.ceil(next);
+            if (lastLowTimeSecRef.current !== sec) {
+              lastLowTimeSecRef.current = sec;
+              soundEngine.play('lowTime');
+            }
+          }
+          if (next === 0) {
+            setGameStatus('finished');
+            setPremoveQueue([]);
+            const oppInsufficient = hasInsufficientMatingMaterial(chess, winnerColor);
+            const res = oppInsufficient
+              ? { winner: 'draw', reason: 'Timeout vs. Insufficient Material' }
+              : { winner: winnerColor, reason: `${loserColor === 'w' ? 'White' : 'Black'} flagged on time` };
+            setGameResult(res);
+            setShowGameOverModal(true);
+            setLiveAnnouncement(`Game over. ${res.reason}.`);
+            soundEngine.play('gameEnd');
+            recordFinishedGame(res, chess, history);
+          }
+          return next;
+        });
+      };
+      if (turn === 'w') updateSide(setWhiteTime, 'w', 'b');
+      else updateSide(setBlackTime, 'b', 'w');
+    }, 100);
+    return () => clearInterval(iv);
+  }, [gameStatus, timeControl, gameMode, history, chess, recordFinishedGame]);
+
+  // Puzzle Rush Countdown Timer
+  useEffect(() => {
+    if (!rushActive || rushMode !== 'timed') return;
+    const iv = setInterval(() => {
+      setRushTime((t) => {
+        if (t <= 15 && t > 1) soundEngine.play('lowTime');
+        if (t <= 1) {
+          setRushActive(false);
+          setRushFinished(true);
+          soundEngine.play('gameEnd');
+          setRushBests((prev) => {
+            const nextB = { ...prev, timed: Math.max(prev.timed || 0, rushScore) };
+            try {
+              localStorage.setItem('chess_rush_bests_v5', JSON.stringify(nextB));
+            } catch {}
+            return nextB;
+          });
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [rushActive, rushMode, rushScore]);
+
+  // Guarded Multi-Move Premove Execution
+  useEffect(() => {
+    if (gameStatus !== 'playing' || premoveQueue.length === 0) return;
+    if (isGameOver(chess)) {
+      setPremoveQueue([]);
+      return;
+    }
+    if (gameMode === 'bot' && chess.turn() === humanColor && viewPly === history.length) {
+      const [nextPm, ...rest] = premoveQueue;
+      setPremoveQueue(rest);
+      const timer = setTimeout(() => {
+        const ok = makeMove(nextPm.from, nextPm.to, nextPm.promotion || 'q');
+        if (!ok) {
+          setPremoveQueue([]);
+          soundEngine.play('premoveCancel');
+        }
+      }, 65);
+      return () => clearTimeout(timer);
+    }
+  }, [chess, gameStatus, gameMode, humanColor, premoveQueue, viewPly, history.length, makeMove]);
+
+  // Online BroadcastChannel Sync
+  useEffect(() => {
+    if (gameMode !== 'online' || typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel(`chess_room_${onlineRoomCode}`);
+    channelRef.current = ch;
+    setOnlineConnected(true);
+    ch.onmessage = (e) => {
+      if (e.data?.type === 'move') {
+        makeMove(e.data.from, e.data.to, e.data.promotion || 'q', { isRemote: true });
+      }
+    };
+    return () => {
+      ch.close();
+      channelRef.current = null;
+      setOnlineConnected(false);
+    };
+  }, [gameMode, onlineRoomCode, makeMove]);
+
+  // Game Review Engine (Classifications + Brilliant Sacrifice + Accuracy)
+  const runGameReview = useCallback(async () => {
+    if (history.length === 0 || !evalWorkerRef.current) return;
+    setIsReviewing(true);
+    setActiveTab('analyze');
+    setAnalyzeSubTab('review');
+    setRetryState(null);
+
+    const worker = evalWorkerRef.current;
+    const evalPos = (fen) =>
+      new Promise((resolve) => {
+        const reqId = ++reqIdRef.current;
+        const onMsg = (e) => {
+          if (e.data.requestId !== reqId) return;
+          worker.removeEventListener('message', onMsg);
+          resolve(e.data);
+        };
+        worker.addEventListener('message', onMsg);
+        worker.postMessage({ type: 'eval', requestId: reqId, fen, depth: 2, topN: 1 });
+      });
+
+    const c = new Chess(startFen);
+    const evals = [];
+    const moveReviews = [];
+    const first = await evalPos(c.fen());
+    let prevEval = first.scoreWhite || 0;
+    let prevBest = first.bestMove || '';
+    evals.push(prevEval);
+
+    let wAccSum = 0, wCount = 0, bAccSum = 0, bCount = 0;
+
+    for (let i = 0; i < history.length; i++) {
+      const mv = history[i];
+      const beforeMat = c.board().flat().reduce((s, p) => s + (p ? (p.color === mv.color ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type]) : 0), 0);
+      c.move(mv.san);
+      const afterMat = c.board().flat().reduce((s, p) => s + (p ? (p.color === mv.color ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type]) : 0), 0);
+      const res = await evalPos(c.fen());
+      const curEval = res.scoreWhite || 0;
+      evals.push(curEval);
+
+      const sign = mv.color === 'w' ? 1 : -1;
+      const cpLoss = Math.max(0, (prevEval - curEval) * sign);
+      const playedUci = `${mv.from}${mv.to}${mv.promotion || ''}`;
+      const isBook = i < 6 && Boolean(OPENING_INDEX.get(normalizeFen4(c.fen())));
+      const isSacrifice = afterMat < beforeMat && curEval * sign >= prevEval * sign - 35 && playedUci.slice(0, 4) === prevBest.slice(0, 4);
+
+      let badge = 'good';
+      if (isBook) badge = 'book';
+      else if (isSacrifice && i >= 6) badge = 'brilliant';
+      else if (cpLoss <= 15 && playedUci.slice(0, 4) === prevBest.slice(0, 4)) badge = 'best';
+      else if (cpLoss <= 35) badge = 'great';
+      else if (prevEval * sign >= 300 && curEval * sign < 120) badge = 'missed';
+      else if (cpLoss <= 90) badge = 'inaccuracy';
+      else if (cpLoss <= 210) badge = 'mistake';
+      else badge = 'blunder';
+
+      const acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.004354 * cpLoss) - 3.1668));
+      if (mv.color === 'w') { wAccSum += acc; wCount++; }
+      else { bAccSum += acc; bCount++; }
+
+      moveReviews.push({
+        ply: i + 1,
+        san: mv.san,
+        color: mv.color,
+        badge,
+        cpLoss: Math.round(cpLoss),
+        evalAfter: curEval,
+        bestUci: prevBest,
+      });
+
+      prevEval = curEval;
+      prevBest = res.bestMove || '';
+    }
+
+    setReviewData({
+      evals,
+      moves: moveReviews,
+      whiteAcc: wCount ? Math.round(wAccSum / wCount) : 100,
+      blackAcc: bCount ? Math.round(bAccSum / bCount) : 100,
+    });
+    setIsReviewing(false);
+  }, [history, startFen]);
+
+  // Global Keyboard Shortcuts
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if (e.key === 'Escape') {
+        if (drawerOpen) setDrawerOpen(false);
+        if (showExportModal) setShowExportModal(false);
+        if (showGameOverModal) setShowGameOverModal(false);
+        if (premoveQueue.length > 0) clearPremoveQueue();
+        return;
+      }
+      if (isTyping) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        sanInputRef.current?.focus();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        flipBoard();
+        if (settings.uiTapSound) soundEngine.play('uiTap');
+      } else if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        setZenMode((z) => !z);
+        if (settings.uiTapSound) soundEngine.play('uiTap');
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setViewPly((p) => Math.max(0, p - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setViewPly((p) => Math.min(history.length, p + 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setViewPly(0);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setViewPly(history.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, showExportModal, showGameOverModal, premoveQueue.length, clearPremoveQueue, flipBoard, history.length, settings.uiTapSound]);
+
+  // Match Actions
+  const handleTakeback = useCallback(() => {
+    if (gameMode !== 'bot' || history.length === 0) return;
+    clearTimeout(botTimerRef.current);
+    setBotThinking(false);
+    const popCount = chess.turn() === humanColor && history.length >= 2 ? 2 : 1;
+    const nextHist = history.slice(0, Math.max(0, history.length - popCount));
+    const fresh = new Chess(startFen);
+    nextHist.forEach((m) => fresh.move(m.san));
+    setChess(fresh);
+    setHistory(nextHist);
+    setViewPly(nextHist.length);
+    setGameStatus('playing');
+    setGameResult(null);
+    setShowGameOverModal(false);
+    soundEngine.play('move');
+  }, [gameMode, history, chess, humanColor, startFen]);
+
+  const handleResign = useCallback(() => {
+    if (gameStatus !== 'playing') return;
+    const winner = gameMode === 'bot' ? (humanColor === 'w' ? 'b' : 'w') : chess.turn() === 'w' ? 'b' : 'w';
+    const res = { winner, reason: 'Resignation' };
+    setGameStatus('finished');
+    setGameResult(res);
+    setShowGameOverModal(true);
+    setConfirmResign(false);
+    setPremoveQueue([]);
+    soundEngine.play('gameEnd');
+    recordFinishedGame(res, chess, history);
+  }, [gameStatus, gameMode, humanColor, chess, history, recordFinishedGame]);
+
+  const handleOfferDraw = useCallback(() => {
+    if (gameStatus !== 'playing') return;
+    if (gameMode === 'bot') {
+      setBotThinking(true);
+      setBotThinkLabel('Evaluating draw');
+      setTimeout(() => {
+        setBotThinking(false);
+        const botSign = humanColor === 'w' ? -1 : 1;
+        if (evalScore * botSign <= 60 && history.length >= 10) {
+          const res = { winner: 'draw', reason: 'Draw by Agreement' };
+          setGameStatus('finished');
+          setGameResult(res);
+          setShowGameOverModal(true);
+          soundEngine.play('gameEnd');
+          recordFinishedGame(res, chess, history);
+        } else {
+          showToast(`${selectedBot.name} declined your draw offer.`);
+        }
+      }, 1100);
+    } else {
+      const res = { winner: 'draw', reason: 'Draw by Agreement' };
+      setGameStatus('finished');
+      setGameResult(res);
+      setShowGameOverModal(true);
+      soundEngine.play('gameEnd');
+      recordFinishedGame(res, chess, history);
+    }
+  }, [gameStatus, gameMode, humanColor, evalScore, history, selectedBot, chess, recordFinishedGame, showToast]);
+
+  const requestHint = useCallback(() => {
+    if (gameMode === 'puzzle') {
+      const activeList = rushActive ? [...PUZZLES].sort((a, b) => a.rating - b.rating) : filteredPuzzles;
+      const p = activeList[puzzleIdx % activeList.length];
+      const uci = p?.moves[puzzleMoveIdx];
+      if (uci) setHintArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: '#81b64c' });
+      return;
+    }
+    if (multiPvLines[0]?.pv?.[0]) {
+      const uci = multiPvLines[0].pv[0];
+      setHintArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: '#81b64c' });
+    }
+  }, [gameMode, rushActive, filteredPuzzles, puzzleIdx, puzzleMoveIdx, multiPvLines]);
+
+  const importPgnOrFen = useCallback(
+    (text) => {
+      const trimmed = text.trim();
+      if (!trimmed) return false;
+      try {
+        // Try FEN first
+        if (trimmed.split(' ').length >= 4 && trimmed.includes('/')) {
+          const c = new Chess(trimmed);
+          startNewGame({ mode: 'analysis', customFen: c.fen() });
+          setActiveTab('analyze');
+          setAnalyzeSubTab('analysis');
+          showToast('FEN position loaded');
+          return true;
+        }
+        // Try PGN
+        const c = new Chess();
+        if (typeof c.loadPgn === 'function') c.loadPgn(trimmed);
+        else c.load_pgn?.(trimmed);
+        const hist = c.history({ verbose: true });
+        if (hist.length === 0) return false;
+        setStartFen(new Chess().fen());
+        setChess(c);
+        setHistory(hist);
+        setViewPly(hist.length);
+        setGameMode('analysis');
+        setActiveTab('analyze');
+        setAnalyzeSubTab('analysis');
+        showToast(`Loaded PGN (${hist.length} plies)`);
+        return true;
+      } catch {
+        showToast('Invalid FEN or PGN format');
+        return false;
+      }
+    },
+    [startNewGame, showToast]
+  );
+
+  const resetAllData = useCallback(() => {
+    try {
+      localStorage.removeItem('chess_settings_v5');
+      localStorage.removeItem('chess_ratings_v5');
+      localStorage.removeItem('chess_history_v5');
+      localStorage.removeItem('chess_rush_bests_v5');
+    } catch {}
+    setSettings(DEFAULT_SETTINGS);
+    setRatings(DEFAULT_RATINGS);
+    setSavedGames([]);
+    setRushBests({ timed: 0, survival: 0 });
+    showToast('Local data reset to defaults');
+  }, [showToast]);
+
+  return (
+    <ChessContext.Provider
+      value={{
+        settings, updateSetting, ratings, setRatings, savedGames, rushBests,
+        activeTab, setActiveTab, playSubTab, setPlaySubTab, analyzeSubTab, setAnalyzeSubTab,
+        puzzleSubTab, setPuzzleSubTab, drawerOpen, setDrawerOpen, drawerTab, setDrawerTab,
+        zenMode, setZenMode, showExportModal, setShowExportModal, toastMsg, showToast,
+        startFen, chess, chessAtPly, history, setHistory, viewPly, setViewPly,
+        trackedPieces, lastCaptured, lastMove, openingInfo, materialBalance,
+        orientation, flipBoard, suppressTransition, justDroppedId, captureGhost,
+        gameMode, setGameMode, selectedBot, setSelectedBot, timeControl, setTimeControl,
+        humanColor, setHumanColor, gameStatus, gameResult, lastRatingDelta,
+        showGameOverModal, setShowGameOverModal, confirmResign, setConfirmResign,
+        whiteTime, blackTime, botThinking, botThinkLabel,
+        selectedSquare, setSelectedSquare, pendingPromotion, setPendingPromotion,
+        premoveQueue, enqueuePremove, clearPremoveQueue,
+        userHighlights, setUserHighlights, userArrows, setUserArrows,
+        hintArrow, setHintArrow, explorerHoverArrow, setExplorerHoverArrow, sanInputRef,
+        evalScore, multiPvLines, savedMainLine, setSavedMainLine,
+        reviewData, isReviewing, runGameReview, retryState, setRetryState,
+        editorFen, setEditorFen, editorTool, setEditorTool,
+        puzzleFilter, setPuzzleFilter, filteredPuzzles, puzzleIdx, setPuzzleIdx,
+        puzzleMoveIdx, puzzleFeedback, puzzleDelta, loadPuzzle,
+        rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
+        rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
+        rushFinished, setRushFinished,
+        onlineRoomCode, setOnlineRoomCode, onlineConnected,
+        startNewGame, makeMove, handleTakeback, handleResign, handleOfferDraw,
+        requestHint, importPgnOrFen, resetAllData, liveAnnouncement,
+      }}
+    >
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </div>
+      {children}
+    </ChessContext.Provider>
+  );
+}
+
+const useChess = () => useContext(ChessContext);
+
+// ============================================================================
+// INTERACTIVE CHESS BOARD (60FPS GLIDE, TOUCH DRAG-OFFSET, ARROWS, PREMOVES)
+// ============================================================================
+function ChessBoard() {
+  const {
+    settings, chess, chessAtPly, trackedPieces, lastMove, orientation,
+    suppressTransition, justDroppedId, captureGhost, gameMode, humanColor,
+    gameStatus, viewPly, history, selectedSquare, setSelectedSquare,
+    pendingPromotion, setPendingPromotion, premoveQueue, enqueuePremove,
+    clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows,
+    hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab,
+    editorFen, setEditorFen, editorTool, makeMove, retryState,
+  } = useChess();
+
+  const boardRef = useRef(null);
+  const [dragState, setDragState] = useState(null);
+  const [rightDragFrom, setRightDragFrom] = useState(null);
+
+  const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
+  const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
+  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 210;
+
+  // Editor Board Pieces
+  const editorPieces = useMemo(() => {
+    if (!isEditor) return [];
+    const parts = editorFen.split(' ')[0].split('/');
+    const list = [];
+    for (let r = 0; r < 8; r++) {
+      let c = 0;
+      for (const ch of parts[r] || '') {
+        if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+        else {
+          const sq = `${String.fromCharCode(97 + c)}${8 - r}`;
+          list.push({ id: `ed_${sq}`, square: sq, type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b' });
+          c++;
+        }
+      }
+    }
+    return list;
+  }, [isEditor, editorFen]);
+
+  const activePieces = isEditor ? editorPieces : trackedPieces;
+
+  const legalTargets = useMemo(() => {
+    if (isEditor || !selectedSquare || !settings.showLegalMoves) return new Map();
+    const moves = chessAtPly.moves({ square: selectedSquare, verbose: true });
+    const map = new Map();
+    moves.forEach((m) => map.set(m.to, m));
+    return map;
+  }, [isEditor, selectedSquare, chessAtPly, settings.showLegalMoves]);
+
+  const kingInCheckSq = useMemo(() => {
+    if (isEditor || !isCheck(chessAtPly)) return null;
+    const turn = chessAtPly.turn();
+    const b = chessAtPly.board();
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = b[r][c];
+        if (p && p.type === 'k' && p.color === turn) return `${String.fromCharCode(97 + c)}${8 - r}`;
+      }
+    }
+    return null;
+  }, [isEditor, chessAtPly]);
+
+  const getSquareFromClient = useCallback(
+    (clientX, clientY, isTouch = false) => {
+      const rect = boardRef.current?.getBoundingClientRect();
+      if (!rect) return null;
+      const offsetY = isTouch && settings.touchDragOffset ? -54 : 0;
+      const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
+      const row = Math.floor(((clientY + offsetY - rect.top) / rect.height) * 8);
+      return coordsToSquare(col, row, orientation);
+    },
+    [orientation, settings.touchDragOffset]
+  );
+
+  const editBoardSquare = useCallback(
+    (sq, pieceCode) => {
+      const parts = editorFen.split(' ');
+      const grid = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const rows = parts[0].split('/');
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r] || '') {
+          if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+          else grid[r][c++] = ch;
+        }
+      }
+      const f = sq.charCodeAt(0) - 97;
+      const r = 8 - parseInt(sq[1], 10);
+      grid[r][f] = pieceCode;
+      const newPlacement = grid
+        .map((row) => {
+          let out = '', empty = 0;
+          for (const cell of row) {
+            if (!cell) empty++;
+            else {
+              if (empty) { out += empty; empty = 0; }
+              out += cell;
+            }
+          }
+          if (empty) out += empty;
+          return out;
+        })
+        .join('/');
+      parts[0] = newPlacement;
+      setEditorFen(parts.join(' '));
+    },
+    [editorFen, setEditorFen]
+  );
+
+  const attemptMove = useCallback(
+    (from, to, droppedId = null) => {
+      if (from === to) return false;
+      const isBotTurnWait = gameMode === 'bot' && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
+      if (isBotTurnWait) {
+        enqueuePremove(from, to);
+        setSelectedSquare(null);
+        return true;
+      }
+
+      const piece = chessAtPly.get(from);
+      const isPromo = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'));
+      const legal = chessAtPly.moves({ square: from, verbose: true }).some((m) => m.to === to);
+      if (!legal) return false;
+
+      if (isPromo && !settings.autoQueen) {
+        setPendingPromotion({ from, to, color: piece.color });
+        setSelectedSquare(null);
+        return true;
+      }
+      return makeMove(from, to, 'q', { droppedPieceId: droppedId });
+    },
+    [gameMode, gameStatus, chess, humanColor, viewPly, history.length, enqueuePremove, chessAtPly, settings.autoQueen, makeMove, setSelectedSquare, setPendingPromotion]
+  );
+
+  const handlePointerDown = (e) => {
+    if (e.button === 2) {
+      const sq = getSquareFromClient(e.clientX, e.clientY, false);
+      if (sq) setRightDragFrom(sq);
+      return;
+    }
+    if (e.button !== 0) return;
+
+    const isTouch = e.pointerType === 'touch';
+    const sq = getSquareFromClient(e.clientX, e.clientY, false);
+    if (!sq) return;
+
+    if (isEditor) {
+      if (editorTool.mode === 'erase') editBoardSquare(sq, null);
+      else if (editorTool.mode === 'place') {
+        const ch = editorTool.piece[0] === 'w' ? editorTool.piece[1].toUpperCase() : editorTool.piece[1].toLowerCase();
+        editBoardSquare(sq, ch);
+      }
+      return;
+    }
+
+    setUserHighlights([]);
+    setUserArrows([]);
+    setPendingPromotion(null);
+
+    const clickedPiece = activePieces.find((p) => p.square === sq);
+    if (selectedSquare && selectedSquare !== sq) {
+      const moved = attemptMove(selectedSquare, sq);
+      if (moved) return;
+    }
+
+    if (clickedPiece) {
+      const canDrag =
+        gameMode === 'analysis' ||
+        retryState ||
+        (gameMode === 'bot' && clickedPiece.color === humanColor) ||
+        (gameMode !== 'bot' && clickedPiece.color === chessAtPly.turn());
+
+      if (canDrag) {
+        setSelectedSquare(sq);
+        const rect = boardRef.current.getBoundingClientRect();
+        setDragState({
+          piece: clickedPiece,
+          from: sq,
+          startX: e.clientX,
+          startY: e.clientY,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          hoverSq: sq,
+          isDragging: false,
+          isTouch,
+        });
+      } else {
+        setSelectedSquare(null);
+      }
+    } else {
+      setSelectedSquare(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!dragState) return;
+    const onMove = (e) => {
+      const rect = boardRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+      const hoverSq = getSquareFromClient(e.clientX, e.clientY, dragState.isTouch);
+      setDragState((prev) =>
+        prev
+          ? {
+              ...prev,
+              x: e.clientX - rect.left,
+              y: e.clientY - rect.top,
+              hoverSq,
+              isDragging: prev.isDragging || dist > 4,
+            }
+          : null
+      );
+    };
+    const onUp = (e) => {
+      if (dragState.isDragging) {
+        const targetSq = getSquareFromClient(e.clientX, e.clientY, dragState.isTouch);
+        if (targetSq && targetSq !== dragState.from) {
+          attemptMove(dragState.from, targetSq, dragState.piece.id);
+        }
+      }
+      setDragState(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [dragState, getSquareFromClient, attemptMove]);
+
+  const handleContextMenu = (e) => {
+    e.preventDefault();
+    if (premoveQueue.length > 0) {
+      clearPremoveQueue();
+      setRightDragFrom(null);
+      return;
+    }
+    const sq = getSquareFromClient(e.clientX, e.clientY, false);
+    if (!sq || !rightDragFrom) return;
+    if (sq === rightDragFrom) {
+      setUserHighlights((prev) => (prev.includes(sq) ? prev.filter((s) => s !== sq) : [...prev, sq]));
+    } else {
+      const key = `${rightDragFrom}-${sq}`;
+      setUserArrows((prev) => (prev.some((a) => a.key === key) ? prev.filter((a) => a.key !== key) : [...prev, { key, from: rightDragFrom, to: sq, color: theme.arrow }]));
+    }
+    setRightDragFrom(null);
+  };
+
+  // Combine all board arrows (User + Hint + Explorer Hover + Multi-PV)
+  const allArrows = useMemo(() => {
+    const arr = [...userArrows];
+    if (activeTab === 'analyze' && analyzeSubTab === 'analysis' && settings.showMultiPvArrows) {
+      multiPvLines.slice(0, 3).forEach((ln, idx) => {
+        const uci = ln.pv?.[0];
+        if (uci) {
+          arr.push({
+            key: `mpv_${idx}_${uci}`,
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            color: idx === 0 ? 'rgba(129, 182, 76, 0.85)' : 'rgba(130, 148, 168, 0.55)',
+          });
+        }
+      });
+    }
+    if (explorerHoverArrow) {
+      arr.push({ key: 'exp_hover', ...explorerHoverArrow, color: 'rgba(129, 182, 76, 0.82)' });
+    }
+    if (hintArrow) {
+      arr.push({ key: 'hint_arr', ...hintArrow });
+    }
+    return arr;
+  }, [userArrows, activeTab, analyzeSubTab, settings.showMultiPvArrows, multiPvLines, explorerHoverArrow, hintArrow]);
+
+  // Render SVG Arrows (supports L-shaped Knight arrows)
+  const renderArrowSvg = (arrow) => {
+    const a = squareToCoords(arrow.from, orientation);
+    const b = squareToCoords(arrow.to, orientation);
+    const x1 = a.col * 12.5 + 6.25, y1 = a.row * 12.5 + 6.25;
+    const x2 = b.col * 12.5 + 6.25, y2 = b.row * 12.5 + 6.25;
+    const dx = Math.abs(a.col - b.col), dy = Math.abs(a.row - b.row);
+    const isKnight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+    const markerId = `ah_${arrow.key.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+    return (
+      <g key={arrow.key}>
+        <defs>
+          <marker id={markerId} markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
+            <polygon points="0 0, 4 2, 0 4" fill={arrow.color} />
+          </marker>
+        </defs>
+        {isKnight ? (
+          <path
+            d={`M ${x1} ${y1} L ${dx === 2 ? x2 : x1} ${dx === 2 ? y1 : y2} L ${x2} ${y2}`}
+            fill="none"
+            stroke={arrow.color}
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            markerEnd={`url(#${markerId})`}
+          />
+        ) : (
+          <line
+            x1={x1}
+            y1={y1}
+            x2={x2 - (x2 - x1) * 0.08}
+            y2={y2 - (y2 - y1) * 0.08}
+            stroke={arrow.color}
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            markerEnd={`url(#${markerId})`}
+          />
+        )}
+      </g>
+    );
+  };
+
+  // Clamped Anchored Promotion Popover
+  const renderPromotionPopover = () => {
+    if (!pendingPromotion) return null;
+    const { col, row } = squareToCoords(pendingPromotion.to, orientation);
+    const clampedCol = Math.min(7, Math.max(0, col));
+    const openDownward = row <= 3;
+
+    return (
+      <div
+        className="absolute z-50 bg-[#262421] border border-[#4a4844] rounded-[5px] shadow-2xl flex flex-col overflow-hidden"
+        style={{
+          left: `${clampedCol * 12.5}%`,
+          width: '12.5%',
+          top: openDownward ? `${row * 12.5}%` : undefined,
+          bottom: !openDownward ? `${(7 - row) * 12.5}%` : undefined,
+        }}
+        role="dialog"
+        aria-label="Choose promotion piece"
+      >
+        {['q', 'r', 'b', 'n'].map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-label={`Promote to ${PIECE_NAMES_SR[p]}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              const { from, to } = pendingPromotion;
+              setPendingPromotion(null);
+              makeMove(from, to, p);
+            }}
+            className="aspect-square w-full flex items-center justify-center hover:bg-[#3c3a37] transition-colors p-1"
+          >
+            <ChessPieceSvg type={p} color={pendingPromotion.color} pieceSetId={settings.pieceSetId} />
+          </button>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      ref={boardRef}
+      onPointerDown={handlePointerDown}
+      onContextMenu={handleContextMenu}
+      className="relative w-full aspect-square rounded-[4px] overflow-hidden select-none touch-none shadow-lg"
+      role="grid"
+      aria-label="Chessboard"
+    >
+      {/* 64 Squares Layer */}
+      <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
+        {Array.from({ length: 64 }).map((_, idx) => {
+          const row = Math.floor(idx / 8);
+          const col = idx % 8;
+          const sq = coordsToSquare(col, row, orientation);
+          const isLight = (row + col) % 2 === 0;
+          const isLast = !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
+          const isSelected = selectedSquare === sq;
+          const isUserHl = userHighlights.includes(sq);
+          const pmIdx = premoveQueue.findIndex((p) => p.from === sq || p.to === sq);
+          const isHoverTarget = dragState?.isDragging && dragState.hoverSq === sq;
+          const legalMove = legalTargets.get(sq);
+
+          let bg = isLight ? theme.light : theme.dark;
+          if (isLast) bg = isLight ? theme.lastLight : theme.lastDark;
+
+          return (
+            <div key={sq} className="relative w-full h-full" style={{ backgroundColor: bg }}>
+              {isSelected && <div className="absolute inset-0 bg-[#f6f669]/55" />}
+              {isUserHl && <div className="absolute inset-0" style={{ backgroundColor: theme.highlight }} />}
+              {pmIdx !== -1 && <div className="absolute inset-0 bg-[#b83227]/55" />}
+              {kingInCheckSq === sq && (
+                <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(220,40,35,0.9) 10%, rgba(190,25,25,0.45) 68%, transparent 100%)' }} />
+              )}
+              {isHoverTarget && (
+                <div className="absolute inset-0 border-[3px] border-white/80 pointer-events-none z-20" />
+              )}
+
+              {/* Embedded Coordinates */}
+              {settings.showCoordinates && col === 0 && (
+                <span
+                  className="absolute top-[2px] left-[3px] text-[10px] font-bold leading-none pointer-events-none"
+                  style={{ color: isLight ? theme.dark : theme.light }}
+                >
+                  {sq[1]}
+                </span>
+              )}
+              {settings.showCoordinates && row === 7 && (
+                <span
+                  className="absolute bottom-[2px] right-[3px] text-[10px] font-bold leading-none pointer-events-none"
+                  style={{ color: isLight ? theme.dark : theme.light }}
+                >
+                  {sq[0]}
+                </span>
+              )}
+
+              {/* Legal Move Cues */}
+              {legalMove && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  {legalMove.captured ? (
+                    <div className="w-[84%] h-[84%] rounded-full border-[5px] border-black/22" />
+                  ) : (
+                    <div className="w-[28%] h-[28%] rounded-full bg-black/22" />
+                  )}
+                </div>
+              )}
+
+              {/* Multi-Premove Queue Badge */}
+              {premoveQueue.length >= 2 && premoveQueue.map((pm, i) =>
+                pm.to === sq ? (
+                  <span key={i} className="absolute top-0.5 right-0.5 z-20 w-4 h-4 rounded-full bg-[#b83227] text-white text-[10px] font-bold flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                ) : null
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Capture Dissolve Ghost */}
+      {captureGhost && (
+        (() => {
+          const { col, row } = squareToCoords(captureGhost.square, orientation);
+          return (
+            <div
+              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-10 animate-capture-fade"
+              style={{ transform: `translate3d(${col * 100}%, ${row * 100}%, 0)` }}
+            >
+              <ChessPieceSvg type={captureGhost.type} color={captureGhost.color} pieceSetId={settings.pieceSetId} />
+            </div>
+          );
+        })()
+      )}
+
+      {/* 60fps Coordinate-Tracked Piece Layer */}
+      <div className="absolute inset-0 pointer-events-none">
+        {activePieces.map((p) => {
+          const { col, row } = squareToCoords(p.square, orientation);
+          const isBeingDragged = dragState?.isDragging && dragState.piece.id === p.id;
+          const isJustMoved = lastMove && lastMove.to === p.square;
+          const duration = justDroppedId === p.id ? 0 : animMs;
+
+          return (
+            <div
+              key={p.id}
+              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[3%]"
+              style={{
+                transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
+                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
+                opacity: isBeingDragged ? 0 : 1,
+                zIndex: isJustMoved ? 25 : 15,
+              }}
+            >
+              <ChessPieceSvg type={p.type} color={p.color} pieceSetId={settings.pieceSetId} />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Dragged Floating Piece (With Mobile Touch Drag-Offset) */}
+      {dragState?.isDragging && (
+        <div
+          className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-40"
+          style={{
+            transform: `translate3d(${dragState.x}px, ${dragState.y - (dragState.isTouch && settings.touchDragOffset ? 54 : 0)}px, 0) translate(-50%, -50%) scale(${dragState.isTouch ? 1.18 : 1.08})`,
+          }}
+        >
+          <ChessPieceSvg type={dragState.piece.type} color={dragState.piece.color} pieceSetId={settings.pieceSetId} />
+        </div>
+      )}
+
+      {/* SVG Tactical Arrows Overlay */}
+      {allArrows.length > 0 && (
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none z-30">
+          {allArrows.map(renderArrowSvg)}
+        </svg>
+      )}
+
+      {/* Promotion Popover */}
+      {renderPromotionPopover()}
+    </div>
+  );
+}
+
+// ============================================================================
+// EVALUATION BAR & PLAYER PLATE
+// ============================================================================
+function EvalBar() {
+  const { evalScore, orientation } = useChess();
+  const clamped = Math.max(-1000, Math.min(1000, evalScore));
+  const whitePct = 50 + (clamped / 1000) * 46;
+  const topIsWhite = orientation === 'b';
+  const label =
+    Math.abs(evalScore) > 15000
+      ? `M${Math.max(1, Math.round((20000 - Math.abs(evalScore)) / 10))}`
+      : (Math.abs(evalScore) / 100).toFixed(1);
+
+  return (
+    <div className="w-6 shrink-0 rounded-[3px] overflow-hidden bg-[#211f1c] border border-[#3a3834] flex flex-col relative select-none">
+      <div
+        className="w-full transition-all duration-500 ease-out"
+        style={{
+          height: `${topIsWhite ? whitePct : 100 - whitePct}%`,
+          backgroundColor: topIsWhite ? '#eceae4' : '#3a3835',
+        }}
+      />
+      <div
+        className="w-full flex-1"
+        style={{ backgroundColor: topIsWhite ? '#3a3835' : '#eceae4' }}
+      />
+      <span
+        className={`absolute left-0 right-0 text-center text-[9px] font-bold tabular-nums leading-none px-0.5 ${
+          (evalScore >= 0) === topIsWhite ? 'top-1.5 text-[#262421]' : 'bottom-1.5 text-[#262421]'
+        }`}
+        style={{
+          color: (evalScore >= 0 && !topIsWhite) || (evalScore < 0 && topIsWhite) ? '#262421' : '#e6e4df',
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function PlayerBar({ side }) {
+  const {
+    gameMode, selectedBot, humanColor, whiteTime, blackTime, chess,
+    gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl,
+  } = useChess();
+
+  const isBotSide = gameMode === 'bot' && side !== humanColor;
+  const isTurn = gameStatus === 'playing' && chess.turn() === side;
+  const seconds = side === 'w' ? whiteTime : blackTime;
+  const isLow = seconds != null && seconds < 20;
+  const pool = timeControl?.category || 'rapid';
+  const userRating = ratings[pool]?.rating || 1200;
+
+  const captured = side === 'w' ? materialBalance.capturedByWhite : materialBalance.capturedByBlack;
+  const adv = side === 'w' ? materialBalance.diff : -materialBalance.diff;
+
+  return (
+    <div className="flex items-center justify-between gap-2 py-1.5 px-1">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : userRating} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[14px] font-bold text-[#f0eee9] truncate">
+              {isBotSide ? selectedBot.name : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : 'You'}
+            </span>
+            <span className="text-[12px] text-[#9b9893] tabular-nums">
+              ({isBotSide ? selectedBot.elo : userRating})
+            </span>
+            {isBotSide && botThinking && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#9b9893] bg-[#262421] px-2 py-0.5 rounded-[3px] border border-[#3a3834]">
+                {botThinkLabel}
+                <span className="inline-flex gap-0.5 ml-0.5">
+                  <span className="w-1 h-1 rounded-full bg-[#81b64c] animate-pulse" />
+                  <span className="w-1 h-1 rounded-full bg-[#81b64c] animate-pulse" style={{ animationDelay: '150ms' }} />
+                  <span className="w-1 h-1 rounded-full bg-[#81b64c] animate-pulse" style={{ animationDelay: '300ms' }} />
+                </span>
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1 h-4">
+            {captured.slice(0, 10).map((t, i) => (
+              <div key={i} className="w-3.5 h-3.5 -ml-1 first:ml-0">
+                <ChessPieceSvg type={t} color={side === 'w' ? 'b' : 'w'} />
+              </div>
+            ))}
+            {adv > 0 && <span className="text-[11px] font-semibold text-[#9b9893] ml-1 tabular-nums">+{adv}</span>}
+          </div>
+        </div>
+      </div>
+
+      {gameMode !== 'puzzle' && gameMode !== 'analysis' && (
+        <div
+          className={`px-3 py-1.5 rounded-[4px] font-mono text-[17px] font-bold tabular-nums min-w-[78px] text-center border transition-colors ${
+            isLow && isTurn
+              ? 'bg-[#8f2d26] text-white border-[#b83e35]'
+              : isTurn
+              ? 'bg-[#f0eee9] text-[#211f1c] border-[#f0eee9]'
+              : 'bg-[#262421] text-[#9b9893] border-[#383632]'
+          }`}
+        >
+          {formatClock(seconds)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// RIGHT-HAND PANELS: PLAY, PUZZLES, ANALYZE (MULTI-PV, EXPLORER, REVIEW, EDITOR), HISTORY
+// ============================================================================
+function MoveListAndSanInput() {
+  const { history, viewPly, setViewPly, makeMove, chessAtPly, sanInputRef, reviewData } = useChess();
+  const [sanValue, setSanValue] = useState('');
+  const [sanError, setSanError] = useState(false);
+
+  const pairs = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < history.length; i += 2) {
+      out.push({ num: i / 2 + 1, w: history[i], b: history[i + 1], wPly: i + 1, bPly: i + 2 });
+    }
+    return out;
+  }, [history]);
+
+  const isSanValid = useMemo(() => {
+    if (!sanValue.trim()) return false;
+    try {
+      const c = new Chess(chessAtPly.fen());
+      return Boolean(c.move(sanValue.trim()));
+    } catch {
+      return false;
+    }
+  }, [sanValue, chessAtPly]);
+
+  const submitSan = (e) => {
+    e.preventDefault();
+    const raw = sanValue.trim();
+    if (!raw) return;
+    try {
+      const c = new Chess(chessAtPly.fen());
+      const mv = c.move(raw);
+      if (mv && makeMove(mv.from, mv.to, mv.promotion || 'q')) {
+        setSanValue('');
+        setSanError(false);
+        return;
+      }
+    } catch {}
+    setSanError(true);
+    soundEngine.play('error');
+    setTimeout(() => setSanError(false), 360);
+  };
+
+  const badgeSymbol = (ply) => {
+    const item = reviewData?.moves?.find((m) => m.ply === ply);
+    if (!item) return null;
+    const map = {
+      brilliant: { s: '!!', c: 'text-[#26c2a3]' },
+      great: { s: '!', c: 'text-[#5c8bb0]' },
+      best: { s: '★', c: 'text-[#81b64c]' },
+      inaccuracy: { s: '?!', c: 'text-[#e5b83b]' },
+      mistake: { s: '?', c: 'text-[#e58f2a]' },
+      blunder: { s: '??', c: 'text-[#ca3431]' },
+      missed: { s: '×', c: 'text-[#ca3431]' },
+    };
+    const m = map[item.badge];
+    return m ? <span className={`ml-1 text-[10px] font-bold ${m.c}`}>{m.s}</span> : null;
+  };
+
+  return (
+    <div className="flex flex-col border-t border-[#383632]">
+      <div className="max-h-[190px] overflow-y-auto bg-[#211f1c] px-2 py-1.5 text-[13px] font-medium">
+        {pairs.length === 0 ? (
+          <div className="py-6 text-center text-[#7d7a75] text-[12px]">Moves will appear here</div>
+        ) : (
+          pairs.map((row) => (
+            <div key={row.num} className="grid grid-cols-[32px_1fr_1fr] items-center py-0.5 rounded hover:bg-[#2a2825]">
+              <span className="text-[#7d7a75] text-[12px] tabular-nums pl-1">{row.num}.</span>
+              <button
+                type="button"
+                onClick={() => setViewPly(row.wPly)}
+                className={`text-left px-2 py-0.5 rounded-[3px] transition-colors ${viewPly === row.wPly ? 'bg-[#3c3a37] text-white font-bold' : 'text-[#d6d4cf] hover:bg-[#32302d]'}`}
+              >
+                {row.w.san}
+                {badgeSymbol(row.wPly)}
+              </button>
+              {row.b ? (
+                <button
+                  type="button"
+                  onClick={() => setViewPly(row.bPly)}
+                  className={`text-left px-2 py-0.5 rounded-[3px] transition-colors ${viewPly === row.bPly ? 'bg-[#3c3a37] text-white font-bold' : 'text-[#d6d4cf] hover:bg-[#32302d]'}`}
+                >
+                  {row.b.san}
+                  {badgeSymbol(row.bPly)}
+                </button>
+              ) : (
+                <span />
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* History Scrub Controls */}
+      <div className="flex items-center justify-between bg-[#262421] px-2 py-1.5 border-t border-[#383632]">
+        <div className="flex items-center gap-1">
+          <TapButton onClick={() => setViewPly(0)} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]" ariaLabel="First move">
+            <ChevronsLeft className="w-4 h-4" />
+          </TapButton>
+          <TapButton onClick={() => setViewPly((p) => Math.max(0, p - 1))} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]" ariaLabel="Previous move">
+            <ChevronLeft className="w-4 h-4" />
+          </TapButton>
+          <TapButton onClick={() => setViewPly((p) => Math.min(history.length, p + 1))} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]" ariaLabel="Next move">
+            <ChevronRight className="w-4 h-4" />
+          </TapButton>
+          <TapButton onClick={() => setViewPly(history.length)} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]" ariaLabel="Latest move">
+            <ChevronsRight className="w-4 h-4" />
+          </TapButton>
+        </div>
+
+        {/* Keyboard SAN Move Input */}
+        <form onSubmit={submitSan} className="flex items-center gap-1">
+          <input
+            ref={sanInputRef}
+            type="text"
+            value={sanValue}
+            onChange={(e) => setSanValue(e.target.value)}
+            placeholder="Type move (e.g. Nf3)"
+            aria-label="Keyboard algebraic move input"
+            className={`w-[132px] bg-[#1e1c1a] text-[12px] text-[#e6e4df] placeholder-[#73706b] px-2 py-1 rounded-[3px] border transition-colors ${
+              sanError ? 'border-[#ca3431] animate-shake' : isSanValid ? 'border-[#81b64c]' : 'border-[#3c3a37]'
+            }`}
+          />
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function PlayPanel() {
+  const {
+    playSubTab, setPlaySubTab, selectedBot, setSelectedBot, timeControl, setTimeControl,
+    humanColor, setHumanColor, startNewGame, gameMode, gameStatus, handleTakeback,
+    handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
+    settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
+    runGameReview, history,
+  } = useChess();
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Mode Sub-Tabs */}
+      <div className="grid grid-cols-3 bg-[#211f1c] p-1 gap-1 border-b border-[#383632]">
+        {[
+          { id: 'bot', label: 'Computer', icon: Monitor },
+          { id: 'local', label: 'Pass & Play', icon: Users },
+          { id: 'online', label: 'Online Room', icon: Share2 },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <TapButton
+              key={t.id}
+              onClick={() => setPlaySubTab(t.id)}
+              className={`flex items-center justify-center gap-1.5 py-2 rounded-[4px] text-[12px] font-semibold transition-colors ${
+                playSubTab === t.id ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893] hover:text-[#e6e4df]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </TapButton>
+          );
+        })}
+      </div>
+
+      {/* Opening Strip */}
+      {openingInfo && (
+        <div className="px-3 py-1.5 bg-[#211f1c] border-b border-[#383632] flex items-center gap-2 text-[12px]">
+          <span className="px-1.5 py-0.5 rounded bg-[#3c3a37] text-[#e6e4df] font-bold text-[10px]">{openingInfo.eco}</span>
+          <span className="text-[#c5c2bc] truncate">{openingInfo.name}</span>
+        </div>
+      )}
+
+      {/* Setup Content */}
+      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+        {playSubTab === 'bot' && (
+          <>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9b9893]">
+                <span>Select Opponent</span>
+                <span>Pacing: {settings.botPacing}</span>
+              </div>
+              <div className="space-y-1 max-h-[168px] overflow-y-auto pr-0.5">
+                {BOTS.map((bot) => (
+                  <TapButton
+                    key={bot.id}
+                    onClick={() => setSelectedBot(bot)}
+                    className={`w-full flex items-center justify-between p-2 rounded-[4px] border text-left transition-colors ${
+                      selectedBot.id === bot.id
+                        ? 'bg-[#383632] border-[#81b64c]'
+                        : 'bg-[#211f1c] border-[#32302d] hover:bg-[#2c2a27]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <PieceCrestAvatar piece={bot.piece} elo={bot.elo} />
+                      <div>
+                        <div className="text-[13px] font-bold text-[#f0eee9] flex items-center gap-1.5">
+                          {bot.name}
+                          <span className="text-[11px] font-normal text-[#9b9893] tabular-nums">{bot.elo}</span>
+                        </div>
+                        <div className="text-[11px] text-[#8d8a85]">{bot.style}</div>
+                      </div>
+                    </div>
+                  </TapButton>
+                ))}
+              </div>
+            </div>
+
+            {/* Play As & Bot Pacing */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="text-[11px] text-[#9b9893] font-semibold mb-1">Play As</div>
+                <div className="grid grid-cols-2 gap-1 bg-[#211f1c] p-1 rounded-[4px]">
+                  {['w', 'b'].map((c) => (
+                    <TapButton
+                      key={c}
+                      onClick={() => setHumanColor(c)}
+                      className={`py-1.5 rounded-[3px] text-[12px] font-semibold ${
+                        humanColor === c ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'
+                      }`}
+                    >
+                      {c === 'w' ? 'White' : 'Black'}
+                    </TapButton>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#9b9893] font-semibold mb-1">Bot Pacing</div>
+                <div className="grid grid-cols-3 gap-0.5 bg-[#211f1c] p-1 rounded-[4px]">
+                  {['human', 'brisk', 'instant'].map((p) => (
+                    <TapButton
+                      key={p}
+                      onClick={() => updateSetting('botPacing', p)}
+                      className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
+                        settings.botPacing === p ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'
+                      }`}
+                    >
+                      {p}
+                    </TapButton>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {playSubTab === 'online' && (
+          <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] space-y-2.5">
+            <div className="text-[13px] font-semibold text-[#e6e4df]">Local Tab / Room Sync</div>
+            <p className="text-[11px] text-[#9b9893]">Open this app in a second browser tab and join the same room code to play live.</p>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={onlineRoomCode}
+                onChange={(e) => setOnlineRoomCode(e.target.value.toUpperCase())}
+                className="flex-1 bg-[#1b1917] border border-[#3c3a37] rounded-[3px] px-2.5 py-1.5 text-[13px] font-mono text-white"
+              />
+              <TapButton
+                onClick={() => {
+                  navigator.clipboard?.writeText(onlineRoomCode);
+                  showToast('Room code copied');
+                }}
+                className="px-2.5 bg-[#3c3a37] hover:bg-[#4a4844] text-white rounded-[3px] text-[12px]"
+              >
+                <Copy className="w-4 h-4" />
+              </TapButton>
+            </div>
+          </div>
+        )}
+
+        {/* Time Control Grid */}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9b9893] mb-1.5">Time Control</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {TIME_CONTROLS.map((tc) => (
+              <TapButton
+                key={tc.id}
+                onClick={() => setTimeControl(tc)}
+                className={`py-1.5 px-2 rounded-[4px] text-[12px] font-semibold border transition-colors ${
+                  timeControl.id === tc.id
+                    ? 'bg-[#383632] border-[#81b64c] text-white'
+                    : 'bg-[#211f1c] border-[#32302d] text-[#b5b2ac] hover:bg-[#2c2a27]'
+                }`}
+              >
+                {tc.label}
+              </TapButton>
+            ))}
+          </div>
+        </div>
+
+        {/* Primary Play Action */}
+        <TapButton
+          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: humanColor })}
+          className="w-full py-2.5 rounded-[5px] bg-[#81b64c] hover:bg-[#8ec458] text-white font-bold text-[15px] shadow-[0_3px_0_#5d8734] active:translate-y-[1px] flex items-center justify-center gap-2"
+        >
+          <Play className="w-4 h-4 fill-current" />
+          New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
+        </TapButton>
+
+        {/* Match Actions */}
+        <div className="grid grid-cols-4 gap-1.5 pt-1">
+          <TapButton onClick={requestHint} className="py-2 bg-[#32302d] hover:bg-[#3c3a37] text-[#d6d4cf] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1">
+            <Lightbulb className="w-3.5 h-3.5" />
+            Hint
+          </TapButton>
+          <TapButton
+            onClick={handleTakeback}
+            disabled={gameMode !== 'bot' || history.length === 0}
+            className="py-2 bg-[#32302d] hover:bg-[#3c3a37] text-[#d6d4cf] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+            Takeback
+          </TapButton>
+          <TapButton
+            onClick={handleOfferDraw}
+            disabled={gameStatus !== 'playing'}
+            className="py-2 bg-[#32302d] hover:bg-[#3c3a37] text-[#d6d4cf] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+          >
+            <Handshake className="w-3.5 h-3.5" />
+            Draw
+          </TapButton>
+          {confirmResign ? (
+            <TapButton onClick={handleResign} className="py-2 bg-[#b83227] hover:bg-[#ca392d] text-white rounded-[4px] text-[11px] font-bold flex flex-col items-center gap-1">
+              <Flag className="w-3.5 h-3.5" />
+              Confirm
+            </TapButton>
+          ) : (
+            <TapButton
+              onClick={() => setConfirmResign(true)}
+              disabled={gameStatus !== 'playing'}
+              className="py-2 bg-[#32302d] hover:bg-[#3c3a37] text-[#d6d4cf] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              Resign
+            </TapButton>
+          )}
+        </div>
+
+        {history.length >= 4 && (
+          <TapButton
+            onClick={runGameReview}
+            className="w-full py-2 rounded-[4px] bg-[#32302d] hover:bg-[#3c3a37] border border-[#45433e] text-[#e6e4df] text-[12px] font-semibold flex items-center justify-center gap-1.5"
+          >
+            <Search className="w-3.5 h-3.5 text-[#81b64c]" />
+            Game Review
+          </TapButton>
+        )}
+      </div>
+
+      <MoveListAndSanInput />
+    </div>
+  );
+}
+
+function PuzzlesPanel() {
+  const {
+    puzzleSubTab, setPuzzleSubTab, puzzleFilter, setPuzzleFilter, filteredPuzzles,
+    puzzleIdx, setPuzzleIdx, puzzleFeedback, puzzleDelta, loadPuzzle, ratings, requestHint,
+    rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
+    rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
+    rushFinished, setRushFinished, rushBests, startNewGame, setActiveTab, setAnalyzeSubTab,
+  } = useChess();
+
+  const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
+
+  const startRush = (mode) => {
+    const sorted = [...PUZZLES].sort((a, b) => a.rating - b.rating);
+    setRushMode(mode);
+    setRushTime(180);
+    setRushStrikes(0);
+    setRushScore(0);
+    setRushLog([]);
+    setRushFinished(false);
+    setRushActive(true);
+    setPuzzleIdx(0);
+    loadPuzzle(sorted[0], true);
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="grid grid-cols-2 bg-[#211f1c] p-1 gap-1 border-b border-[#383632]">
+        <TapButton
+          onClick={() => { setPuzzleSubTab('standard'); setRushActive(false); loadPuzzle(curPuzzle, false); }}
+          className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5 ${
+            puzzleSubTab === 'standard' ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'
+          }`}
+        >
+          <Target className="w-3.5 h-3.5" /> Standard
+        </TapButton>
+        <TapButton
+          onClick={() => setPuzzleSubTab('rush')}
+          className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5 ${
+            puzzleSubTab === 'rush' ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'
+          }`}
+        >
+          <Flame className="w-3.5 h-3.5" /> Puzzle Rush
+        </TapButton>
+      </div>
+
+      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+        {puzzleSubTab === 'standard' ? (
+          <>
+            <div className="flex items-center justify-between bg-[#211f1c] p-3 rounded-[4px] border border-[#383632]">
+              <div>
+                <div className="text-[11px] text-[#9b9893] uppercase font-semibold">Puzzle Rating</div>
+                <div className="text-[22px] font-bold text-white tabular-nums flex items-center gap-2">
+                  {ratings.puzzle.rating}
+                  {puzzleDelta != null && (
+                    <span className={`text-[12px] font-bold ${puzzleDelta >= 0 ? 'text-[#81b64c]' : 'text-[#ca3431]'}`}>
+                      {puzzleDelta >= 0 ? `+${puzzleDelta}` : puzzleDelta}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[12px] font-bold text-[#e6e4df]">{curPuzzle.title}</div>
+                <div className="text-[11px] text-[#9b9893]">{curPuzzle.theme} · {curPuzzle.rating}</div>
+              </div>
+            </div>
+
+            {/* Motif Filters */}
+            <div className="flex flex-wrap gap-1">
+              {PUZZLE_THEMES.map((th) => (
+                <TapButton
+                  key={th}
+                  onClick={() => {
+                    setPuzzleFilter(th);
+                    const nextList = th === 'All' ? PUZZLES : PUZZLES.filter((p) => p.theme === th);
+                    setPuzzleIdx(0);
+                    if (nextList[0]) loadPuzzle(nextList[0], false);
+                  }}
+                  className={`px-2 py-1 rounded-[3px] text-[11px] font-semibold ${
+                    puzzleFilter === th ? 'bg-[#81b64c] text-white' : 'bg-[#211f1c] text-[#b5b2ac] hover:bg-[#32302d]'
+                  }`}
+                >
+                  {th}
+                </TapButton>
+              ))}
+            </div>
+
+            <div className="p-3 rounded-[4px] bg-[#211f1c] border border-[#383632] text-[13px] text-[#e6e4df] font-medium">
+              {puzzleFeedback}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <TapButton onClick={requestHint} className="py-2 bg-[#32302d] hover:bg-[#3c3a37] text-[#e6e4df] rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5">
+                <HelpCircle className="w-4 h-4" /> Hint
+              </TapButton>
+              <TapButton
+                onClick={() => {
+                  const next = (puzzleIdx + 1) % filteredPuzzles.length;
+                  setPuzzleIdx(next);
+                  loadPuzzle(filteredPuzzles[next], false);
+                }}
+                className="py-2 bg-[#81b64c] hover:bg-[#8ec458] text-white rounded-[4px] text-[12px] font-bold"
+              >
+                Next Puzzle
+              </TapButton>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-3">
+            {!rushActive && !rushFinished && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] text-center">
+                    <div className="text-[11px] text-[#9b9893]">3-Min Best</div>
+                    <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.timed || 0}</div>
+                  </div>
+                  <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] text-center">
+                    <div className="text-[11px] text-[#9b9893]">Survival Best</div>
+                    <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.survival || 0}</div>
+                  </div>
+                </div>
+                <TapButton onClick={() => startRush('timed')} className="w-full py-2.5 bg-[#81b64c] hover:bg-[#8ec458] text-white font-bold rounded-[5px] shadow-[0_3px_0_#5d8734]">
+                  Start 3-Min Rush
+                </TapButton>
+                <TapButton onClick={() => startRush('survival')} className="w-full py-2.5 bg-[#3c3a37] hover:bg-[#4a4844] text-white font-bold rounded-[5px]">
+                  Start Survival (3 Strikes)
+                </TapButton>
+              </>
+            )}
+
+            {rushActive && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between bg-[#211f1c] p-3 rounded-[4px] border border-[#383632]">
+                  <div>
+                    <div className="text-[11px] text-[#9b9893]">SCORE</div>
+                    <div className="text-[26px] font-bold text-[#81b64c] tabular-nums">{rushScore}</div>
+                  </div>
+                  {rushMode === 'timed' && (
+                    <div className="text-[22px] font-mono font-bold text-white tabular-nums">{formatClock(rushTime)}</div>
+                  )}
+                  <div className="flex gap-1">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-bold text-[12px] ${i < rushStrikes ? 'bg-[#ca3431] text-white' : 'bg-[#32302d] text-[#6d6a65]'}`}>
+                        ×
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {rushLog.map((item, i) => (
+                    <span key={i} className={`w-5 h-5 rounded-[3px] text-[10px] font-bold flex items-center justify-center ${item.solved ? 'bg-[#81b64c] text-white' : 'bg-[#ca3431] text-white'}`}>
+                      {item.solved ? '✓' : '×'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {rushFinished && (
+              <div className="space-y-3">
+                <div className="bg-[#211f1c] p-4 rounded-[4px] border border-[#383632] text-center">
+                  <div className="text-[12px] text-[#9b9893] uppercase">Run Complete</div>
+                  <div className="text-[32px] font-bold text-[#81b64c] tabular-nums">{rushScore} Solved</div>
+                </div>
+                {rushLog.filter((x) => !x.solved).length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold uppercase text-[#9b9893]">Review Missed Puzzles</div>
+                    {rushLog.filter((x) => !x.solved).map((m, i) => (
+                      <TapButton
+                        key={i}
+                        onClick={() => {
+                          startNewGame({ mode: 'analysis', customFen: m.fen });
+                          setActiveTab('analyze');
+                          setAnalyzeSubTab('analysis');
+                        }}
+                        className="w-full flex items-center justify-between p-2 rounded bg-[#211f1c] hover:bg-[#32302d] text-[12px] text-[#e6e4df]"
+                      >
+                        <span>{m.title} ({m.rating})</span>
+                        <span className="text-[#81b64c] font-semibold">Analyze</span>
+                      </TapButton>
+                    ))}
+                  </div>
+                )}
+                <TapButton onClick={() => startRush(rushMode)} className="w-full py-2.5 bg-[#81b64c] text-white font-bold rounded-[4px]">
+                  Play Again
+                </TapButton>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AnalyzePanel() {
+  const {
+    analyzeSubTab, setAnalyzeSubTab, multiPvLines, chessAtPly, makeMove,
+    savedMainLine, setSavedMainLine, setHistory, setViewPly, startFen,
+    setExplorerHoverArrow, reviewData, isReviewing, runGameReview,
+    retryState, setRetryState, setHintArrow, editorFen, setEditorFen,
+    editorTool, setEditorTool, startNewGame, setActiveTab, settings, updateSetting,
+  } = useChess();
+
+  const bookEntry = useMemo(() => OPENING_INDEX.get(normalizeFen4(chessAtPly.fen())), [chessAtPly]);
+
+  const editorValid = useMemo(() => {
+    try {
+      new Chess(editorFen);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [editorFen]);
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="grid grid-cols-3 bg-[#211f1c] p-1 gap-1 border-b border-[#383632]">
+        {[
+          { id: 'analysis', label: 'Analysis', icon: BookOpen },
+          { id: 'review', label: 'Review', icon: Search },
+          { id: 'editor', label: 'Editor', icon: Edit3 },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <TapButton
+              key={t.id}
+              onClick={() => {
+                setAnalyzeSubTab(t.id);
+                if (t.id === 'analysis') startNewGame({ mode: 'analysis', customFen: chessAtPly.fen() });
+              }}
+              className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1 ${
+                analyzeSubTab === t.id ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" /> {t.label}
+            </TapButton>
+          );
+        })}
+      </div>
+
+      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+        {analyzeSubTab === 'analysis' && (
+          <>
+            {/* What-If Variation Banner */}
+            {savedMainLine && (
+              <div className="flex items-center justify-between bg-[#2c2a27] border border-[#81b64c]/60 px-2.5 py-1.5 rounded-[4px] text-[12px]">
+                <span className="text-[#e6e4df] font-semibold">What-If Variation</span>
+                <TapButton
+                  onClick={() => {
+                    setHistory(savedMainLine);
+                    setViewPly(savedMainLine.length);
+                    setSavedMainLine(null);
+                  }}
+                  className="px-2 py-0.5 bg-[#3c3a37] text-white rounded text-[11px]"
+                >
+                  Restore Main Line
+                </TapButton>
+              </div>
+            )}
+
+            {/* Multi-PV Top 3 Lines */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9b9893]">Engine Lines (Multi-PV)</span>
+                <button
+                  type="button"
+                  onClick={() => updateSetting('showMultiPvArrows', !settings.showMultiPvArrows)}
+                  className="text-[11px] text-[#81b64c] hover:underline"
+                >
+                  Arrows: {settings.showMultiPvArrows ? 'On' : 'Off'}
+                </button>
+              </div>
+              <div className="space-y-1">
+                {multiPvLines.length === 0 ? (
+                  <div className="text-[12px] text-[#7d7a75] bg-[#211f1c] p-2 rounded">Calculating lines...</div>
+                ) : (
+                  multiPvLines.map((ln) => (
+                    <TapButton
+                      key={ln.multipv}
+                      onClick={() => {
+                        const uci = ln.pv?.[0];
+                        if (uci) makeMove(uci.slice(0, 2), uci.slice(2, 4), uci[4] || 'q');
+                      }}
+                      className="w-full flex items-center gap-2 bg-[#211f1c] hover:bg-[#2d2b28] px-2.5 py-1.5 rounded-[4px] border border-[#32302d] text-left"
+                    >
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums shrink-0 ${ln.scoreWhite >= 0 ? 'bg-[#e6e4df] text-[#211f1c]' : 'bg-[#3c3a37] text-[#e6e4df]'}`}>
+                        {ln.scoreWhite >= 0 ? `+${(ln.scoreWhite / 100).toFixed(1)}` : (ln.scoreWhite / 100).toFixed(1)}
+                      </span>
+                      <span className="text-[12px] text-[#d6d4cf] truncate font-mono">{ln.sans.join(' ')}</span>
+                    </TapButton>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Opening Explorer */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9b9893]">Opening Explorer</span>
+                {bookEntry && <span className="text-[11px] text-[#9b9893] tabular-nums">{bookEntry.total.toLocaleString()} games</span>}
+              </div>
+              {bookEntry ? (
+                <div className="bg-[#211f1c] rounded-[4px] border border-[#383632] overflow-hidden">
+                  <div className="px-2.5 py-1.5 border-b border-[#32302d] text-[12px] font-semibold text-[#e6e4df] flex items-center gap-1.5">
+                    <span className="px-1 py-0.5 rounded bg-[#3c3a37] text-[10px]">{bookEntry.eco}</span>
+                    <span className="truncate">{bookEntry.name}</span>
+                  </div>
+                  <div className="divide-y divide-[#2c2a27]">
+                    {bookEntry.candidates.map((cand) => (
+                      <button
+                        key={cand.san}
+                        type="button"
+                        onMouseEnter={() => {
+                          const tmp = new Chess(chessAtPly.fen());
+                          const m = tmp.move(cand.san);
+                          if (m) setExplorerHoverArrow({ from: m.from, to: m.to });
+                        }}
+                        onMouseLeave={() => setExplorerHoverArrow(null)}
+                        onClick={() => {
+                          setExplorerHoverArrow(null);
+                          const tmp = new Chess(chessAtPly.fen());
+                          const m = tmp.move(cand.san);
+                          if (m) makeMove(m.from, m.to, m.promotion || 'q');
+                        }}
+                        className="w-full px-2.5 py-2 hover:bg-[#2d2b28] flex items-center gap-2 text-left transition-colors"
+                      >
+                        <span className="w-11 text-[13px] font-bold text-[#f0eee9]">{cand.san}</span>
+                        <span className="w-14 text-[11px] text-[#9b9893] tabular-nums">{Math.round(cand.games / 1000)}k</span>
+                        <div className="flex-1 h-3.5 rounded-[2px] overflow-hidden flex text-[9px] font-bold leading-none">
+                          <div style={{ width: `${cand.w}%` }} className="bg-[#e6e4df] text-[#211f1c] flex items-center justify-center">{cand.w}%</div>
+                          <div style={{ width: `${cand.d}%` }} className="bg-[#7b7873] text-white flex items-center justify-center">{cand.d}%</div>
+                          <div style={{ width: `${cand.b}%` }} className="bg-[#3d3a37] text-[#e6e4df] flex items-center justify-center">{cand.b}%</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] text-[12px] text-[#9b9893]">
+                  Out of built-in master book. Use the Multi-PV engine lines above.
+                </div>
+              )}
+            </div>
+
+            <TapButton
+              onClick={() => {
+                startNewGame({ mode: 'bot', customFen: chessAtPly.fen() });
+                setActiveTab('play');
+              }}
+              className="w-full py-2 bg-[#3c3a37] hover:bg-[#4a4844] text-white rounded-[4px] text-[12px] font-semibold"
+            >
+              Play vs. Computer from Here
+            </TapButton>
+          </>
+        )}
+
+        {analyzeSubTab === 'review' && (
+          <div className="space-y-3">
+            {isReviewing ? (
+              <div className="p-6 text-center text-[13px] text-[#c5c2bc] bg-[#211f1c] rounded-[4px]">
+                Analyzing game move-by-move...
+              </div>
+            ) : !reviewData ? (
+              <div className="p-4 text-center space-y-2.5 bg-[#211f1c] rounded-[4px] border border-[#383632]">
+                <p className="text-[12px] text-[#9b9893]">Run full accuracy and blunder detection on the current game.</p>
+                <TapButton onClick={runGameReview} className="px-4 py-2 bg-[#81b64c] text-white font-bold rounded-[4px] text-[13px]">
+                  Start Game Review
+                </TapButton>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] text-center">
+                    <div className="text-[11px] text-[#9b9893]">White Accuracy</div>
+                    <div className="text-[22px] font-bold text-white tabular-nums">{reviewData.whiteAcc}%</div>
+                  </div>
+                  <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632] text-center">
+                    <div className="text-[11px] text-[#9b9893]">Black Accuracy</div>
+                    <div className="text-[22px] font-bold text-white tabular-nums">{reviewData.blackAcc}%</div>
+                  </div>
+                </div>
+
+                {/* Clickable Evaluation Advantage Graph */}
+                <div className="bg-[#211f1c] p-2 rounded-[4px] border border-[#383632]">
+                  <svg viewBox="0 0 240 60" className="w-full h-14 cursor-pointer">
+                    <line x1="0" y1="30" x2="240" y2="30" stroke="#45433e" strokeWidth="1" />
+                    <polyline
+                      fill="none"
+                      stroke="#81b64c"
+                      strokeWidth="2"
+                      points={reviewData.evals
+                        .map((ev, i) => {
+                          const x = (i / Math.max(1, reviewData.evals.length - 1)) * 240;
+                          const y = 30 - (Math.max(-800, Math.min(800, ev)) / 800) * 26;
+                          return `${x},${y}`;
+                        })
+                        .join(' ')}
+                    />
+                  </svg>
+                </div>
+
+                {/* Retry Mistake Drill */}
+                {retryState && (
+                  <div className="bg-[#2c2a27] border border-[#81b64c] p-2.5 rounded-[4px] text-[12px] space-y-1.5">
+                    <div className="font-bold text-white">
+                      {retryState.feedback === 'correct'
+                        ? 'Correct! You found the best move.'
+                        : retryState.feedback === 'wrong'
+                        ? 'Not quite — try again on the board.'
+                        : 'Play the best move on the board!'}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHintArrow({ from: retryState.bestUci.slice(0, 2), to: retryState.bestUci.slice(2, 4), color: '#81b64c' })}
+                        className="text-[#81b64c] font-semibold hover:underline"
+                      >
+                        Show Best Move
+                      </button>
+                      <button type="button" onClick={() => setRetryState(null)} className="text-[#9b9893] hover:text-white">
+                        Exit Drill
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mistakes & Blunders List */}
+                <div className="space-y-1 max-h-[170px] overflow-y-auto">
+                  {reviewData.moves
+                    .filter((m) => ['brilliant', 'mistake', 'blunder', 'missed'].includes(m.badge))
+                    .map((m) => (
+                      <div key={m.ply} className="flex items-center justify-between bg-[#211f1c] px-2.5 py-1.5 rounded-[4px] text-[12px]">
+                        <div>
+                          <span className="text-[#9b9893] mr-1.5">{Math.ceil(m.ply / 2)}.</span>
+                          <span className="font-bold text-white mr-1.5">{m.san}</span>
+                          <span className="uppercase text-[10px] font-bold text-[#e58f2a]">{m.badge}</span>
+                        </div>
+                        {m.bestUci && m.badge !== 'brilliant' && (
+                          <TapButton
+                            onClick={() => {
+                              setViewPly(m.ply - 1);
+                              setRetryState({ ply: m.ply, bestUci: m.bestUci, feedback: null });
+                            }}
+                            className="px-2 py-0.5 bg-[#3c3a37] hover:bg-[#4c4a46] text-white rounded text-[11px]"
+                          >
+                            Retry
+                          </TapButton>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {analyzeSubTab === 'editor' && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-6 gap-1 bg-[#211f1c] p-2 rounded-[4px] border border-[#383632]">
+              {['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'].map((pc) => (
+                <button
+                  key={pc}
+                  type="button"
+                  onClick={() => setEditorTool({ mode: 'place', piece: pc })}
+                  className={`aspect-square p-1 rounded-[3px] border ${
+                    editorTool.mode === 'place' && editorTool.piece === pc
+                      ? 'bg-[#3c3a37] border-[#81b64c]'
+                      : 'bg-[#2a2825] border-transparent hover:bg-[#34322e]'
+                  }`}
+                >
+                  <ChessPieceSvg type={pc[1].toLowerCase()} color={pc[0]} />
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              <TapButton
+                onClick={() => setEditorTool({ mode: 'erase', piece: null })}
+                className={`py-1.5 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1 ${
+                  editorTool.mode === 'erase' ? 'bg-[#ca3431] text-white' : 'bg-[#32302d] text-[#d6d4cf]'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Erase
+              </TapButton>
+              <TapButton onClick={() => setEditorFen(new Chess().fen())} className="py-1.5 bg-[#32302d] text-[#d6d4cf] rounded-[4px] text-[12px] font-semibold">
+                Start Pos
+              </TapButton>
+              <TapButton onClick={() => setEditorFen('4k3/8/8/8/8/8/8/4K3 w - - 0 1')} className="py-1.5 bg-[#32302d] text-[#d6d4cf] rounded-[4px] text-[12px] font-semibold">
+                Clear
+              </TapButton>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-[11px] mb-1">
+                <span className="text-[#9b9893] font-semibold">FEN String</span>
+                <span className={editorValid ? 'text-[#81b64c]' : 'text-[#ca3431]'}>
+                  {editorValid ? 'Valid Position' : 'Invalid Position'}
+                </span>
+              </div>
+              <input
+                type="text"
+                value={editorFen}
+                onChange={(e) => setEditorFen(e.target.value)}
+                className="w-full bg-[#1b1917] border border-[#3c3a37] rounded-[3px] px-2 py-1.5 text-[11px] font-mono text-[#e6e4df]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <TapButton
+                disabled={!editorValid}
+                onClick={() => {
+                  startNewGame({ mode: 'analysis', customFen: editorFen });
+                  setAnalyzeSubTab('analysis');
+                }}
+                className="py-2 bg-[#3c3a37] text-white rounded-[4px] text-[12px] font-semibold"
+              >
+                Analyze
+              </TapButton>
+              <TapButton
+                disabled={!editorValid}
+                onClick={() => {
+                  startNewGame({ mode: 'bot', customFen: editorFen });
+                  setActiveTab('play');
+                }}
+                className="py-2 bg-[#81b64c] text-white rounded-[4px] text-[12px] font-bold"
+              >
+                Play vs Bot
+              </TapButton>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {analyzeSubTab !== 'editor' && <MoveListAndSanInput />}
+    </div>
+  );
+}
+
+function HistoryPanel() {
+  const { ratings, savedGames, setActiveTab, setAnalyzeSubTab, importPgnOrFen } = useChess();
+  const [pool, setPool] = useState('blitz');
+  const poolData = ratings[pool] || DEFAULT_RATINGS.blitz;
+  const hist = poolData.history || [1200];
+  const minR = Math.min(...hist) - 20;
+  const maxR = Math.max(...hist) + 20;
+
+  return (
+    <div className="p-3 space-y-3 overflow-y-auto h-full">
+      {/* Glicko-2 Rating Pools */}
+      <div className="grid grid-cols-4 gap-1">
+        {['bullet', 'blitz', 'rapid', 'puzzle'].map((p) => (
+          <TapButton
+            key={p}
+            onClick={() => setPool(p)}
+            className={`py-2 px-1 rounded-[4px] border text-center ${
+              pool === p ? 'bg-[#383632] border-[#81b64c]' : 'bg-[#211f1c] border-[#32302d]'
+            }`}
+          >
+            <div className="text-[10px] uppercase text-[#9b9893] font-semibold">{p}</div>
+            <div className="text-[15px] font-bold text-white tabular-nums">{ratings[p]?.rating || 1200}</div>
+          </TapButton>
+        ))}
+      </div>
+
+      {/* SVG Rating Sparkline */}
+      <div className="bg-[#211f1c] p-3 rounded-[4px] border border-[#383632]">
+        <div className="flex items-center justify-between text-[11px] text-[#9b9893] mb-2">
+          <span className="capitalize font-semibold text-[#e6e4df]">{pool} Glicko-2 History</span>
+          <span className="tabular-nums">RD ±{poolData.rd} · {poolData.games} games</span>
+        </div>
+        <svg viewBox="0 0 240 60" className="w-full h-14">
+          <polyline
+            fill="none"
+            stroke="#81b64c"
+            strokeWidth="2.2"
+            points={hist
+              .map((val, idx) => {
+                const x = hist.length === 1 ? 120 : (idx / (hist.length - 1)) * 232 + 4;
+                const y = 54 - ((val - minR) / Math.max(1, maxR - minR)) * 48;
+                return `${x},${y}`;
+              })
+              .join(' ')}
+          />
+        </svg>
+      </div>
+
+      {/* Saved Games List */}
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9b9893]">Recent Games</div>
+        {savedGames.length === 0 ? (
+          <div className="p-6 text-center text-[12px] text-[#7d7a75] bg-[#211f1c] rounded-[4px]">
+            Completed games will be archived here.
+          </div>
+        ) : (
+          savedGames.map((g) => (
+            <TapButton
+              key={g.id}
+              onClick={() => {
+                if (g.pgn) importPgnOrFen(g.pgn);
+                setActiveTab('analyze');
+                setAnalyzeSubTab('analysis');
+              }}
+              className="w-full flex items-center justify-between p-2.5 rounded-[4px] bg-[#211f1c] hover:bg-[#2d2b28] border border-[#32302d] text-left"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-bold text-[#f0eee9] truncate">{g.opponent}</div>
+                <div className="text-[11px] text-[#9b9893] truncate">{g.opening} · {g.timeControl}</div>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-[3px] text-[11px] font-bold shrink-0 ${
+                  g.userOutcome === 'win' ? 'bg-[#81b64c]/20 text-[#81b64c]' : g.userOutcome === 'loss' ? 'bg-[#ca3431]/20 text-[#e0524f]' : 'bg-[#3c3a37] text-[#c5c2bc]'
+                }`}
+              >
+                {g.result}
+              </span>
+            </TapButton>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// EXPORT / SHARE MODAL (1200×1200 CANVAS PNG SNAPSHOT + PGN/FEN)
+// ============================================================================
+function ExportShareModal() {
+  const {
+    showExportModal, setShowExportModal, chessAtPly, chess, settings, orientation,
+    lastMove, openingInfo, importPgnOrFen, showToast,
+  } = useChess();
+  const [tab, setTab] = useState('png'); // png | pgn | import
+  const [includeFooter, setIncludeFooter] = useState(true);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [importText, setImportText] = useState('');
+
+  const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
+
+  useEffect(() => {
+    if (!showExportModal || tab !== 'png') return;
+    let cancelled = false;
+    const renderSnapshot = async () => {
+      const size = 1200;
+      const footerH = includeFooter ? 110 : 0;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size + footerH;
+      const ctx = canvas.getContext('2d');
+      const sqSize = size / 8;
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = coordsToSquare(c, r, orientation);
+          const isLight = (r + c) % 2 === 0;
+          const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
+          ctx.fillStyle = isLast ? (isLight ? theme.lastLight : theme.lastDark) : isLight ? theme.light : theme.dark;
+          ctx.fillRect(c * sqSize, r * sqSize, sqSize, sqSize);
+        }
+      }
+
+      const b = chessAtPly.board();
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) continue;
+          const sq = `${String.fromCharCode(97 + c)}${8 - r}`;
+          const pos = squareToCoords(sq, orientation);
+          const svg = getPieceSvgMarkup(p.type, p.color, settings.pieceSetId);
+          const img = new Image();
+          img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+          await new Promise((res) => { img.onload = res; img.onerror = res; });
+          ctx.drawImage(img, pos.col * sqSize + 8, pos.row * sqSize + 8, sqSize - 16, sqSize - 16);
+        }
+      }
+
+      if (includeFooter) {
+        ctx.fillStyle = '#262421';
+        ctx.fillRect(0, size, size, footerH);
+        ctx.fillStyle = '#f0eee9';
+        ctx.font = 'bold 34px system-ui, sans-serif';
+        ctx.fillText(openingInfo ? `${openingInfo.eco} · ${openingInfo.name}` : 'Chess Position Snapshot', 36, size + 68);
+      }
+
+      if (!cancelled) setPreviewUrl(canvas.toDataURL('image/png'));
+    };
+    renderSnapshot();
+    return () => { cancelled = true; };
+  }, [showExportModal, tab, includeFooter, chessAtPly, orientation, lastMove, theme, settings.pieceSetId, openingInfo]);
+
+  if (!showExportModal) return null;
+
+  const fullPgn = `[Event "Chess Match"]\n[Site "Web Chess Platform"]\n[Date "${new Date().toISOString().slice(0, 10).replace(/-/g, '.')}"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n${chess.pgn() || '*'}`;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowExportModal(false)}>
+      <div className="w-full max-w-md bg-[#262421] border border-[#45433e] rounded-[6px] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#383632]">
+          <span className="font-bold text-[#f0eee9] text-[15px]">Share & Export</span>
+          <button type="button" onClick={() => setShowExportModal(false)} className="text-[#9b9893] hover:text-white">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 bg-[#211f1c] p-1 gap-1 border-b border-[#383632]">
+          {[{ id: 'png', label: 'Board PNG' }, { id: 'pgn', label: 'PGN / FEN' }, { id: 'import', label: 'Import' }].map((t) => (
+            <TapButton key={t.id} onClick={() => setTab(t.id)} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${tab === t.id ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'}`}>
+              {t.label}
+            </TapButton>
+          ))}
+        </div>
+
+        <div className="p-4 space-y-3">
+          {tab === 'png' && (
+            <>
+              {previewUrl && <img src={previewUrl} alt="Board preview" className="w-full rounded-[4px] border border-[#383632]" />}
+              <MatteToggle label="Include Match Footer" checked={includeFooter} onChange={setIncludeFooter} />
+              <TapButton
+                onClick={() => {
+                  if (!previewUrl) return;
+                  const a = document.createElement('a');
+                  a.href = previewUrl;
+                  a.download = `chess-board-${Date.now()}.png`;
+                  a.click();
+                  showToast('PNG downloaded');
+                }}
+                className="w-full py-2.5 bg-[#81b64c] hover:bg-[#8ec458] text-white font-bold rounded-[4px] flex items-center justify-center gap-2 text-[13px]"
+              >
+                <Download className="w-4 h-4" /> Download 1200×1200 PNG
+              </TapButton>
+            </>
+          )}
+
+          {tab === 'pgn' && (
+            <>
+              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#1b1917] border border-[#3c3a37] rounded-[4px] p-2.5 text-[11px] font-mono text-[#d6d4cf]" />
+              <div className="grid grid-cols-2 gap-2">
+                <TapButton
+                  onClick={() => { navigator.clipboard?.writeText(fullPgn); showToast('PGN copied'); }}
+                  className="py-2 bg-[#81b64c] text-white font-bold rounded-[4px] text-[12px]"
+                >
+                  Copy PGN
+                </TapButton>
+                <TapButton
+                  onClick={() => { navigator.clipboard?.writeText(chessAtPly.fen()); showToast('FEN copied'); }}
+                  className="py-2 bg-[#3c3a37] text-white font-semibold rounded-[4px] text-[12px]"
+                >
+                  Copy FEN
+                </TapButton>
+              </div>
+            </>
+          )}
+
+          {tab === 'import' && (
+            <>
+              <textarea
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder="Paste a FEN or PGN string here..."
+                rows={5}
+                className="w-full bg-[#1b1917] border border-[#3c3a37] rounded-[4px] p-2.5 text-[12px] font-mono text-[#e6e4df]"
+              />
+              <TapButton
+                onClick={() => {
+                  if (importPgnOrFen(importText)) setShowExportModal(false);
+                }}
+                className="w-full py-2.5 bg-[#81b64c] text-white font-bold rounded-[4px] text-[13px]"
+              >
+                Load into Analysis
+              </TapButton>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 3-LINE SLIDE-OUT CUSTOMIZATION DRAWER & TOP NAVBAR
+// ============================================================================
+function SlideOutDrawer() {
+  const {
+    drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
+    activeTab, setActiveTab, setAnalyzeSubTab, resetAllData,
+  } = useChess();
+
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ${drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        onClick={() => setDrawerOpen(false)}
+      />
+      <aside
+        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#262421] border-r border-[#3a3834] flex flex-col shadow-2xl transition-transform duration-250 ease-out"
+        style={{ transform: drawerOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)' }}
+      >
+        <div className="h-14 px-4 flex items-center justify-between border-b border-[#383632]">
+          <div className="flex items-center gap-2 font-bold text-[#f0eee9]">
+            <div className="w-6 h-6"><ChessPieceSvg type="n" color="w" /></div>
+            <span>Chess</span>
+          </div>
+          <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#3c3a37] text-[#b5b2ac]">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 bg-[#211f1c] p-1 gap-1 border-b border-[#383632]">
+          <TapButton onClick={() => setDrawerTab('menu')} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${drawerTab === 'menu' ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'}`}>
+            Menu
+          </TapButton>
+          <TapButton onClick={() => setDrawerTab('customize')} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${drawerTab === 'customize' ? 'bg-[#3c3a37] text-white' : 'text-[#9b9893]'}`}>
+            Customize
+          </TapButton>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3">
+          {drawerTab === 'menu' ? (
+            <div className="space-y-1">
+              {[
+                { id: 'play', label: 'Play', icon: Play },
+                { id: 'puzzles', label: 'Puzzles', icon: Target },
+                { id: 'analyze', label: 'Analysis & Review', icon: Search },
+                { id: 'history', label: 'Ratings & History', icon: History },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <TapButton
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setDrawerOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold ${
+                      activeTab === item.id ? 'bg-[#3c3a37] text-white' : 'text-[#c5c2bc] hover:bg-[#302e2b]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-[#81b64c]" />
+                    {item.label}
+                  </TapButton>
+                );
+              })}
+              <TapButton
+                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#c5c2bc] hover:bg-[#302e2b]"
+              >
+                <Edit3 className="w-4 h-4 text-[#81b64c]" />
+                Board Editor
+              </TapButton>
+            </div>
+          ) : (
+            <div>
+              <DrawerAccordion title="Board & Pieces" defaultOpen>
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {Object.values(BOARD_THEMES).map((th) => (
+                      <TapButton
+                        key={th.id}
+                        onClick={() => updateSetting('boardThemeId', th.id)}
+                        className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[11px] font-semibold ${
+                          settings.boardThemeId === th.id ? 'bg-[#383632] border-[#81b64c] text-white' : 'bg-[#211f1c] border-[#32302d] text-[#b5b2ac]'
+                        }`}
+                      >
+                        <span className="w-4 h-4 rounded-[2px] shrink-0 border border-black/30" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
+                        <span className="truncate">{th.name}</span>
+                      </TapButton>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {['neo', 'classic', 'minimal'].map((ps) => (
+                      <TapButton
+                        key={ps}
+                        onClick={() => updateSetting('pieceSetId', ps)}
+                        className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
+                          settings.pieceSetId === ps ? 'bg-[#3c3a37] text-white' : 'bg-[#211f1c] text-[#9b9893]'
+                        }`}
+                      >
+                        {ps}
+                      </TapButton>
+                    ))}
+                  </div>
+                  <MatteToggle label="Show Coordinates" checked={settings.showCoordinates} onChange={(v) => updateSetting('showCoordinates', v)} />
+                  <MatteToggle label="Show Legal Move Cues" checked={settings.showLegalMoves} onChange={(v) => updateSetting('showLegalMoves', v)} />
+                  <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
+                </div>
+              </DrawerAccordion>
+
+              <DrawerAccordion title="Gameplay & Controls">
+                <div className="space-y-2 pt-1">
+                  <div className="text-[11px] text-[#9b9893] font-semibold">Piece Animation Speed</div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {Object.values(ANIM_SPEEDS).map((sp) => (
+                      <TapButton
+                        key={sp.id}
+                        onClick={() => updateSetting('animSpeedId', sp.id)}
+                        className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                          settings.animSpeedId === sp.id ? 'bg-[#3c3a37] text-white' : 'bg-[#211f1c] text-[#9b9893]'
+                        }`}
+                      >
+                        {sp.label}
+                      </TapButton>
+                    ))}
+                  </div>
+                  <MatteToggle label="Auto-Queen Promotions" checked={settings.autoQueen} onChange={(v) => updateSetting('autoQueen', v)} />
+                  <MatteToggle label="Mobile Touch Drag-Offset" checked={settings.touchDragOffset} onChange={(v) => updateSetting('touchDragOffset', v)} />
+                  <MatteToggle label="Auto-Flip in Pass & Play" checked={settings.autoFlipPassPlay} onChange={(v) => updateSetting('autoFlipPassPlay', v)} />
+                </div>
+              </DrawerAccordion>
+
+              <DrawerAccordion title="Sound & Touch Feedback">
+                <div className="space-y-2.5 pt-1">
+                  <MatteToggle label="Sound Effects" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9b9893] mb-1">
+                      <span>Volume</span>
+                      <span>{Math.round(settings.soundVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={settings.soundVolume}
+                      onChange={(e) => updateSetting('soundVolume', parseFloat(e.target.value))}
+                      className="w-full accent-[#81b64c]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {['wood', 'marble', 'classic', 'crisp'].map((st) => (
+                      <TapButton
+                        key={st}
+                        onClick={() => { updateSetting('soundTheme', st); soundEngine.play('move'); }}
+                        className={`py-1 rounded-[3px] text-[11px] font-semibold capitalize ${
+                          settings.soundTheme === st ? 'bg-[#3c3a37] text-white' : 'bg-[#211f1c] text-[#9b9893]'
+                        }`}
+                      >
+                        {st}
+                      </TapButton>
+                    ))}
+                  </div>
+                  <MatteToggle label="Subtle UI Tap Click" checked={settings.uiTapSound} onChange={(v) => updateSetting('uiTapSound', v)} />
+                </div>
+              </DrawerAccordion>
+
+              <DrawerAccordion title="Data & Reset">
+                <div className="pt-1">
+                  <TapButton onClick={resetAllData} className="w-full py-2 bg-[#8f2d26] hover:bg-[#a6342c] text-white rounded-[4px] text-[12px] font-semibold">
+                    Reset Settings, History & Ratings
+                  </TapButton>
+                </div>
+              </DrawerAccordion>
+            </div>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function TopNavbar() {
+  const {
+    drawerOpen, setDrawerOpen, setDrawerTab, activeTab, setActiveTab,
+    flipBoard, zenMode, setZenMode, settings, updateSetting, setShowExportModal,
+    startNewGame, loadPuzzle, filteredPuzzles,
+  } = useChess();
+
+  const navItems = [
+    { id: 'play', label: 'Play' },
+    { id: 'puzzles', label: 'Puzzles' },
+    { id: 'analyze', label: 'Analyze' },
+    { id: 'history', label: 'History' },
+  ];
+
+  return (
+    <header className="sticky top-0 z-30 h-14 bg-[#262421] border-b border-[#383632] px-3 flex items-center justify-between gap-2">
+      <div className="flex items-center gap-3">
+        {/* Morphing 3-Line Hamburger */}
+        <TapButton
+          onClick={() => { setDrawerTab('menu'); setDrawerOpen(!drawerOpen); }}
+          ariaLabel="Open menu"
+          className="w-9 h-9 rounded-[4px] hover:bg-[#3c3a37] flex flex-col items-center justify-center gap-[5px]"
+        >
+          <span className={`w-5 h-[2px] bg-[#d6d4cf] transition-transform duration-200 ${drawerOpen ? 'translate-y-[7px] rotate-45' : ''}`} />
+          <span className={`w-5 h-[2px] bg-[#d6d4cf] transition-opacity duration-200 ${drawerOpen ? 'opacity-0' : ''}`} />
+          <span className={`w-5 h-[2px] bg-[#d6d4cf] transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
+        </TapButton>
+
+        <div className="flex items-center gap-2 select-none">
+          <div className="w-7 h-7"><ChessPieceSvg type="n" color="w" /></div>
+          <span className="font-bold text-[17px] tracking-tight text-[#f0eee9]">Chess</span>
+        </div>
+
+        {/* Desktop Tabs */}
+        <nav className="hidden md:flex items-center h-14 ml-4 gap-1">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(item.id);
+                if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
+              }}
+              className={`relative h-full px-3.5 text-[14px] font-semibold transition-colors ${
+                activeTab === item.id ? 'text-white' : 'text-[#9b9893] hover:text-[#e6e4df]'
+              }`}
+            >
+              {item.label}
+              {activeTab === item.id && <span className="absolute bottom-0 left-2 right-2 h-[3px] bg-[#81b64c] rounded-t" />}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="flex items-center gap-1">
+        <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#32302d] hover:bg-[#3c3a37] text-[#e6e4df] text-[12px] font-semibold">
+          <RotateCcw className="w-3.5 h-3.5" /> New
+        </TapButton>
+        <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-2 rounded-[4px] hover:bg-[#3c3a37] text-[#c5c2bc]">
+          <FlipVertical2 className="w-4 h-4" />
+        </TapButton>
+        <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-2 rounded-[4px] hover:bg-[#3c3a37] text-[#c5c2bc]">
+          {zenMode ? <Minimize2 className="w-4 h-4 text-[#81b64c]" /> : <Maximize2 className="w-4 h-4" />}
+        </TapButton>
+        <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-2 rounded-[4px] hover:bg-[#3c3a37] text-[#c5c2bc]">
+          <Share2 className="w-4 h-4" />
+        </TapButton>
+        <TapButton onClick={() => updateSetting('soundEnabled', !settings.soundEnabled)} title="Toggle Sound" ariaLabel="Toggle sound" className="p-2 rounded-[4px] hover:bg-[#3c3a37] text-[#c5c2bc]">
+          {settings.soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-[#ca3431]" />}
+        </TapButton>
+        <TapButton
+          onClick={() => { setDrawerTab('customize'); setDrawerOpen(true); }}
+          title="Customize"
+          ariaLabel="Customize settings"
+          className="p-2 rounded-[4px] hover:bg-[#3c3a37] text-[#c5c2bc]"
+        >
+          <Settings className="w-4 h-4" />
+        </TapButton>
+      </div>
+    </header>
+  );
+}
+
+// ============================================================================
+// GAME OVER MODAL & MAIN SHELL
+// ============================================================================
+function GameOverModal() {
+  const { showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta, startNewGame, runGameReview } = useChess();
+  if (!showGameOverModal || !gameResult) return null;
+
+  const title =
+    gameResult.winner === 'draw' ? 'Game Drawn' : gameResult.winner === 'w' ? 'White Won' : 'Black Won';
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
+      <div className="w-full max-w-sm bg-[#262421] border border-[#45433e] rounded-[6px] p-5 text-center space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="w-12 h-12 mx-auto rounded-full bg-[#32302d] flex items-center justify-center">
+          <Award className="w-6 h-6 text-[#81b64c]" />
+        </div>
+        <div>
+          <h2 className="text-[22px] font-bold text-white">{title}</h2>
+          <p className="text-[13px] text-[#9b9893] mt-0.5">{gameResult.reason}</p>
+          {lastRatingDelta != null && (
+            <div className={`mt-2 inline-block px-2.5 py-0.5 rounded text-[12px] font-bold ${lastRatingDelta >= 0 ? 'bg-[#81b64c]/20 text-[#81b64c]' : 'bg-[#ca3431]/20 text-[#e0524f]'}`}>
+              Rating {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <TapButton
+            onClick={() => { setShowGameOverModal(false); runGameReview(); }}
+            className="py-2.5 bg-[#3c3a37] hover:bg-[#4a4844] text-white font-semibold rounded-[4px] text-[13px]"
+          >
+            Game Review
+          </TapButton>
+          <TapButton
+            onClick={() => startNewGame()}
+            className="py-2.5 bg-[#81b64c] hover:bg-[#8ec458] text-white font-bold rounded-[4px] text-[13px]"
+          >
+            Rematch
+          </TapButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChessPlatformShell() {
+  const { activeTab, orientation, settings, zenMode, toastMsg } = useChess();
+  const topSide = orientation === 'w' ? 'b' : 'w';
+  const bottomSide = orientation === 'w' ? 'w' : 'b';
+
+  return (
+    <div className="min-h-screen bg-[#302e2b] text-[#e6e4df] flex flex-col overflow-x-hidden">
+      <TopNavbar />
+      <SlideOutDrawer />
+
+      <main className="flex-1 w-full max-w-[1180px] mx-auto px-2 sm:px-4 py-3 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4">
+        {/* Center Board Stage */}
+        <section className={`w-full ${zenMode ? 'max-w-[680px]' : 'max-w-[580px]'} flex flex-col`}>
+          <PlayerBar side={topSide} />
+          <div className="flex items-stretch gap-2">
+            {settings.showEvalBar && <EvalBar />}
+            <div className="flex-1 min-w-0">
+              <ChessBoard />
+            </div>
+          </div>
+          <PlayerBar side={bottomSide} />
+        </section>
+
+        {/* Right Control Panel */}
+        {!zenMode && (
+          <section className="w-full max-w-[580px] lg:w-[370px] bg-[#262421] border border-[#383632] rounded-[5px] overflow-hidden flex flex-col lg:h-[650px]">
+            {activeTab === 'play' && <PlayPanel />}
+            {activeTab === 'puzzles' && <PuzzlesPanel />}
+            {activeTab === 'analyze' && <AnalyzePanel />}
+            {activeTab === 'history' && <HistoryPanel />}
+          </section>
+        )}
+      </main>
+
+      <GameOverModal />
+      <ExportShareModal />
+
+      {toastMsg && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-[#211f1c] border border-[#81b64c] text-[#f0eee9] px-4 py-2 rounded-[4px] text-[13px] font-semibold shadow-xl">
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ChessProvider>
+      <style>{`
+        html, body {
+          overflow-x: hidden;
+          background-color: #302e2b;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        button:focus-visible, [tabindex]:focus-visible, input:focus-visible {
+          outline: 2px solid #81b64c;
+          outline-offset: 2px;
+        }
+        @keyframes tapRipple {
+          0% { transform: scale(0.2); opacity: 0.45; }
+          100% { transform: scale(3.2); opacity: 0; }
+        }
+        .animate-tap-ripple {
+          animation: tapRipple 400ms ease-out forwards;
+        }
+        @keyframes captureFade {
+          0% { opacity: 0.9; transform: scale(1); }
+          100% { opacity: 0; transform: scale(0.75); }
+        }
+        .animate-capture-fade {
+          animation: captureFade 220ms ease-out forwards;
+        }
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-4px); }
+          75% { transform: translateX(4px); }
+        }
+        .animate-shake {
+          animation: shake 260ms ease-in-out;
+        }
+      `}</style>
+      <ChessPlatformShell />
+    </ChessProvider>
+  );
+}
