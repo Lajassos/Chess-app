@@ -651,6 +651,21 @@ const PUZZLES = [
   { id: 'p29', title: 'Knight Fork Endgame', rating: 1980, theme: 'Fork', fen: '8/8/5k2/8/3N4/8/5r2/6K1 w - - 0 1', moves: ['g1f2'] },
   { id: 'p30', title: 'Passed Pawn Breakthrough', rating: 2080, theme: 'Endgame', fen: '8/ppp5/8/PPP5/7k/8/8/6K1 w - - 0 1', moves: ['b5b6'] },
   { id: 'p31', title: 'Greek Gift Sac', rating: 2180, theme: 'Mate', fen: 'r1bq1rk1/ppp2ppp/2n1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7', moves: ['d3h7'] },
+  { id: 'p32', title: 'King & Pawn Opposition', rating: 740, theme: 'Endgame', fen: '8/8/8/3k4/8/3PK3/8/8 w - - 0 1', moves: ['e3d2'] },
+  { id: 'p33', title: 'Back Rank Rook Mate', rating: 790, theme: 'Back Rank', fen: '6k1/5ppp/8/8/8/8/4RPPP/6K1 w - - 0 1', moves: ['e2e8'] },
+  { id: 'p34', title: 'Knight Fork on d6', rating: 880, theme: 'Fork', fen: '2r1k3/8/8/4N3/8/8/8/4K3 w - - 0 1', moves: ['e5d7'] },
+  { id: 'p35', title: 'Pin the Knight', rating: 920, theme: 'Pin', fen: '4k3/8/3n4/8/1B6/8/8/4K3 w - - 0 1', moves: ['b4d6'] },
+  { id: 'p36', title: 'Queen & Bishop Mate', rating: 1040, theme: 'Mate', fen: '5rk1/5ppp/8/8/2B5/8/5QPP/6K1 w - - 0 1', moves: ['f2f7', 'f8f7', 'c4f7'] },
+  { id: 'p37', title: 'Discovered Check Win', rating: 1140, theme: 'Discovered Attack', fen: '4k3/8/4N3/8/3q4/8/8/4R1K1 w - - 0 1', moves: ['e6d4'] },
+  { id: 'p38', title: 'Queen Fork g7', rating: 1220, theme: 'Fork', fen: 'r4rk1/ppp2ppp/8/8/8/4Q3/PPP2PPP/R4RK1 w - - 0 1', moves: ['e3e7'] },
+  { id: 'p39', title: 'Rook Skewer on File', rating: 1290, theme: 'Pin', fen: '4k3/8/8/8/8/4r3/8/R5K1 w - - 0 1', moves: ['a1a8'] },
+  { id: 'p40', title: 'Smothered Mate Finish', rating: 1480, theme: 'Mate', fen: '5rkr/6pp/7N/8/8/8/8/6K1 w - - 0 1', moves: ['h6f7'] },
+  { id: 'p41', title: 'Back Rank Attraction', rating: 1580, theme: 'Back Rank', fen: '2rr2k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1', moves: ['d2d8', 'c8d8', 'd1d8'] },
+  { id: 'p42', title: 'Outside Passed Pawn', rating: 1640, theme: 'Endgame', fen: '8/8/1p6/pP6/P7/8/5K2/5k2 w - - 0 1', moves: ['f2e3'] },
+  { id: 'p43', title: 'Double Check Mate', rating: 1750, theme: 'Mate', fen: '4k3/8/4N3/8/8/8/8/3R2K1 w - - 0 1', moves: ['d1d8'] },
+  { id: 'p44', title: 'Bishop Discovered Attack', rating: 1820, theme: 'Discovered Attack', fen: '3qk3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', moves: ['e4c6'] },
+  { id: 'p45', title: 'Knight Fork Tempo', rating: 1920, theme: 'Fork', fen: '2r1k3/8/8/3N4/8/8/8/4K3 w - - 0 1', moves: ['d5c7'] },
+  { id: 'p46', title: 'Endgame Rook Cut', rating: 2050, theme: 'Endgame', fen: '8/8/8/4k3/8/4P3/4K3/R7 w - - 0 1', moves: ['a1a4'] },
 ];
 
 // ============================================================================
@@ -1096,7 +1111,60 @@ function evaluate(st) {
   return st.turn === 'w' ? score : -score;
 }
 
+const TT = new Map();
+let searchNodes = 0;
+let searchDeadline = 0;
+let searchAborted = false;
+
+function stateKey(st) {
+  let s = st.turn + st.castling + st.ep + '|';
+  for (let i = 0; i < 64; i++) {
+    const p = st.board[i];
+    s += p ? (p.color === 'w' ? p.type.toUpperCase() : p.type) : '.';
+  }
+  return s;
+}
+
+function moveUci(m) {
+  return sqName(m.from) + sqName(m.to) + (m.promo || '');
+}
+
+function quiesce(st, alpha, beta, qDepth) {
+  if ((++searchNodes & 511) === 0 && performance.now() > searchDeadline) {
+    searchAborted = true;
+    return evaluate(st);
+  }
+  const standPat = evaluate(st);
+  if (qDepth <= 0) return standPat;
+  if (standPat >= beta) return beta;
+  if (alpha < standPat) alpha = standPat;
+
+  const moves = genMoves(st);
+  for (const m of moves) {
+    if (!m.cap && !m.promo) continue;
+    const score = -quiesce(makeMoveState(st, m), -beta, -alpha, qDepth - 1);
+    if (searchAborted) return alpha;
+    if (score >= beta) return beta;
+    if (score > alpha) alpha = score;
+  }
+  return alpha;
+}
+
 function negamax(st, depth, alpha, beta) {
+  if ((++searchNodes & 511) === 0 && performance.now() > searchDeadline) {
+    searchAborted = true;
+    return evaluate(st);
+  }
+  const origAlpha = alpha;
+  const key = stateKey(st);
+  const ttHit = TT.get(key);
+  if (ttHit && ttHit.depth >= depth) {
+    if (ttHit.flag === 0) return ttHit.val;
+    if (ttHit.flag === -1 && ttHit.val > alpha) alpha = ttHit.val;
+    else if (ttHit.flag === 1 && ttHit.val < beta) beta = ttHit.val;
+    if (alpha >= beta) return ttHit.val;
+  }
+
   const moves = genMoves(st);
   if (moves.length === 0) {
     let kSq = -1;
@@ -1108,27 +1176,97 @@ function negamax(st, depth, alpha, beta) {
     if (kSq !== -1 && isAttacked(st.board, kSq, them)) return -19000 - depth * 10;
     return 0;
   }
-  if (depth === 0) return evaluate(st);
+  if (depth <= 0) return quiesce(st, alpha, beta, 5);
+
+  if (ttHit && ttHit.bestUci) {
+    const idx = moves.findIndex((m) => moveUci(m) === ttHit.bestUci);
+    if (idx > 0) {
+      const tmp = moves[0];
+      moves[0] = moves[idx];
+      moves[idx] = tmp;
+    }
+  }
+
   let best = -Infinity;
+  let bestUci = moveUci(moves[0]);
   for (const m of moves) {
     const val = -negamax(makeMoveState(st, m), depth - 1, -beta, -alpha);
-    if (val > best) best = val;
+    if (searchAborted) return best > -Infinity ? best : alpha;
+    if (val > best) {
+      best = val;
+      bestUci = moveUci(m);
+    }
     if (val > alpha) alpha = val;
     if (alpha >= beta) break;
   }
+
+  if (TT.size > 25000) TT.clear();
+  const flag = best <= origAlpha ? 1 : best >= beta ? -1 : 0;
+  TT.set(key, { depth, flag, val: best, bestUci });
   return best;
 }
 
-function searchRoot(fen, depth, randomness, topN) {
+function extractPv(st, firstMove, maxPlies) {
+  const pv = [moveUci(firstMove)];
+  let cur = makeMoveState(st, firstMove);
+  const seen = new Set();
+  for (let ply = 0; ply < maxPlies; ply++) {
+    const key = stateKey(cur);
+    if (seen.has(key)) break;
+    seen.add(key);
+    const hit = TT.get(key);
+    const nm = genMoves(cur);
+    if (!nm.length) break;
+    let nextMove = hit && hit.bestUci ? nm.find((m) => moveUci(m) === hit.bestUci) : null;
+    if (!nextMove) {
+      let bestS = -Infinity;
+      for (const cand of nm.slice(0, 10)) {
+        const sc = -evaluate(makeMoveState(cur, cand));
+        if (sc > bestS) { bestS = sc; nextMove = cand; }
+      }
+    }
+    if (!nextMove) break;
+    pv.push(moveUci(nextMove));
+    cur = makeMoveState(cur, nextMove);
+  }
+  return pv;
+}
+
+function searchRoot(fen, targetDepth, randomness, topN) {
   const st = parseFen(fen);
   const moves = genMoves(st);
   if (moves.length === 0) return { bestMove: null, score: 0, lines: [], legalCount: 0, evalGap: 0 };
-  const scored = moves.map((m) => {
-    const next = makeMoveState(st, m);
-    const score = -negamax(next, Math.max(0, depth - 1), -30000, 30000);
-    return { m, uci: sqName(m.from) + sqName(m.to) + (m.promo || ''), score, isCapture: Boolean(m.cap) };
-  });
-  scored.sort((a, b) => b.score - a.score);
+
+  searchNodes = 0;
+  searchAborted = false;
+  const timeBudget = randomness > 0 ? 850 : 1100;
+  searchDeadline = performance.now() + timeBudget;
+
+  let lastCompleted = null;
+  const maxD = Math.max(1, targetDepth || 2);
+  for (let d = 1; d <= maxD; d++) {
+    const iterScored = [];
+    for (const m of moves) {
+      const next = makeMoveState(st, m);
+      const score = -negamax(next, Math.max(0, d - 1), -30000, 30000);
+      if (searchAborted) break;
+      iterScored.push({ m, uci: moveUci(m), score, isCapture: Boolean(m.cap) });
+    }
+    if (!searchAborted && iterScored.length === moves.length) {
+      iterScored.sort((a, b) => b.score - a.score);
+      lastCompleted = iterScored;
+      if (Math.abs(iterScored[0].score) > 18000) break;
+    } else {
+      break;
+    }
+  }
+
+  const scored = lastCompleted || moves.map((m) => ({
+    m,
+    uci: moveUci(m),
+    score: -evaluate(makeMoveState(st, m)),
+    isCapture: Boolean(m.cap),
+  })).sort((a, b) => b.score - a.score);
 
   let chosen = scored[0];
   if (randomness > 0 && scored.length > 1 && Math.random() < randomness) {
@@ -1138,22 +1276,11 @@ function searchRoot(fen, depth, randomness, topN) {
   const whiteSign = st.turn === 'w' ? 1 : -1;
   const evalGap = scored.length > 1 ? Math.abs(scored[0].score - scored[1].score) : 999;
 
-  const lines = scored.slice(0, topN || 3).map((item, idx) => {
-    const pv = [item.uci];
-    let cur = makeMoveState(st, item.m);
-    for (let ply = 0; ply < 3; ply++) {
-      const nm = genMoves(cur);
-      if (!nm.length) break;
-      let bestM = nm[0], bestS = -Infinity;
-      for (const cand of nm.slice(0, 12)) {
-        const sc = -evaluate(makeMoveState(cur, cand));
-        if (sc > bestS) { bestS = sc; bestM = cand; }
-      }
-      pv.push(sqName(bestM.from) + sqName(bestM.to) + (bestM.promo || ''));
-      cur = makeMoveState(cur, bestM);
-    }
-    return { multipv: idx + 1, scoreWhite: item.score * whiteSign, pv };
-  });
+  const lines = scored.slice(0, topN || 3).map((item, idx) => ({
+    multipv: idx + 1,
+    scoreWhite: item.score * whiteSign,
+    pv: extractPv(st, item.m, 4),
+  }));
 
   return {
     bestMove: chosen.uci,
@@ -3110,6 +3237,10 @@ function PlayerBar({ side }) {
 // ============================================================================
 function MoveListAndSanInput() {
   const { history, viewPly, setViewPly, makeMove, chessAtPly, sanInputRef, reviewData } = useChess();
+  const liveOpening = useMemo(() => {
+    const hit = OPENING_INDEX.get(normalizeFen4(chessAtPly.fen()));
+    return hit || null;
+  }, [chessAtPly]);
   const [sanValue, setSanValue] = useState('');
   const [sanError, setSanError] = useState(false);
 
@@ -3167,12 +3298,18 @@ function MoveListAndSanInput() {
 
   return (
     <div className="flex flex-col border-t border-[#26354F]">
+      {liveOpening && (
+        <div className="px-2.5 py-1.5 bg-[#172135] border-b border-[#26354F] flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-[#F3F1E7] font-semibold truncate">{liveOpening.name}</span>
+          <span className="text-[#C8A96E] font-mono tabular-nums shrink-0">{liveOpening.eco}</span>
+        </div>
+      )}
       <div className="max-h-[190px] overflow-y-auto bg-[#121B2C] px-2 py-1.5 text-[13px] font-medium">
         {pairs.length === 0 ? (
           <div className="py-6 text-center text-[#7d7a75] text-[12px]">Moves will appear here</div>
         ) : (
           pairs.map((row) => (
-            <div key={row.num} className="grid grid-cols-[32px_1fr_1fr] items-center py-0.5 rounded hover:bg-[#2a2825]">
+            <div key={row.num} className="grid grid-cols-[32px_1fr_1fr] items-center py-0.5 rounded hover:bg-[#1B273D]">
               <span className="text-[#7d7a75] text-[12px] tabular-nums pl-1">{row.num}.</span>
               <button
                 type="button"
