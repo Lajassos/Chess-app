@@ -1414,6 +1414,9 @@ class SoundEngine {
       this.pieceThock(t, { pitch: 0.75, gain: 0.3, decay: 0.025 });
     } else if (type === 'lowTime') {
       this.pieceThock(t, { pitch: 2.1, gain: 0.32, crispness: 1.8, decay: 0.015 });
+    } else if (type === 'chat') {
+      this.softPing(t, 659.25, 0.09, 0.08);
+      this.softPing(t + 0.06, 880, 0.08, 0.11);
     } else if (type === 'uiTap') {
       this.pieceThock(t, { pitch: 1.6, gain: 0.22, crispness: 1.4, decay: 0.018 });
     } else if (type === 'error' || type === 'illegal') {
@@ -2827,6 +2830,10 @@ function ChessProvider({ children }) {
   const [onlineDrawOffer, setOnlineDrawOffer] = useState(null); // null | incoming | outgoing
   const [onlineRematchOffer, setOnlineRematchOffer] = useState(null); // null | incoming | outgoing
   const [onlineChat, setOnlineChat] = useState([]);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  useEffect(() => {
+    if (activeTab === 'play') setUnreadChatCount(0);
+  }, [activeTab]);
   const [lobbySearching, setLobbySearching] = useState(false);
   const [lobbyChallenges, setLobbyChallenges] = useState([]);
   const channelRef = useRef(null);
@@ -3787,7 +3794,7 @@ function ChessProvider({ children }) {
   onlineLatestRef.current = {
     makeMove, startNewGame, humanColor, timeControl, activeVariant, startFen, history,
     whiteTime, blackTime, gameStatus, onlinePlayerName, ratings, onlineRole, onlineOpponent,
-    recordFinishedGame, chess, showToast, colorChoice,
+    recordFinishedGame, chess, showToast, colorChoice, activeTab,
   };
 
   // Online Room Sync (MQTT over WSS + BroadcastChannel)
@@ -3804,6 +3811,7 @@ function ChessProvider({ children }) {
     setOnlineDrawOffer(null);
     setOnlineRematchOffer(null);
     setOnlineChat([]);
+    setUnreadChatCount(0);
 
     const session = createRoomSession({
       roomCode: cleanCode,
@@ -3916,6 +3924,10 @@ function ChessProvider({ children }) {
           cur.startNewGame({ mode: 'online', color: nextCol, tc: cur.timeControl });
         } else if (msg.type === 'chat' && msg.text) {
           setOnlineChat((prev) => [...prev.slice(-29), { id: msg.msgId || Date.now(), sender: msg.name || 'Opponent', text: msg.text, isMe: false }]);
+          soundEngine.play('chat');
+          if (cur.activeTab !== 'play') {
+            setUnreadChatCount((n) => n + 1);
+          }
         } else if (msg.type === 'leave') {
           setOnlineOpponent((prev) => (prev ? { ...prev, connected: false } : null));
           cur.showToast('Opponent left the room');
@@ -4033,6 +4045,7 @@ function ChessProvider({ children }) {
     if (!clean || !channelRef.current) return;
     channelRef.current.send({ type: 'chat', name: onlinePlayerName || 'Player', text: clean });
     setOnlineChat((prev) => [...prev.slice(-29), { id: Date.now(), sender: onlinePlayerName || 'You', text: clean, isMe: true }]);
+    setUnreadChatCount(0);
   }, [onlinePlayerName]);
 
   // Game Review Engine (Classifications + Brilliant Sacrifice + Accuracy)
@@ -4496,7 +4509,7 @@ function ChessProvider({ children }) {
         onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
         onlineOpponent, onlineDrawOffer, respondDrawOffer,
         onlineRematchOffer, handleOnlineRematch,
-        onlineChat, sendOnlineChat,
+        onlineChat, sendOnlineChat, unreadChatCount, setUnreadChatCount,
         lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
         startNewGame, makeMove, handleTakeback, handleResign, handleOfferDraw,
         requestHint, importPgnOrFen, resetAllData, liveAnnouncement,
@@ -5457,6 +5470,10 @@ function PlayPanel() {
   } = useChess();
   const [botTier, setBotTier] = useState('all');
   const [chatDraft, setChatDraft] = useState('');
+  const chatEndRef = useRef(null);
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [onlineChat.length]);
   const [setupExpanded, setSetupExpanded] = useState(true);
   const defeatedBotIds = useMemo(() => {
     const won = new Set();
@@ -6055,6 +6072,7 @@ function PlayPanel() {
                       </div>
                     ))
                   )}
+                  <div ref={chatEndRef} />
                 </div>
                 <form
                   onSubmit={(e) => {
@@ -6489,6 +6507,7 @@ function PlayPanel() {
                   </div>
                 ))
               )}
+              <div ref={chatEndRef} />
             </div>
             <div className="flex flex-wrap gap-1">
               {['Good luck!', 'Nice move!', 'Good game!', 'Rematch?'].map((q) => (
@@ -8694,7 +8713,7 @@ function TopNavbar() {
   const {
     drawerOpen, setDrawerOpen, setDrawerTab, activeTab, setActiveTab,
     flipBoard, zenMode, setZenMode, settings, updateSetting, setShowExportModal, drawMode, setDrawMode,
-    startNewGame, loadPuzzle, filteredPuzzles, installPrompt, promptInstall, isOnline,
+    startNewGame, loadPuzzle, filteredPuzzles, installPrompt, promptInstall, isOnline, unreadChatCount,
   } = useChess();
 
   const navItems = [
@@ -8738,7 +8757,14 @@ function TopNavbar() {
                 activeTab === item.id ? 'text-white' : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
-              {item.label}
+              <span className="inline-flex items-center gap-1.5">
+                {item.label}
+                {item.id === 'play' && unreadChatCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-white text-[#111928] text-[10px] font-bold leading-none tabular-nums">
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
+              </span>
               {activeTab === item.id && <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-white" />}
             </button>
           ))}
@@ -8806,7 +8832,7 @@ function TopNavbar() {
 // GAME OVER MODAL & MAIN SHELL
 // ============================================================================
 function MobileBottomNav() {
-  const { activeTab, setActiveTab, loadPuzzle, filteredPuzzles, zenMode } = useChess();
+  const { activeTab, setActiveTab, loadPuzzle, filteredPuzzles, zenMode, unreadChatCount } = useChess();
   if (zenMode) return null;
   const items = [
     { id: 'play', label: 'Play', icon: Play },
@@ -8832,7 +8858,14 @@ function MobileBottomNav() {
               active ? 'text-white' : 'text-[#8F9EB5]'
             }`}
           >
-            <Icon className="w-4 h-4" />
+            <div className="relative">
+              <Icon className="w-4 h-4" />
+              {item.id === 'play' && unreadChatCount > 0 && (
+                <span className="absolute -top-1 -right-2.5 px-1 rounded-full bg-white text-[#111928] text-[9px] font-bold leading-[14px] min-w-[14px] text-center tabular-nums">
+                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                </span>
+              )}
+            </div>
             <span>{item.label}</span>
           </button>
         );
