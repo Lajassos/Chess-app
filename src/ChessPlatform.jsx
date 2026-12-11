@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { Chess } from 'chess.js';
 import { createRoomSession, createLobbySession } from './onlineSync';
+import { VeritasEmblem } from './VeritasIcons';
 import {
   Play,
   RotateCcw,
@@ -2226,9 +2227,7 @@ function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
           onError={() => setImgError(true)}
         />
       ) : (
-        <div className="w-7 h-7">
-          <ChessPieceSvg type={piece} color="w" />
-        </div>
+        <VeritasEmblem name="player" className="w-full h-full" />
       )}
     </div>
   );
@@ -8527,17 +8526,17 @@ function SlideOutDrawer() {
               <div>
                 <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Play</div>
                 <div className="space-y-0.5">
-                  <PageLink href="/play/online" onClick={() => { setActiveTab('play'); setPlaySubTab('online'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Share2 className="w-4 h-4 text-white" /> Play Online
+                  <PageLink href="/play/online" onClick={() => { setActiveTab('play'); setPlaySubTab('online'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="playOnline" className="w-6 h-6" /> Play Online
                   </PageLink>
-                  <PageLink href="/play" onClick={() => { setActiveTab('play'); setPlaySubTab('bot'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Monitor className="w-4 h-4 text-white" /> Play Bots
+                  <PageLink href="/play" onClick={() => { setActiveTab('play'); setPlaySubTab('bot'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="playBot" className="w-6 h-6" /> Play Bots
                   </PageLink>
-                  <PageLink href="/play/coach" onClick={() => { setActiveTab('play'); setPlaySubTab('coach'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <BookOpen className="w-4 h-4 text-white" /> Play Coach
+                  <PageLink href="/play/coach" onClick={() => { setActiveTab('play'); setPlaySubTab('coach'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="playCoach" className="w-6 h-6" /> Play Coach
                   </PageLink>
-                  <PageLink href="/play/tournament" onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Trophy className="w-4 h-4 text-white" /> Tournaments
+                  <PageLink href="/play/tournament" onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="tournament" className="w-6 h-6" /> Tournaments
                   </PageLink>
                 </div>
               </div>
@@ -8545,17 +8544,17 @@ function SlideOutDrawer() {
               <div className="border-t border-white/[0.08] pt-2.5">
                 <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Puzzles</div>
                 <div className="space-y-0.5">
-                  <PageLink href="/puzzles" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('standard'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Target className="w-4 h-4 text-white" /> Rated Puzzles
+                  <PageLink href="/puzzles" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('standard'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="puzzles" className="w-6 h-6" /> Rated Puzzles
                   </PageLink>
-                  <PageLink href="/puzzles/rush" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('rush'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Flame className="w-4 h-4 text-white" /> Puzzle Rush & Battle
+                  <PageLink href="/puzzles/rush" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('rush'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="puzzleRush" className="w-6 h-6" /> Puzzle Rush & Battle
                   </PageLink>
-                  <PageLink href="/puzzles/solo" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Award className="w-4 h-4 text-white" /> Solo Chess
+                  <PageLink href="/puzzles/solo" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="soloChess" className="w-6 h-6" /> Solo Chess
                   </PageLink>
-                  <PageLink href="/puzzles/coords" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Crosshair className="w-4 h-4 text-white" /> Coordinate Vision
+                  <PageLink href="/puzzles/coords" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="coords" className="w-6 h-6" /> Coordinate Vision
                   </PageLink>
                 </div>
               </div>
@@ -8563,20 +8562,20 @@ function SlideOutDrawer() {
               <div className="border-t border-white/[0.08] pt-2.5">
                 <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Learn & Analyze</div>
                 <div className="space-y-0.5">
-                  <PageLink href="/analyze" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('analysis'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Search className="w-4 h-4 text-white" /> Analysis & Review
+                  <PageLink href="/analyze" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('analysis'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="analyze" className="w-6 h-6" /> Analysis & Review
                   </PageLink>
-                  <PageLink href="/analyze/openings" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <BookOpen className="w-4 h-4 text-white" /> Interactive Lessons
+                  <PageLink href="/analyze/openings" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="openings" className="w-6 h-6" /> Interactive Lessons
                   </PageLink>
-                  <PageLink href="/analyze/editor" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <Edit3 className="w-4 h-4 text-white" /> Board Editor
+                  <PageLink href="/analyze/editor" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="editor" className="w-6 h-6" /> Board Editor
                   </PageLink>
-                  <PageLink to="history" onClick={() => { setActiveTab('history'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <History className="w-4 h-4 text-white" /> Game History
+                  <PageLink to="history" onClick={() => { setActiveTab('history'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="dailyPuzzle" className="w-6 h-6" /> Game History
                   </PageLink>
-                  <PageLink to="stats" onClick={() => { setActiveTab('stats'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
-                    <TrendingUp className="w-4 h-4 text-white" /> Stats & Gauntlet
+                  <PageLink to="stats" onClick={() => { setActiveTab('stats'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <VeritasEmblem name="stats" className="w-6 h-6" /> Stats & Gauntlet
                   </PageLink>
                 </div>
               </div>
@@ -9702,9 +9701,7 @@ function HomePage() {
       {/* Compact Player Header */}
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded bg-[#172135] border border-white/[0.12] flex items-center justify-center font-display text-[15px] font-bold text-white shrink-0">
-            {(onlinePlayerName || 'P').slice(0, 1).toUpperCase()}
-          </div>
+          <VeritasEmblem name="player" className="w-10 h-10" />
           <div className="min-w-0">
             <div className="font-display text-[16px] font-bold text-white truncate">{onlinePlayerName || 'Player'}</div>
             <div className="flex items-center gap-3 text-[12px] text-[#8F9EB5] tabular-nums">
@@ -9714,8 +9711,8 @@ function HomePage() {
           </div>
         </div>
         {dailyPuzzleState.streak > 0 && (
-          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-white tabular-nums">
-            <Flame className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-white tabular-nums">
+            <VeritasEmblem name="streak" className="w-6 h-6" />
             <span>{dailyPuzzleState.streak} day streak</span>
           </div>
         )}
@@ -9832,27 +9829,24 @@ function HomePage() {
       {/* Unified Mode Rail (No separate card boxes, no trailing arrows) */}
       <div className="bg-[#172135] border border-white/[0.08] rounded-lg grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
         {[
-          { href: '/play/online', label: 'Play Online', sub: 'Quick match or friend link', icon: Share2, fn: () => { setActiveTab('play'); setPlaySubTab('online'); } },
-          { href: '/play', label: 'Play Bots', sub: 'Six calibrated opponents', icon: Monitor, fn: () => { setActiveTab('play'); setPlaySubTab('bot'); } },
-          { href: '/play/coach', label: 'Play Coach', sub: 'Live hints and move feedback', icon: BookOpen, fn: () => { setActiveTab('play'); setPlaySubTab('coach'); } },
-          { href: '/puzzles', label: 'Puzzles', sub: 'Rated tactics and 3-min rush', icon: Target, fn: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); } },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <PageLink
-              key={item.label}
-              href={item.href}
-              onClick={item.fn}
-              className="p-3.5 flex items-start gap-3 hover:bg-[#1E2B44]/60 transition-colors"
-            >
-              <Icon className="w-4 h-4 text-white shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
-                <div className="text-[12px] text-[#8F9EB5] leading-snug mt-0.5">{item.sub}</div>
-              </div>
-            </PageLink>
-          );
-        })}
+          { href: '/play/online', label: 'Play Online', sub: 'Quick match or friend link', emblem: 'playOnline', fn: () => { setActiveTab('play'); setPlaySubTab('online'); } },
+          { href: '/play', label: 'Play Bots', sub: 'Six calibrated opponents', emblem: 'playBot', fn: () => { setActiveTab('play'); setPlaySubTab('bot'); } },
+          { href: '/play/coach', label: 'Play Coach', sub: 'Live hints and move feedback', emblem: 'playCoach', fn: () => { setActiveTab('play'); setPlaySubTab('coach'); } },
+          { href: '/puzzles', label: 'Puzzles', sub: 'Rated tactics and 3-min rush', emblem: 'puzzles', fn: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); } },
+        ].map((item) => (
+          <PageLink
+            key={item.label}
+            href={item.href}
+            onClick={item.fn}
+            className="p-3.5 flex items-center gap-3 hover:bg-[#1E2B44]/60 transition-colors"
+          >
+            <VeritasEmblem name={item.emblem} className="w-10 h-10" />
+            <div className="min-w-0">
+              <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
+              <div className="text-[12px] text-[#8F9EB5] leading-snug mt-0.5">{item.sub}</div>
+            </div>
+          </PageLink>
+        ))}
       </div>
 
       {/* Editorial Bottom Ledger: Recent Games + Ratings Strip */}
