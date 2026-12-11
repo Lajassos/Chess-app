@@ -43,6 +43,9 @@ import {
   Clock,
   ChevronDown,
   Lightbulb,
+  Shuffle,
+  Sliders,
+  EyeOff,
 } from 'lucide-react';
 
 // ============================================================================
@@ -238,6 +241,8 @@ const DEFAULT_SETTINGS = {
   soundTheme: 'wood',
   uiTapSound: false,
   showMultiPvArrows: true,
+  confirmMoves: false,
+  blindfoldMode: false,
 };
 
 const BOTS = [
@@ -260,6 +265,96 @@ const TIME_CONTROLS = [
   { id: '15+10', label: '15 | 10', category: 'rapid', base: 900, inc: 10 },
   { id: 'unlimited', label: 'Unlimited', category: 'rapid', base: null, inc: 0 },
 ];
+
+function categorizeTimeControl(baseSec, incSec) {
+  if (baseSec == null) return 'rapid';
+  const est = baseSec + 40 * (incSec || 0);
+  if (est < 180) return 'bullet';
+  if (est < 600) return 'blitz';
+  return 'rapid';
+}
+
+function generateChess960Fen() {
+  const rank = new Array(8).fill(null);
+  const darkSquares = [0, 2, 4, 6];
+  const lightSquares = [1, 3, 5, 7];
+  rank[darkSquares[Math.floor(Math.random() * 4)]] = 'B';
+  rank[lightSquares[Math.floor(Math.random() * 4)]] = 'B';
+
+  const emptyAfterB = () => rank.map((v, i) => (v === null ? i : -1)).filter((i) => i !== -1);
+  let avail = emptyAfterB();
+  rank[avail[Math.floor(Math.random() * avail.length)]] = 'Q';
+
+  avail = emptyAfterB();
+  rank[avail[Math.floor(Math.random() * avail.length)]] = 'N';
+  avail = emptyAfterB();
+  rank[avail[Math.floor(Math.random() * avail.length)]] = 'N';
+
+  avail = emptyAfterB().sort((a, b) => a - b);
+  rank[avail[0]] = 'R';
+  rank[avail[1]] = 'K';
+  rank[avail[2]] = 'R';
+
+  const whiteRank = rank.join('');
+  const blackRank = whiteRank.toLowerCase();
+  const isStandard = whiteRank === 'RNBQKBNR';
+  const castling = isStandard ? 'KQkq' : '-';
+  const fen = `${blackRank}/pppppppp/8/8/8/8/PPPPPPPP/${whiteRank} w ${castling} - 0 1`;
+  return { fen, backRank: whiteRank, isStandard };
+}
+
+function generateOddsFen(oddsSide = 'w', oddsPiece = 'none') {
+  const std = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  if (!oddsPiece || oddsPiece === 'none') return std;
+  const rows = [
+    ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+    ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+    new Array(8).fill(null),
+    new Array(8).fill(null),
+    new Array(8).fill(null),
+    new Array(8).fill(null),
+    ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+    ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'],
+  ];
+  let castling = ['K', 'Q', 'k', 'q'];
+  if (oddsSide === 'w') {
+    if (oddsPiece === 'q') rows[7][3] = null;
+    else if (oddsPiece === 'r') {
+      rows[7][0] = null;
+      castling = castling.filter((c) => c !== 'Q');
+    } else if (oddsPiece === 'n') rows[7][1] = null;
+    else if (oddsPiece === 'p2') {
+      rows[6][2] = null;
+      rows[6][5] = null;
+    }
+  } else {
+    if (oddsPiece === 'q') rows[0][3] = null;
+    else if (oddsPiece === 'r') {
+      rows[0][0] = null;
+      castling = castling.filter((c) => c !== 'q');
+    } else if (oddsPiece === 'n') rows[0][1] = null;
+    else if (oddsPiece === 'p2') {
+      rows[1][2] = null;
+      rows[1][5] = null;
+    }
+  }
+  const placement = rows
+    .map((r) => {
+      let s = '';
+      let empty = 0;
+      for (const cell of r) {
+        if (!cell) empty++;
+        else {
+          if (empty) { s += empty; empty = 0; }
+          s += cell;
+        }
+      }
+      if (empty) s += empty;
+      return s;
+    })
+    .join('/');
+  return `${placement} w ${castling.length ? castling.join('') : '-'} - 0 1`;
+}
 
 // ============================================================================
 // MARK GLICKMAN GLICKO-2 RATING SYSTEM
@@ -1614,6 +1709,15 @@ function ChessProvider({ children }) {
   const [selectedBot, setSelectedBot] = useState(BOTS[2]);
   const [timeControl, setTimeControl] = useState(TIME_CONTROLS[4]); // 3|2
   const [humanColor, setHumanColor] = useState('w');
+  const [colorChoice, setColorChoice] = useState('w');
+  const [gameVariant, setGameVariant] = useState('standard');
+  const [chess960Info, setChess960Info] = useState(() => generateChess960Fen());
+  const [oddsConfig, setOddsConfig] = useState({ side: 'w', piece: 'n' });
+  const [customVariantFen, setCustomVariantFen] = useState('');
+  const [customTcOpen, setCustomTcOpen] = useState(false);
+  const [customTcMins, setCustomTcMins] = useState(7);
+  const [customTcInc, setCustomTcInc] = useState(3);
+  const [pendingMove, setPendingMove] = useState(null);
   const [gameStatus, setGameStatus] = useState('playing'); // playing | finished
   const [gameResult, setGameResult] = useState(null);
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
@@ -1783,10 +1887,17 @@ function ChessProvider({ children }) {
   );
 
   const startNewGame = useCallback(
-    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = humanColor, customFen = null } = {}) => {
+    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null } = {}) => {
       clearTimeout(botTimerRef.current);
       gameSessionRef.current += 1;
-      const fresh = new Chess(customFen || undefined);
+      let fresh;
+      try {
+        fresh = new Chess(customFen || undefined);
+      } catch {
+        showToast('Invalid custom FEN — starting standard position');
+        fresh = new Chess();
+      }
+      const resolvedColor = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
       setStartFen(fresh.fen());
       setChess(fresh);
       setHistory([]);
@@ -1794,8 +1905,12 @@ function ChessProvider({ children }) {
       setGameMode(mode);
       setSelectedBot(bot);
       setTimeControl(tc);
-      setHumanColor(color);
-      setOrientation(mode === 'bot' ? color : 'w');
+      setHumanColor(resolvedColor);
+      setOrientation(mode === 'bot' ? resolvedColor : 'w');
+      setPendingMove(null);
+      if (mode === 'bot' && color === 'random') {
+        showToast(`Playing as ${resolvedColor === 'w' ? 'White' : 'Black'}`);
+      }
       setWhiteTime(tc?.base ?? null);
       setBlackTime(tc?.base ?? null);
       setGameStatus('playing');
@@ -1818,7 +1933,7 @@ function ChessProvider({ children }) {
       lastLowTimeSecRef.current = null;
       soundEngine.play('gameStart');
     },
-    [gameMode, selectedBot, timeControl, humanColor]
+    [gameMode, selectedBot, timeControl, colorChoice, showToast]
   );
 
   const enqueuePremove = useCallback(
@@ -2436,7 +2551,20 @@ function ChessProvider({ children }) {
   }, [drawerOpen, showExportModal, showGameOverModal, premoveQueue.length, clearPremoveQueue, flipBoard, history.length, settings.uiTapSound]);
 
   // Match Actions
+  const confirmPendingMove = useCallback(() => {
+    if (!pendingMove) return;
+    const { from, to, promotion } = pendingMove;
+    setPendingMove(null);
+    makeMove(from, to, promotion);
+  }, [pendingMove, makeMove]);
+
+  const cancelPendingMove = useCallback(() => {
+    setPendingMove(null);
+    setSelectedSquare(null);
+  }, []);
+
   const handleTakeback = useCallback(() => {
+    setPendingMove(null);
     if (gameMode !== 'bot' || history.length === 0) return;
     clearTimeout(botTimerRef.current);
     setBotThinking(false);
@@ -2571,7 +2699,12 @@ function ChessProvider({ children }) {
         trackedPieces, lastCaptured, lastMove, openingInfo, materialBalance,
         orientation, flipBoard, suppressTransition, justDroppedId, captureGhost,
         gameMode, setGameMode, selectedBot, setSelectedBot, timeControl, setTimeControl,
-        humanColor, setHumanColor, gameStatus, gameResult, lastRatingDelta,
+        humanColor, setHumanColor, colorChoice, setColorChoice,
+        gameVariant, setGameVariant, chess960Info, setChess960Info,
+        oddsConfig, setOddsConfig, customVariantFen, setCustomVariantFen,
+        customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
+        pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
+        gameStatus, gameResult, lastRatingDelta,
         showGameOverModal, setShowGameOverModal, confirmResign, setConfirmResign,
         whiteTime, blackTime, botThinking, botThinkLabel,
         selectedSquare, setSelectedSquare, pendingPromotion, setPendingPromotion,
@@ -2609,7 +2742,7 @@ function ChessBoard() {
     settings, chess, chessAtPly, trackedPieces, lastMove, orientation,
     suppressTransition, justDroppedId, captureGhost, gameMode, humanColor,
     gameStatus, viewPly, history, selectedSquare, setSelectedSquare,
-    pendingPromotion, setPendingPromotion, premoveQueue, enqueuePremove,
+    pendingPromotion, setPendingPromotion, pendingMove, setPendingMove, premoveQueue, enqueuePremove,
     clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows,
     hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab,
     editorFen, setEditorFen, editorTool, makeMove, retryState,
@@ -2732,9 +2865,20 @@ function ChessBoard() {
         setSelectedSquare(null);
         return true;
       }
+      if (settings.confirmMoves && (gameMode === 'bot' || gameMode === 'local') && gameStatus === 'playing' && viewPly === history.length) {
+        try {
+          const probe = new Chess(chess.fen());
+          const mv = probe.move({ from, to, promotion: 'q' });
+          if (mv) {
+            setPendingMove({ from, to, promotion: 'q', san: mv.san });
+            setSelectedSquare(null);
+            return true;
+          }
+        } catch {}
+      }
       return makeMove(from, to, 'q', { droppedPieceId: droppedId });
     },
-    [gameMode, gameStatus, chess, humanColor, viewPly, history.length, enqueuePremove, chessAtPly, settings.autoQueen, makeMove, setSelectedSquare, setPendingPromotion]
+    [gameMode, gameStatus, chess, humanColor, viewPly, history.length, enqueuePremove, chessAtPly, settings.autoQueen, settings.confirmMoves, makeMove, setSelectedSquare, setPendingPromotion, setPendingMove]
   );
 
   const handlePointerDown = (e) => {
@@ -2947,6 +3091,16 @@ function ChessBoard() {
               e.stopPropagation();
               const { from, to } = pendingPromotion;
               setPendingPromotion(null);
+              if (settings.confirmMoves && (gameMode === 'bot' || gameMode === 'local') && gameStatus === 'playing' && viewPly === history.length) {
+                try {
+                  const probe = new Chess(chess.fen());
+                  const mv = probe.move({ from, to, promotion: p });
+                  if (mv) {
+                    setPendingMove({ from, to, promotion: p, san: mv.san });
+                    return;
+                  }
+                } catch {}
+              }
               makeMove(from, to, p);
             }}
             className="aspect-square w-full flex items-center justify-center hover:bg-[#243452] transition-colors p-1"
@@ -2978,6 +3132,7 @@ function ChessBoard() {
           const isSelected = selectedSquare === sq;
           const isUserHl = userHighlights.includes(sq);
           const pmIdx = premoveQueue.findIndex((p) => p.from === sq || p.to === sq);
+          const isPendingSq = pendingMove && (pendingMove.from === sq || pendingMove.to === sq);
           const isHoverTarget = dragState?.isDragging && dragState.hoverSq === sq;
           const legalMove = legalTargets.get(sq);
 
@@ -2989,6 +3144,9 @@ function ChessBoard() {
               {isSelected && <div className="absolute inset-0 bg-[#f6f669]/55" />}
               {isUserHl && <div className="absolute inset-0" style={{ backgroundColor: theme.highlight }} />}
               {pmIdx !== -1 && <div className="absolute inset-0 bg-[#b83227]/55" />}
+              {isPendingSq && (
+                <div className="absolute inset-0 pointer-events-none z-10 ring-2 ring-inset ring-[#C8A96E] bg-[#C8A96E]/25" />
+              )}
               {kingInCheckSq === sq && (
                 <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(220,40,35,0.9) 10%, rgba(190,25,25,0.45) 68%, transparent 100%)' }} />
               )}
@@ -3068,7 +3226,7 @@ function ChessBoard() {
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
                 transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
-                opacity: isBeingDragged ? 0 : 1,
+                opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
               }}
             >
@@ -3079,7 +3237,7 @@ function ChessBoard() {
       </div>
 
       {/* Dragged Floating Piece (With Mobile Touch Drag-Offset) */}
-      {dragState?.isDragging && (
+      {dragState?.isDragging && !(settings.blindfoldMode && !isEditor) && (
         <div
           className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-40"
           style={{
@@ -3353,11 +3511,45 @@ function MoveListAndSanInput() {
 function PlayPanel() {
   const {
     playSubTab, setPlaySubTab, selectedBot, setSelectedBot, timeControl, setTimeControl,
-    humanColor, setHumanColor, startNewGame, gameMode, gameStatus, handleTakeback,
+    humanColor, setHumanColor, colorChoice, setColorChoice,
+    gameVariant, setGameVariant, chess960Info, setChess960Info,
+    oddsConfig, setOddsConfig, customVariantFen, setCustomVariantFen,
+    customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
+    chess, startNewGame, gameMode, gameStatus, handleTakeback,
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
     runGameReview, history,
   } = useChess();
+
+  const applyCustomTc = (mins, inc) => {
+    const safeMins = Math.max(0.5, Math.min(180, Number(mins) || 5));
+    const safeInc = Math.max(0, Math.min(60, Number(inc) || 0));
+    const base = Math.round(safeMins * 60);
+    setTimeControl({
+      id: 'custom',
+      label: `${safeMins} | ${safeInc}`,
+      category: categorizeTimeControl(base, safeInc),
+      base,
+      inc: safeInc,
+    });
+  };
+
+  const resolveVariantFen = () => {
+    if (gameVariant === 'chess960') return chess960Info.fen;
+    if (gameVariant === 'odds') return generateOddsFen(oddsConfig.side, oddsConfig.piece);
+    if (gameVariant === 'fen') return customVariantFen.trim() || null;
+    return null;
+  };
+
+  const isCustomFenValid = useMemo(() => {
+    if (!customVariantFen.trim()) return false;
+    try {
+      new Chess(customVariantFen.trim());
+      return true;
+    } catch {
+      return false;
+    }
+  }, [customVariantFen]);
 
   return (
     <div className="flex flex-col h-full">
@@ -3431,16 +3623,20 @@ function PlayPanel() {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">Play As</div>
-                <div className="grid grid-cols-2 gap-1 bg-[#121B2C] p-1 rounded-[4px]">
-                  {['w', 'b'].map((c) => (
+                <div className="grid grid-cols-3 gap-0.5 bg-[#121B2C] p-1 rounded-[4px]">
+                  {[
+                    { id: 'w', label: 'White' },
+                    { id: 'random', label: 'Rand' },
+                    { id: 'b', label: 'Black' },
+                  ].map((c) => (
                     <TapButton
-                      key={c}
-                      onClick={() => setHumanColor(c)}
-                      className={`py-1.5 rounded-[3px] text-[12px] font-semibold ${
-                        humanColor === c ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+                      key={c.id}
+                      onClick={() => setColorChoice(c.id)}
+                      className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                        colorChoice === c.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                       }`}
                     >
-                      {c === 'w' ? 'White' : 'Black'}
+                      {c.label}
                     </TapButton>
                   ))}
                 </div>
@@ -3489,14 +3685,151 @@ function PlayPanel() {
           </div>
         )}
 
+        {/* Game Variant & Setup */}
+        {playSubTab !== 'online' && (
+          <div>
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
+              <span>Variant & Setup</span>
+              {gameVariant !== 'standard' && (
+                <span className="text-[#C8A96E] capitalize">{gameVariant === 'chess960' ? 'Fischer 960' : gameVariant}</span>
+              )}
+            </div>
+            <div className="grid grid-cols-4 gap-1 bg-[#121B2C] p-1 rounded-[4px]">
+              {[
+                { id: 'standard', label: 'Standard' },
+                { id: 'chess960', label: 'Chess960' },
+                { id: 'odds', label: 'Odds' },
+                { id: 'fen', label: 'FEN' },
+              ].map((v) => (
+                <TapButton
+                  key={v.id}
+                  onClick={() => {
+                    setGameVariant(v.id);
+                    if (v.id === 'chess960') setChess960Info(generateChess960Fen());
+                  }}
+                  className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                    gameVariant === v.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-[#F3F1E7]'
+                  }`}
+                >
+                  {v.label}
+                </TapButton>
+              ))}
+            </div>
+
+            {gameVariant === 'chess960' && (
+              <div className="mt-1.5 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-mono tracking-widest text-[#F3F1E7] font-bold">
+                    {chess960Info.backRank.split('').join(' ')}
+                  </div>
+                  <div className="text-[10px] text-[#8F9EB5]">
+                    {chess960Info.isStandard ? 'Standard back-rank (castling enabled)' : 'Custom 960 layout (castling disabled)'}
+                  </div>
+                </div>
+                <TapButton
+                  onClick={() => setChess960Info(generateChess960Fen())}
+                  className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[11px] font-semibold flex items-center gap-1 shrink-0"
+                >
+                  <Shuffle className="w-3 h-3 text-[#C8A96E]" />
+                  Shuffle
+                </TapButton>
+              </div>
+            )}
+
+            {gameVariant === 'odds' && (
+              <div className="mt-1.5 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#8F9EB5] font-semibold">Side Without Piece</span>
+                  <div className="grid grid-cols-2 gap-1 bg-[#172135] p-0.5 rounded-[3px]">
+                    {['w', 'b'].map((s) => (
+                      <TapButton
+                        key={s}
+                        onClick={() => setOddsConfig((prev) => ({ ...prev, side: s }))}
+                        className={`px-2 py-0.5 rounded-[2px] text-[11px] font-semibold ${
+                          oddsConfig.side === s ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+                        }`}
+                      >
+                        {s === 'w' ? 'White' : 'Black'}
+                      </TapButton>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { id: 'n', label: '-Knight' },
+                    { id: 'r', label: '-Rook' },
+                    { id: 'q', label: '-Queen' },
+                    { id: 'p2', label: '-2 Pawns' },
+                  ].map((op) => (
+                    <TapButton
+                      key={op.id}
+                      onClick={() => setOddsConfig((prev) => ({ ...prev, piece: op.id }))}
+                      className={`py-1 rounded-[3px] text-[11px] font-semibold border ${
+                        oddsConfig.piece === op.id
+                          ? 'bg-[#26354F] border-[#C8A96E] text-white'
+                          : 'bg-[#172135] border-[#1E2B44] text-[#8F9EB5]'
+                      }`}
+                    >
+                      {op.label}
+                    </TapButton>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {gameVariant === 'fen' && (
+              <div className="mt-1.5 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] space-y-1.5">
+                <div className="flex gap-1">
+                  <input
+                    type="text"
+                    value={customVariantFen}
+                    onChange={(e) => setCustomVariantFen(e.target.value)}
+                    placeholder="Paste starting FEN..."
+                    className="flex-1 min-w-0 bg-[#111928] border border-[#26354F] rounded-[3px] px-2 py-1 text-[11px] font-mono text-[#F3F1E7] placeholder-[#6B7A93]"
+                  />
+                  <TapButton
+                    onClick={() => setCustomVariantFen(chess.fen())}
+                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[10px] font-semibold shrink-0"
+                  >
+                    Use Board
+                  </TapButton>
+                </div>
+                {customVariantFen.trim() && (
+                  <div className={`text-[10px] font-semibold ${isCustomFenValid ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {isCustomFenValid ? 'Valid FEN ready to play' : 'Invalid FEN string'}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Time Control Grid */}
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">Time Control</div>
+          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
+            <span>Time Control</span>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !customTcOpen;
+                setCustomTcOpen(next);
+                if (next) applyCustomTc(customTcMins, customTcInc);
+              }}
+              className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded ${
+                customTcOpen || timeControl.id === 'custom'
+                  ? 'bg-[#26354F] text-[#C8A96E]'
+                  : 'text-[#8F9EB5] hover:text-[#F3F1E7]'
+              }`}
+            >
+              <Sliders className="w-3 h-3" />
+              Custom
+            </button>
+          </div>
           <div className="grid grid-cols-3 gap-1.5">
             {TIME_CONTROLS.map((tc) => (
               <TapButton
                 key={tc.id}
-                onClick={() => setTimeControl(tc)}
+                onClick={() => { setTimeControl(tc); setCustomTcOpen(false); }}
                 className={`py-1.5 px-2 rounded-[4px] text-[12px] font-semibold border transition-colors ${
                   timeControl.id === tc.id
                     ? 'bg-[#26354F] border-[#C8A96E] text-white'
@@ -3507,11 +3840,50 @@ function PlayPanel() {
               </TapButton>
             ))}
           </div>
+          {customTcOpen && (
+            <div className="mt-1.5 p-2.5 rounded-[4px] bg-[#121B2C] border border-[#26354F] space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-[#8F9EB5] font-semibold">Minutes: <strong className="text-[#F3F1E7]">{customTcMins}</strong></span>
+                <span className="text-[#8F9EB5] font-semibold">Inc: <strong className="text-[#F3F1E7]">{customTcInc}s</strong></span>
+                <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#C8A96E] text-[10px] font-bold uppercase">
+                  {categorizeTimeControl(customTcMins * 60, customTcInc)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="range"
+                  min="1"
+                  max="60"
+                  step="1"
+                  value={customTcMins}
+                  onChange={(e) => {
+                    const m = parseInt(e.target.value, 10);
+                    setCustomTcMins(m);
+                    applyCustomTc(m, customTcInc);
+                  }}
+                  className="w-full accent-[#C8A96E]"
+                />
+                <input
+                  type="range"
+                  min="0"
+                  max="30"
+                  step="1"
+                  value={customTcInc}
+                  onChange={(e) => {
+                    const inc = parseInt(e.target.value, 10);
+                    setCustomTcInc(inc);
+                    applyCustomTc(customTcMins, inc);
+                  }}
+                  className="w-full accent-[#C8A96E]"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Primary Play Action */}
         <TapButton
-          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: humanColor })}
+          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen() })}
           className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#5d8734] active:translate-y-[1px] flex items-center justify-center gap-2"
         >
           <Play className="w-4 h-4 fill-current" />
@@ -4453,6 +4825,7 @@ function SlideOutDrawer() {
                   <MatteToggle label="Show Coordinates" checked={settings.showCoordinates} onChange={(v) => updateSetting('showCoordinates', v)} />
                   <MatteToggle label="Show Legal Move Cues" checked={settings.showLegalMoves} onChange={(v) => updateSetting('showLegalMoves', v)} />
                   <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
+                  <MatteToggle label="Blindfold Mode (Hide Pieces)" checked={settings.blindfoldMode} onChange={(v) => updateSetting('blindfoldMode', v)} />
                 </div>
               </DrawerAccordion>
 
@@ -4472,6 +4845,7 @@ function SlideOutDrawer() {
                       </TapButton>
                     ))}
                   </div>
+                  <MatteToggle label="Confirm Each Move" checked={settings.confirmMoves} onChange={(v) => updateSetting('confirmMoves', v)} />
                   <MatteToggle label="Auto-Queen Promotions" checked={settings.autoQueen} onChange={(v) => updateSetting('autoQueen', v)} />
                   <MatteToggle label="Mobile Touch Drag-Offset" checked={settings.touchDragOffset} onChange={(v) => updateSetting('touchDragOffset', v)} />
                   <MatteToggle label="Auto-Flip in Pass & Play" checked={settings.autoFlipPassPlay} onChange={(v) => updateSetting('autoFlipPassPlay', v)} />
@@ -4692,7 +5066,7 @@ function GameOverModal() {
 }
 
 function ChessPlatformShell() {
-  const { activeTab, orientation, settings, zenMode, toastMsg } = useChess();
+  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove } = useChess();
   const topSide = orientation === 'w' ? 'b' : 'w';
   const bottomSide = orientation === 'w' ? 'w' : 'b';
 
@@ -4712,6 +5086,29 @@ function ChessPlatformShell() {
             </div>
           </div>
           <PlayerBar side={bottomSide} />
+          {pendingMove && (
+            <div className="mt-2 p-2 rounded-[5px] bg-[#172135] border border-[#C8A96E] flex items-center justify-between gap-2 shadow-lg">
+              <div className="text-[12px] font-semibold text-[#F3F1E7] pl-1">
+                Confirm move <span className="font-mono font-bold text-[#C8A96E]">{pendingMove.san}</span>?
+              </div>
+              <div className="flex items-center gap-1.5">
+                <TapButton
+                  onClick={cancelPendingMove}
+                  className="px-3 py-1.5 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-[#D3CEBE] text-[12px] font-semibold flex items-center gap-1"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Cancel
+                </TapButton>
+                <TapButton
+                  onClick={confirmPendingMove}
+                  className="px-3.5 py-1.5 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[12px] font-bold flex items-center gap-1"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Confirm
+                </TapButton>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right Control Panel */}
