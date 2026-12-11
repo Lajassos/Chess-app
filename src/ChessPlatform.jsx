@@ -1851,37 +1851,6 @@ function ChessProvider({ children }) {
     };
   }, [settings.wakeLockEnabled]);
 
-  useEffect(() => {
-    const onBeforeInstall = (e) => {
-      e.preventDefault();
-      setInstallPrompt(e);
-    };
-    const onInstalled = () => {
-      setInstallPrompt(null);
-      showToast('VERITAS installed');
-    };
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, [showToast]);
-
-  const promptInstall = useCallback(async () => {
-    if (!installPrompt) return;
-    try {
-      installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice?.outcome === 'accepted') setInstallPrompt(null);
-    } catch {}
-  }, [installPrompt]);
 
   // Persisted Ratings & Game History
   const [ratings, setRatings] = useState(() => {
@@ -1951,6 +1920,38 @@ function ChessProvider({ children }) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg((cur) => (cur === msg ? '' : cur)), 2400);
   }, []);
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      showToast('VERITAS installed');
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [showToast]);
+
+  const promptInstall = useCallback(async () => {
+    if (!installPrompt) return;
+    try {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice?.outcome === 'accepted') setInstallPrompt(null);
+    } catch {}
+  }, [installPrompt]);
 
   // Core Game State
   const [startFen, setStartFen] = useState(new Chess().fen());
