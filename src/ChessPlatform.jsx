@@ -302,7 +302,14 @@ const DEFAULT_SETTINGS = {
   animSpeedId: 'normal',
   showCoordinates: true,
   showLegalMoves: true,
-  showEvalBar: true,
+  showEvalBar: false,
+  showOpeningStrip: false,
+  showCoachHelpers: false,
+  showClockControls: false,
+  showSanInput: false,
+  showDailyCardInPlay: false,
+  showTopBarExtras: false,
+  showPlaySetupDuringGame: false,
   autoFlipPassPlay: false,
   autoQueen: false,
   touchDragOffset: true,
@@ -4672,7 +4679,7 @@ function PlayerBar({ side }) {
 // RIGHT-HAND PANELS: PLAY, PUZZLES, ANALYZE (MULTI-PV, EXPLORER, REVIEW, EDITOR), HISTORY
 // ============================================================================
 function MoveListAndSanInput() {
-  const { history, viewPly, setViewPly, makeMove, chessAtPly, sanInputRef, reviewData } = useChess();
+  const { history, viewPly, setViewPly, makeMove, chessAtPly, sanInputRef, reviewData, settings, activeTab } = useChess();
   const liveOpening = useMemo(() => {
     const hit = OPENING_INDEX.get(normalizeFen4(chessAtPly.fen()));
     return hit || null;
@@ -4734,7 +4741,7 @@ function MoveListAndSanInput() {
 
   return (
     <div className="flex flex-col border-t border-[#26354F]">
-      {liveOpening && (
+      {liveOpening && (activeTab === 'analyze' || settings.showOpeningStrip) && (
         <div className="px-2.5 py-1.5 bg-[#172135] border-b border-[#26354F] flex items-center justify-between gap-2 text-[11px]">
           <span className="text-white font-semibold truncate">{liveOpening.name}</span>
           <span className="text-white font-mono tabular-nums shrink-0">{liveOpening.eco}</span>
@@ -4790,6 +4797,7 @@ function MoveListAndSanInput() {
         </div>
 
         {/* Keyboard SAN Move Input */}
+        {(activeTab === 'analyze' || settings.showSanInput) && (
         <form onSubmit={submitSan} className="flex items-center gap-1">
           <input
             ref={sanInputRef}
@@ -4803,6 +4811,7 @@ function MoveListAndSanInput() {
             }`}
           />
         </form>
+        )}
       </div>
     </div>
   );
@@ -4818,7 +4827,7 @@ function PlayPanel() {
     chess, startNewGame, gameMode, gameStatus, handleTakeback,
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
-    runGameReview, history,
+    runGameReview, history, settings, gameStatus, gameMode,
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     savedGames,
@@ -4826,6 +4835,7 @@ function PlayPanel() {
     tournamentTcId, setTournamentTcId, startTournament, playNextTournamentMatch, abandonTournament,
   } = useChess();
   const [botTier, setBotTier] = useState('all');
+  const [setupExpanded, setSetupExpanded] = useState(true);
   const defeatedBotIds = useMemo(() => {
     const won = new Set();
     (savedGames || []).forEach((g) => {
@@ -4836,6 +4846,16 @@ function PlayPanel() {
     });
     return won;
   }, [savedGames]);
+  useEffect(() => {
+    if (gameStatus === 'playing' && history.length > 0 && !settings.showPlaySetupDuringGame && playSubTab !== 'tournament') {
+      setSetupExpanded(false);
+    } else if (gameStatus !== 'playing' || history.length === 0) {
+      setSetupExpanded(true);
+    }
+  }, [gameStatus, history.length, settings.showPlaySetupDuringGame, playSubTab]);
+
+  const showSetupSections = playSubTab === 'tournament' || settings.showPlaySetupDuringGame || setupExpanded || gameStatus !== 'playing';
+
   const filteredBots = useMemo(() => {
     if (botTier === 'beginner') return BOTS.filter((b) => b.elo <= 800);
     if (botTier === 'club') return BOTS.filter((b) => b.elo > 800 && b.elo <= 1600);
@@ -4875,7 +4895,23 @@ function PlayPanel() {
 
   return (
     <div className="flex flex-col h-full">
+      {/* Compact Active Match Header when Setup is collapsed */}
+      {!showSetupSections && (
+        <div className="px-3 py-2 bg-[#121B2C] border-b border-[#26354F] flex items-center justify-between gap-2">
+          <div className="text-[12px] font-semibold text-white truncate">
+            {gameMode === 'bot' ? `Playing vs ${selectedBot.name} (${selectedBot.elo})` : gameMode === 'local' ? 'Pass & Play' : 'Room Match'}
+          </div>
+          <TapButton
+            onClick={() => setSetupExpanded(true)}
+            className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[11px] font-semibold shrink-0"
+          >
+            New / Setup
+          </TapButton>
+        </div>
+      )}
+
       {/* Mode Sub-Tabs */}
+      {showSetupSections && (
       <div className="grid grid-cols-4 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         {[
           { id: 'bot', label: 'Bots', icon: Monitor },
@@ -4898,9 +4934,10 @@ function PlayPanel() {
           );
         })}
       </div>
+      )}
 
       {/* Opening Strip */}
-      {openingInfo && (
+      {settings.showOpeningStrip && openingInfo && (
         <div className="px-3 py-1.5 bg-[#121B2C] border-b border-[#26354F] flex items-center gap-2 text-[12px]">
           <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-bold text-[10px]">{openingInfo.eco}</span>
           <span className="text-white/90 truncate">{openingInfo.name}</span>
@@ -4909,6 +4946,8 @@ function PlayPanel() {
 
       {/* Setup Content */}
       <div key={playSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
+        {showSetupSections && (
+          <>
         {playSubTab === 'bot' && (
           <>
             {/* Gauntlet Milestone Track */}
@@ -5445,7 +5484,7 @@ function PlayPanel() {
                     setCustomTcMins(m);
                     applyCustomTc(m, customTcInc);
                   }}
-                  className="w-full accent-[#C8A96E]"
+                  className="w-full accent-white"
                 />
                 <input
                   type="range"
@@ -5458,7 +5497,7 @@ function PlayPanel() {
                     setCustomTcInc(inc);
                     applyCustomTc(customTcMins, inc);
                   }}
-                  className="w-full accent-[#C8A96E]"
+                  className="w-full accent-white"
                 />
               </div>
             </div>
@@ -5516,8 +5555,11 @@ function PlayPanel() {
           </TapButton>
         )}
 
+          </>
+        )}
+
         {/* Daily Puzzle Quick-Card */}
-        {playSubTab === 'bot' && (
+        {settings.showDailyCardInPlay && playSubTab === 'bot' && (
           <TapButton
             onClick={launchDailyPuzzle}
             className="w-full p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#19263D] border border-[#26354F] hover:border-white/60 flex items-center justify-between gap-2 text-left transition-colors"
@@ -5547,19 +5589,23 @@ function PlayPanel() {
         )}
 
         {/* Match Actions */}
-        <div className="grid grid-cols-4 gap-1.5 pt-1">
-          <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1">
-            <Lightbulb className="w-3.5 h-3.5" />
-            Hint
-          </TapButton>
-          <TapButton
-            onClick={handleTakeback}
-            disabled={history.length === 0 || (gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis')}
-            className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
-          >
-            <Undo2 className="w-3.5 h-3.5" />
-            Takeback
-          </TapButton>
+        <div className={`grid gap-1.5 pt-1 ${settings.showCoachHelpers ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          {settings.showCoachHelpers && (
+            <>
+              <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1">
+                <Lightbulb className="w-3.5 h-3.5" />
+                Hint
+              </TapButton>
+              <TapButton
+                onClick={handleTakeback}
+                disabled={history.length === 0 || (gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis')}
+                className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                Takeback
+              </TapButton>
+            </>
+          )}
           <TapButton
             onClick={handleOfferDraw}
             disabled={gameStatus !== 'playing'}
@@ -5585,7 +5631,7 @@ function PlayPanel() {
           )}
         </div>
 
-        {gameStatus === 'playing' && timeControl?.base != null && (
+        {settings.showClockControls && gameStatus === 'playing' && timeControl?.base != null && (
           <div className="grid grid-cols-2 gap-1.5">
             <TapButton
               onClick={toggleClockPause}
@@ -7250,6 +7296,34 @@ function SlideOutDrawer() {
               </DrawerAccordion>
               )}
 
+              {matchesSetting('in game display extras clean play opening strip hint takeback clock pause san input daily puzzle top bar draw zen export setup') && (
+              <DrawerAccordion title="In-Game Display & Extras" defaultOpen={Boolean(q)}>
+                <div className="space-y-2 pt-1">
+                  {matchesSetting('play setup while playing') && (
+                    <MatteToggle label="Keep Setup Open While Playing" checked={Boolean(settings.showPlaySetupDuringGame)} onChange={(v) => updateSetting('showPlaySetupDuringGame', v)} />
+                  )}
+                  {matchesSetting('hint takeback buttons') && (
+                    <MatteToggle label="Hint & Takeback Buttons" checked={Boolean(settings.showCoachHelpers)} onChange={(v) => updateSetting('showCoachHelpers', v)} />
+                  )}
+                  {matchesSetting('clock pause 15s bonus controls') && (
+                    <MatteToggle label="Clock Pause & +15s Controls" checked={Boolean(settings.showClockControls)} onChange={(v) => updateSetting('showClockControls', v)} />
+                  )}
+                  {matchesSetting('opening name strip') && (
+                    <MatteToggle label="Opening Name Strip" checked={Boolean(settings.showOpeningStrip)} onChange={(v) => updateSetting('showOpeningStrip', v)} />
+                  )}
+                  {matchesSetting('keyboard san move input') && (
+                    <MatteToggle label="Keyboard SAN Move Input" checked={Boolean(settings.showSanInput)} onChange={(v) => updateSetting('showSanInput', v)} />
+                  )}
+                  {matchesSetting('daily puzzle card play') && (
+                    <MatteToggle label="Daily Puzzle Card in Play" checked={Boolean(settings.showDailyCardInPlay)} onChange={(v) => updateSetting('showDailyCardInPlay', v)} />
+                  )}
+                  {matchesSetting('top bar extras draw zen export') && (
+                    <MatteToggle label="Top Bar Draw, Zen & Export" checked={Boolean(settings.showTopBarExtras)} onChange={(v) => updateSetting('showTopBarExtras', v)} />
+                  )}
+                </div>
+              </DrawerAccordion>
+              )}
+
               {matchesSetting('interface theme light dark ui low time clock alert') && (
               <DrawerAccordion title="Interface & Theme" defaultOpen={Boolean(q)}>
                 <div className="space-y-2.5 pt-1">
@@ -7297,7 +7371,7 @@ function SlideOutDrawer() {
                         step="0.05"
                         value={settings.soundVolume}
                         onChange={(e) => updateSetting('soundVolume', parseFloat(e.target.value))}
-                        className="w-full accent-[#C8A96E]"
+                        className="w-full accent-white"
                       />
                     </div>
                   )}
@@ -7762,22 +7836,26 @@ function TopNavbar() {
         <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white text-[12px] font-semibold">
           <RotateCcw className="w-3.5 h-3.5" /> New
         </TapButton>
-        <TapButton
-          onClick={() => setDrawMode((d) => !d)}
-          title="Draw Arrows & Highlights"
-          ariaLabel="Toggle board drawing"
-          className={`p-1.5 sm:p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-white text-[#111928]' : 'hover:bg-[#243452] text-white/90'}`}
-        >
-          <PenTool className="w-4 h-4" />
-        </TapButton>
+        {settings.showTopBarExtras && (
+          <>
+            <TapButton
+              onClick={() => setDrawMode((d) => !d)}
+              title="Draw Arrows & Highlights"
+              ariaLabel="Toggle board drawing"
+              className={`p-1.5 sm:p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-white text-[#111928]' : 'hover:bg-[#243452] text-white/90'}`}
+            >
+              <PenTool className="w-4 h-4" />
+            </TapButton>
+            <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
+              {zenMode ? <Minimize2 className="w-4 h-4 text-white" /> : <Maximize2 className="w-4 h-4" />}
+            </TapButton>
+            <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
+              <Share2 className="w-4 h-4" />
+            </TapButton>
+          </>
+        )}
         <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
           <FlipVertical2 className="w-4 h-4" />
-        </TapButton>
-        <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-          {zenMode ? <Minimize2 className="w-4 h-4 text-white" /> : <Maximize2 className="w-4 h-4" />}
-        </TapButton>
-        <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-          <Share2 className="w-4 h-4" />
         </TapButton>
         <TapButton onClick={() => updateSetting('soundEnabled', !settings.soundEnabled)} title="Toggle Sound" ariaLabel="Toggle sound" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
           {settings.soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-white" />}
