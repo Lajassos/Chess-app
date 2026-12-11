@@ -54,6 +54,7 @@ import {
   Plus,
   Trophy,
   Compass,
+  PenTool,
 } from 'lucide-react';
 
 // ============================================================================
@@ -232,6 +233,13 @@ const ANIM_SPEEDS = {
   normal: { id: 'normal', label: 'Smooth', ms: 200 },
   slow: { id: 'slow', label: 'Classic', ms: 280 },
 };
+
+const DRAW_COLORS = [
+  { id: 'gold', label: 'Gold', arrow: 'rgba(200, 169, 110, 0.90)', hl: 'rgba(200, 169, 110, 0.52)', dot: '#C8A96E' },
+  { id: 'green', label: 'Green', arrow: 'rgba(129, 182, 76, 0.88)', hl: 'rgba(129, 182, 76, 0.52)', dot: '#81b64c' },
+  { id: 'red', label: 'Red', arrow: 'rgba(201, 74, 74, 0.88)', hl: 'rgba(201, 74, 74, 0.52)', dot: '#C94A4A' },
+  { id: 'blue', label: 'Blue', arrow: 'rgba(72, 148, 224, 0.88)', hl: 'rgba(72, 148, 224, 0.50)', dot: '#4894e0' },
+];
 
 const DEFAULT_SETTINGS = {
   boardThemeId: 'veritas',
@@ -1823,6 +1831,8 @@ function ChessProvider({ children }) {
   const [premoveQueue, setPremoveQueue] = useState([]);
   const [userHighlights, setUserHighlights] = useState([]);
   const [userArrows, setUserArrows] = useState([]);
+  const [drawMode, setDrawMode] = useState(false);
+  const [drawColor, setDrawColor] = useState('gold');
   const [hintArrow, setHintArrow] = useState(null);
   const [explorerHoverArrow, setExplorerHoverArrow] = useState(null);
   const sanInputRef = useRef(null);
@@ -2918,6 +2928,8 @@ function ChessProvider({ children }) {
         selectedSquare, setSelectedSquare, pendingPromotion, setPendingPromotion,
         premoveQueue, enqueuePremove, clearPremoveQueue,
         userHighlights, setUserHighlights, userArrows, setUserArrows,
+        drawMode, setDrawMode, drawColor, setDrawColor,
+        clearAnnotations: () => { setUserHighlights([]); setUserArrows([]); },
         hintArrow, setHintArrow, explorerHoverArrow, setExplorerHoverArrow, sanInputRef,
         evalScore, multiPvLines, savedMainLine, setSavedMainLine,
         reviewData, isReviewing, runGameReview, retryState, setRetryState,
@@ -2970,7 +2982,7 @@ function ChessBoard() {
     suppressTransition, justDroppedId, captureGhost, gameMode, humanColor,
     gameStatus, viewPly, history, selectedSquare, setSelectedSquare,
     pendingPromotion, setPendingPromotion, pendingMove, setPendingMove, premoveQueue, enqueuePremove,
-    clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows,
+    clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows, drawMode, drawColor,
     hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab, puzzleSubTab, coordActive, coordHideLabels, coordFlash, handleCoordGuess,
     editorFen, setEditorFen, editorTool, makeMove, retryState,
   } = useChess();
@@ -2978,6 +2990,7 @@ function ChessBoard() {
   const boardRef = useRef(null);
   const [dragState, setDragState] = useState(null);
   const [rightDragFrom, setRightDragFrom] = useState(null);
+  const [drawDrag, setDrawDrag] = useState(null);
 
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
   const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
@@ -3133,6 +3146,11 @@ function ChessBoard() {
       }
       return;
     }
+    if (drawMode) {
+      e.preventDefault();
+      setDrawDrag({ from: sq, to: sq });
+      return;
+    }
 
     setUserHighlights([]);
     setUserArrows([]);
@@ -3209,6 +3227,39 @@ function ChessBoard() {
     };
   }, [dragState, getSquareFromClient, attemptMove]);
 
+  useEffect(() => {
+    if (!drawDrag) return;
+    const cObj = DRAW_COLORS.find((c) => c.id === drawColor) || DRAW_COLORS[0];
+    const onMove = (e) => {
+      const sq = getSquareFromClient(e.clientX, e.clientY, false);
+      if (sq) setDrawDrag((prev) => (prev ? { ...prev, to: sq } : null));
+    };
+    const onUp = (e) => {
+      const targetSq = getSquareFromClient(e.clientX, e.clientY, false) || drawDrag.to;
+      if (targetSq === drawDrag.from) {
+        setUserHighlights((prev) => {
+          const exists = prev.some((h) => (typeof h === 'string' ? h === targetSq : h.sq === targetSq));
+          if (exists) return prev.filter((h) => (typeof h === 'string' ? h !== targetSq : h.sq !== targetSq));
+          return [...prev, { sq: targetSq, color: cObj.hl }];
+        });
+      } else {
+        const key = `${drawDrag.from}-${targetSq}`;
+        setUserArrows((prev) =>
+          prev.some((a) => a.key === key)
+            ? prev.filter((a) => a.key !== key)
+            : [...prev, { key, from: drawDrag.from, to: targetSq, color: cObj.arrow }]
+        );
+      }
+      setDrawDrag(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [drawDrag, drawColor, getSquareFromClient, setUserHighlights, setUserArrows]);
+
   const handleContextMenu = (e) => {
     e.preventDefault();
     if (premoveQueue.length > 0) {
@@ -3230,6 +3281,10 @@ function ChessBoard() {
   // Combine all board arrows (User + Hint + Explorer Hover + Multi-PV)
   const allArrows = useMemo(() => {
     const arr = [...userArrows];
+    if (drawDrag && drawDrag.to && drawDrag.to !== drawDrag.from) {
+      const cObj = DRAW_COLORS.find((c) => c.id === drawColor) || DRAW_COLORS[0];
+      arr.push({ key: 'draw_preview', from: drawDrag.from, to: drawDrag.to, color: cObj.arrow });
+    }
     if (activeTab === 'analyze' && analyzeSubTab === 'analysis' && settings.showMultiPvArrows) {
       multiPvLines.slice(0, 3).forEach((ln, idx) => {
         const uci = ln.pv?.[0];
@@ -3250,7 +3305,7 @@ function ChessBoard() {
       arr.push({ key: 'hint_arr', ...hintArrow });
     }
     return arr;
-  }, [userArrows, activeTab, analyzeSubTab, settings.showMultiPvArrows, multiPvLines, explorerHoverArrow, hintArrow]);
+  }, [userArrows, drawDrag, drawColor, activeTab, analyzeSubTab, settings.showMultiPvArrows, multiPvLines, explorerHoverArrow, hintArrow]);
 
   // Render SVG Arrows (supports L-shaped Knight arrows)
   const renderArrowSvg = (arrow) => {
@@ -3362,7 +3417,7 @@ function ChessBoard() {
           const isLight = (row + col) % 2 === 0;
           const isLast = !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
           const isSelected = selectedSquare === sq;
-          const isUserHl = userHighlights.includes(sq);
+          const userHlObj = userHighlights.find((h) => (typeof h === 'string' ? h === sq : h.sq === sq));
           const pmIdx = premoveQueue.findIndex((p) => p.from === sq || p.to === sq);
           const isPendingSq = pendingMove && (pendingMove.from === sq || pendingMove.to === sq);
           const isHoverTarget = dragState?.isDragging && dragState.hoverSq === sq;
@@ -3374,7 +3429,7 @@ function ChessBoard() {
           return (
             <div key={sq} className="relative w-full h-full" style={{ backgroundColor: bg }}>
               {isSelected && <div className="absolute inset-0 bg-[#f6f669]/55" />}
-              {isUserHl && <div className="absolute inset-0" style={{ backgroundColor: theme.highlight }} />}
+              {userHlObj && <div className="absolute inset-0" style={{ backgroundColor: typeof userHlObj === 'object' ? userHlObj.color : theme.highlight }} />}
               {pmIdx !== -1 && <div className="absolute inset-0 bg-[#b83227]/55" />}
               {coordFlash && coordFlash.sq === sq && (
                 <div className={`absolute inset-0 pointer-events-none z-20 ${coordFlash.ok ? 'bg-emerald-500/70' : 'bg-rose-500/75'}`} />
@@ -5528,7 +5583,7 @@ function SlideOutDrawer() {
 function TopNavbar() {
   const {
     drawerOpen, setDrawerOpen, setDrawerTab, activeTab, setActiveTab,
-    flipBoard, zenMode, setZenMode, settings, updateSetting, setShowExportModal,
+    flipBoard, zenMode, setZenMode, settings, updateSetting, setShowExportModal, drawMode, setDrawMode,
     startNewGame, loadPuzzle, filteredPuzzles,
   } = useChess();
 
@@ -5583,6 +5638,14 @@ function TopNavbar() {
       <div className="flex items-center gap-1">
         <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-[#F3F1E7] text-[12px] font-semibold">
           <RotateCcw className="w-3.5 h-3.5" /> New
+        </TapButton>
+        <TapButton
+          onClick={() => setDrawMode((d) => !d)}
+          title="Draw Arrows & Highlights"
+          ariaLabel="Toggle board drawing"
+          className={`p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-[#C8A96E] text-[#111928]' : 'hover:bg-[#243452] text-[#D3CEBE]'}`}
+        >
+          <PenTool className="w-4 h-4" />
         </TapButton>
         <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
           <FlipVertical2 className="w-4 h-4" />
@@ -5709,7 +5772,7 @@ function GameOverModal() {
 }
 
 function ChessPlatformShell() {
-  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove } = useChess();
+  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove, drawMode, setDrawMode, drawColor, setDrawColor, userArrows, userHighlights, clearAnnotations } = useChess();
   const topSide = orientation === 'w' ? 'b' : 'w';
   const bottomSide = orientation === 'w' ? 'w' : 'b';
 
@@ -5729,6 +5792,53 @@ function ChessPlatformShell() {
             </div>
           </div>
           <PlayerBar side={bottomSide} />
+          {(drawMode || userArrows.length > 0 || userHighlights.length > 0) && (
+            <div className="mt-2 px-2.5 py-1.5 rounded-[5px] bg-[#172135] border border-[#26354F] flex items-center justify-between gap-2">
+              {drawMode ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#C8A96E] flex items-center gap-1">
+                    <PenTool className="w-3 h-3" /> Draw
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {DRAW_COLORS.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-label={`Draw ${c.label}`}
+                        onClick={() => setDrawColor(c.id)}
+                        className={`w-4 h-4 rounded-full border-2 transition-transform ${
+                          drawColor === c.id ? 'border-white scale-110' : 'border-transparent opacity-75'
+                        }`}
+                        style={{ backgroundColor: c.dot }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <span className="text-[11px] text-[#8F9EB5]">
+                  {userArrows.length} arrow{userArrows.length === 1 ? '' : 's'} · {userHighlights.length} highlight{userHighlights.length === 1 ? '' : 's'}
+                </span>
+              )}
+              <div className="flex items-center gap-1.5">
+                {(userArrows.length > 0 || userHighlights.length > 0) && (
+                  <TapButton
+                    onClick={clearAnnotations}
+                    className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-[#D3CEBE] text-[11px] font-semibold"
+                  >
+                    Clear
+                  </TapButton>
+                )}
+                {drawMode && (
+                  <TapButton
+                    onClick={() => setDrawMode(false)}
+                    className="px-2.5 py-1 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[11px] font-bold"
+                  >
+                    Done
+                  </TapButton>
+                )}
+              </div>
+            </div>
+          )}
           {pendingMove && (
             <div className="mt-2 p-2 rounded-[5px] bg-[#172135] border border-[#C8A96E] flex items-center justify-between gap-2 shadow-lg">
               <div className="text-[12px] font-semibold text-[#F3F1E7] pl-1">
