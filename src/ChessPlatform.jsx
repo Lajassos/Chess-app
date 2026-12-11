@@ -833,9 +833,18 @@ const DEFAULT_RATINGS = {
 };
 
 function updateGlicko2(player, oppRating, oppRd, score) {
-  const mu = (player.rating - 1500) / GLICKO_SCALE;
-  const phi = player.rd / GLICKO_SCALE;
-  const sigma = player.vol;
+  const safe = {
+    rating: Number.isFinite(player?.rating) ? player.rating : 1200,
+    rd: Number.isFinite(player?.rd) && player.rd > 0 ? player.rd : 250,
+    vol: Number.isFinite(player?.vol) && player.vol > 0 ? player.vol : 0.06,
+    games: Number.isFinite(player?.games) ? player.games : 0,
+    history: Array.isArray(player?.history) && player.history.length > 0 ? player.history : [1200],
+  };
+  const mu = (safe.rating - 1500) / GLICKO_SCALE;
+  const phi = safe.rd / GLICKO_SCALE;
+  const sigma = safe.vol;
+  oppRating = Number.isFinite(oppRating) ? oppRating : 1200;
+  oppRd = Number.isFinite(oppRd) && oppRd > 0 ? oppRd : 80;
 
   const muJ = (oppRating - 1500) / GLICKO_SCALE;
   const phiJ = oppRd / GLICKO_SCALE;
@@ -865,6 +874,7 @@ function updateGlicko2(player, oppRating, oppRd, score) {
   let fA = f(A);
   let fB = f(B);
   for (let i = 0; i < 30 && Math.abs(B - A) > 1e-6; i++) {
+    if (Math.abs(fB - fA) < 1e-12) break;
     const C = A + ((A - B) * fA) / (fB - fA);
     const fC = f(C);
     if (fC * fB <= 0) {
@@ -882,16 +892,19 @@ function updateGlicko2(player, oppRating, oppRd, score) {
   const phiPrime = 1 / Math.sqrt(1 / (phiStar * phiStar) + 1 / v);
   const muPrime = mu + phiPrime * phiPrime * gPhiJ * (score - E);
 
-  const newRating = Math.round(Math.max(100, Math.min(3200, muPrime * GLICKO_SCALE + 1500)));
-  const newRd = Math.round(Math.max(35, Math.min(350, phiPrime * GLICKO_SCALE)));
-  const deltaRating = newRating - Math.round(player.rating);
+  const rawRating = muPrime * GLICKO_SCALE + 1500;
+  const newRating = Number.isFinite(rawRating) ? Math.round(Math.max(100, Math.min(3200, rawRating))) : Math.round(safe.rating);
+  const rawRd = phiPrime * GLICKO_SCALE;
+  const newRd = Number.isFinite(rawRd) ? Math.round(Math.max(35, Math.min(350, rawRd))) : Math.round(safe.rd);
+  const safeSigma = Number.isFinite(sigmaPrime) ? sigmaPrime : safe.vol;
+  const deltaRating = newRating - Math.round(safe.rating);
 
   return {
     rating: newRating,
     rd: newRd,
-    vol: sigmaPrime,
-    games: player.games + 1,
-    history: [...(player.history || [1200]), newRating].slice(-30),
+    vol: safeSigma,
+    games: safe.games + 1,
+    history: [...safe.history, newRating].slice(-30),
     delta: deltaRating,
   };
 }
@@ -3051,10 +3064,10 @@ function ChessProvider({ children }) {
           });
         }
         const oppElo = gameMode === 'bot' ? selectedBot.elo : (onlineOpponent?.rating || 1200);
+        const updated = updateGlicko2(ratings?.[pool], oppElo, 85, score);
+        delta = updated.delta;
+        setLastRatingDelta(updated.delta);
         setRatings((prev) => {
-          const updated = updateGlicko2(prev[pool], oppElo, 85, score);
-          delta = updated.delta;
-          setLastRatingDelta(updated.delta);
           const nextRatings = { ...prev, [pool]: updated };
           try {
             localStorage.setItem('chess_ratings_v5', JSON.stringify(nextRatings));
@@ -3376,28 +3389,27 @@ function ChessProvider({ children }) {
               }, 480);
             } else {
               setTimeout(() => setShowPuzzleSolvedModal(true), 320);
-              setRatings((prev) => {
-                const upd = updateGlicko2(prev.puzzle, curPuzzle.rating, 80, 1);
+              try {
+                const upd = updateGlicko2(ratings?.puzzle, curPuzzle.rating, 80, 1);
                 setPuzzleDelta(upd.delta);
-                const nextR = { ...prev, puzzle: upd };
-                try {
-                  localStorage.setItem('chess_ratings_v5', JSON.stringify(nextR));
-                } catch {}
-                return nextR;
-              });
-              if (curPuzzle.id === dailyPuzzle.id) {
-                setDailyPuzzleState((prev) => {
-                  if (prev.lastSolvedDate === todayKey) return prev;
-                  const nextStreak = prev.lastSolvedDate === getYesterdayDateKey() ? prev.streak + 1 : 1;
-                  const nextBest = Math.max(prev.bestStreak || 0, nextStreak);
-                  const nextState = { lastSolvedDate: todayKey, streak: nextStreak, bestStreak: nextBest };
+                setRatings((prev) => {
+                  const nextR = { ...prev, puzzle: upd };
                   try {
-                    localStorage.setItem('chess_daily_puzzle_v1', JSON.stringify(nextState));
+                    localStorage.setItem('chess_ratings_v5', JSON.stringify(nextR));
                   } catch {}
-                  markTodayActive();
-            showToast(`Daily Puzzle Solved · ${nextStreak}-day streak`);
-                  return nextState;
+                  return nextR;
                 });
+              } catch {}
+              if (curPuzzle.id === dailyPuzzle.id && dailyPuzzleState.lastSolvedDate !== todayKey) {
+                const nextStreak = dailyPuzzleState.lastSolvedDate === getYesterdayDateKey() ? dailyPuzzleState.streak + 1 : 1;
+                const nextBest = Math.max(dailyPuzzleState.bestStreak || 0, nextStreak);
+                const nextState = { lastSolvedDate: todayKey, streak: nextStreak, bestStreak: nextBest };
+                setDailyPuzzleState(nextState);
+                try {
+                  localStorage.setItem('chess_daily_puzzle_v1', JSON.stringify(nextState));
+                } catch {}
+                markTodayActive();
+                showToast(`Daily Puzzle Solved (${nextStreak}-day streak)`);
               }
             }
           } else {
@@ -9287,13 +9299,14 @@ function GameOverModal() {
 
   const scoreStr = isDraw ? '½ – ½' : gameResult.winner === 'w' ? '1 – 0' : '0 – 1';
   const accentColor = isDraw ? '#64748B' : userLost ? '#C94A4A' : '#FFFFFF';
+  const botDisplayName = selectedBot?.name || 'Bot';
   const whiteName = isBot
-    ? (humanColor === 'w' ? 'You' : selectedBot.name)
+    ? (humanColor === 'w' ? 'You' : botDisplayName)
     : isOnlineGame
     ? (humanColor === 'w' ? (onlinePlayerName || 'You') : (onlineOpponent?.name || 'Opponent'))
     : 'White';
   const blackName = isBot
-    ? (humanColor === 'b' ? 'You' : selectedBot.name)
+    ? (humanColor === 'b' ? 'You' : botDisplayName)
     : isOnlineGame
     ? (humanColor === 'b' ? (onlinePlayerName || 'You') : (onlineOpponent?.name || 'Opponent'))
     : 'Black';
@@ -9302,7 +9315,7 @@ function GameOverModal() {
   const moveCount = Math.ceil(history.length / 2);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
+    <div className="fixed inset-0 z-[70] bg-[#0B111C]/80 overflow-y-auto flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
       <div className="w-full max-w-sm bg-[#172135] border border-white/[0.12] rounded-lg overflow-hidden relative" onClick={(e) => e.stopPropagation()}>
         <div className="h-[3px] w-full" style={{ backgroundColor: accentColor }} />
         <button
@@ -9438,12 +9451,15 @@ function PuzzleSolvedModal() {
   } = useChess();
   if (!showPuzzleSolvedModal) return null;
 
-  const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
-  const isDaily = curPuzzle.id === dailyPuzzle.id;
-  const moveCount = Math.ceil((curPuzzle.moves?.length || 1) / 2);
+  const safeList = filteredPuzzles?.length ? filteredPuzzles : PUZZLES;
+  const curPuzzle = safeList[puzzleIdx % safeList.length] || PUZZLES[0];
+  const isDaily = curPuzzle?.id === dailyPuzzle?.id;
+  const moveCount = Math.ceil((curPuzzle?.moves?.length || 1) / 2);
+  const puzzleRating = ratings?.puzzle?.rating ?? 1200;
+  const motifLabel = (curPuzzle?.theme || 'Tactic').split(' ')[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowPuzzleSolvedModal(false)}>
+    <div className="fixed inset-0 z-[70] bg-[#0B111C]/80 overflow-y-auto flex items-center justify-center p-4" onClick={() => setShowPuzzleSolvedModal(false)}>
       <div className="w-full max-w-sm bg-[#172135] border border-white/[0.12] rounded-lg overflow-hidden relative" onClick={(e) => e.stopPropagation()}>
         <div className="h-[3px] w-full bg-white" />
         <button
@@ -9469,9 +9485,9 @@ function PuzzleSolvedModal() {
             <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md py-2 px-1.5">
               <div className="text-[12px] text-[#8F9EB5] font-semibold">Rating</div>
               <div className="text-[16px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
-                <span className="text-white">{ratings.puzzle.rating}</span>
+                <span className="text-white">{puzzleRating}</span>
                 {puzzleDelta != null && (
-                  <span className={`text-[13px] font-bold ${puzzleDelta >= 0 ? 'text-white' : 'text-white'}`}>
+                  <span className="text-[13px] font-semibold text-[#8F9EB5]">
                     {puzzleDelta >= 0 ? `+${puzzleDelta}` : puzzleDelta}
                   </span>
                 )}
@@ -9484,7 +9500,7 @@ function PuzzleSolvedModal() {
             <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md py-2 px-1.5">
               <div className="text-[12px] text-[#8F9EB5] font-semibold">{isDaily ? 'Streak' : 'Motif'}</div>
               <div className="text-[16px] font-bold text-white tabular-nums mt-0.5 truncate">
-                {isDaily ? `${dailyPuzzleState.streak}d` : curPuzzle.theme.split(' ')[0]}
+                {isDaily ? `${dailyPuzzleState?.streak ?? 0}d` : motifLabel}
               </div>
             </div>
           </div>
@@ -10051,9 +10067,40 @@ function ChessPlatformShell() {
   );
 }
 
+class VeritasErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMsg: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMsg: error?.message || 'Unexpected render error' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#111928] text-white flex items-center justify-center p-6">
+          <div className="max-w-sm w-full bg-[#172135] border border-white/[0.12] rounded-lg p-5 space-y-3 text-center">
+            <h2 className="font-display text-[18px] font-bold text-white">Display Recovered</h2>
+            <p className="text-[13px] text-[#8F9EB5]">{this.state.errorMsg}</p>
+            <button
+              type="button"
+              onClick={() => { this.setState({ hasError: false, errorMsg: '' }); window.location.href = '/'; }}
+              className="w-full py-2 rounded bg-white text-[#111928] font-bold text-[14px]"
+            >
+              Return Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
-    <ChessProvider>
+    <VeritasErrorBoundary>
+      <ChessProvider>
       <style>{`
         html, body {
           overflow-x: hidden;
@@ -10136,6 +10183,7 @@ export default function App() {
         }
       `}</style>
       <ChessPlatformShell />
-    </ChessProvider>
+      </ChessProvider>
+    </VeritasErrorBoundary>
   );
 }
