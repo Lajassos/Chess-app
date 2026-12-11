@@ -592,6 +592,64 @@ const BOTS = [
   { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.jpg', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
 ];
 
+const TOURNAMENT_PRESETS = [
+  { id: 'swiss6', name: 'Veritas Swiss Open', format: 'swiss', playersCount: 6, rounds: 4, description: '6 players · 4 rounds · Buchholz tiebreak' },
+  { id: 'ko4', name: 'Club Knockout Cup', format: 'knockout', playersCount: 4, rounds: 2, description: '4 players · Semifinals & Final' },
+  { id: 'ko8', name: 'Grand Knockout Cup', format: 'knockout', playersCount: 8, rounds: 3, description: '8 players · Quarterfinals, Semis & Final' },
+];
+
+function simulateBotTournamentMatch(pA, pB, allowDraw = true) {
+  const expA = 1 / (1 + Math.pow(10, (pB.elo - pA.elo) / 400));
+  const r = Math.random();
+  if (allowDraw) {
+    const drawP = 0.18 * (1 - Math.abs(expA - 0.5));
+    if (r < drawP) return 0.5;
+    return r < drawP + expA * (1 - drawP) ? 1 : 0;
+  }
+  return r < expA ? 1 : 0;
+}
+
+function buildSwissRoundPairings(players, playedPairs, roundNum) {
+  const sorted = [...players].sort((a, b) => (b.score - a.score) || (b.elo - a.elo));
+  const used = new Set();
+  const matches = [];
+  let idx = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (used.has(sorted[i].id)) continue;
+    used.add(sorted[i].id);
+    let oppIdx = -1;
+    for (let j = i + 1; j < sorted.length; j++) {
+      if (used.has(sorted[j].id)) continue;
+      const key = [sorted[i].id, sorted[j].id].sort().join('|');
+      if (!playedPairs.includes(key)) {
+        oppIdx = j;
+        break;
+      }
+    }
+    if (oppIdx === -1) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        if (!used.has(sorted[j].id)) { oppIdx = j; break; }
+      }
+    }
+    if (oppIdx !== -1) {
+      used.add(sorted[oppIdx].id);
+      const p1 = sorted[i];
+      const p2 = sorted[oppIdx];
+      const swapColors = (p1.whites || 0) > (p2.whites || 0) || ((p1.whites || 0) === (p2.whites || 0) && roundNum % 2 === 0);
+      const white = swapColors ? p2 : p1;
+      const black = swapColors ? p1 : p2;
+      matches.push({
+        id: `r${roundNum}_m${idx++}`,
+        whiteId: white.id,
+        blackId: black.id,
+        result: null,
+      });
+    }
+  }
+  return matches;
+}
+
+
 const TIME_CONTROLS = [
   { id: '1+0', label: '1 min', category: 'bullet', base: 60, inc: 0 },
   { id: '1+1', label: '1 | 1', category: 'bullet', base: 60, inc: 1 },
@@ -2164,6 +2222,23 @@ function ChessProvider({ children }) {
       return [];
     }
   });
+  const [tournament, setTournament] = useState(() => {
+    try {
+      const raw = localStorage.getItem('chess_tournament_v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  });
+  const [tournamentTrophies, setTournamentTrophies] = useState(() => {
+    try {
+      const raw = localStorage.getItem('chess_tournament_trophies_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  });
+  const [tournamentPresetId, setTournamentPresetId] = useState('swiss6');
+  const [tournamentTcId, setTournamentTcId] = useState('5+0');
+  const [lastTournamentNotice, setLastTournamentNotice] = useState(null);
+  const activeTournamentMatchRef = useRef(null);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState('customize');
   const [zenMode, setZenMode] = useState(false);
@@ -2196,6 +2271,130 @@ function ChessProvider({ children }) {
     if (next.length === 1) {
       soundEngine.play('promote');
       markTodayActive();
+      if (gameMode === 'bot' && activeTournamentMatchRef.current) {
+        const tm = activeTournamentMatchRef.current;
+        activeTournamentMatchRef.current = null;
+        const userScore = resultObj.winner === 'draw' ? 0.5 : resultObj.winner === humanColor ? 1 : 0;
+        setTournament((prev) => {
+          if (!prev || prev.id !== tm.tournamentId || prev.status !== 'active') return prev;
+          const next = JSON.parse(JSON.stringify(prev));
+          const curRoundObj = next.roundsData[next.currentRound - 1];
+          if (!curRoundObj) return prev;
+          const userMatch = curRoundObj.matches.find((m) => m.id === tm.matchId);
+          if (!userMatch) return prev;
+
+          if (next.format === 'knockout' && userScore === 0.5) {
+            userMatch.whiteId = tm.blackId;
+            userMatch.blackId = tm.whiteId;
+            userMatch.tiebreak = (userMatch.tiebreak || 0) + 1;
+            setLastTournamentNotice('Draw! Sudden-death tiebreak rematch scheduled.');
+            try { localStorage.setItem('chess_tournament_v1', JSON.stringify(next)); } catch {}
+            return next;
+          }
+
+          const userIsWhite = userMatch.whiteId === 'you';
+          userMatch.result = userScore === 0.5 ? '1/2-1/2' : (userIsWhite ? (userScore === 1 ? '1-0' : '0-1') : (userScore === 1 ? '0-1' : '1-0'));
+
+          const pMap = Object.fromEntries(next.players.map((p) => [p.id, p]));
+          for (const m of curRoundObj.matches) {
+            if (m.result != null) continue;
+            const wP = pMap[m.whiteId];
+            const bP = pMap[m.blackId];
+            if (!wP || !bP) continue;
+            const resA = simulateBotTournamentMatch(wP, bP, next.format === 'swiss');
+            m.result = resA === 0.5 ? '1/2-1/2' : resA === 1 ? '1-0' : '0-1';
+          }
+
+          for (const m of curRoundObj.matches) {
+            const wP = pMap[m.whiteId];
+            const bP = pMap[m.blackId];
+            if (!wP || !bP || !m.result) continue;
+            wP.whites = (wP.whites || 0) + 1;
+            const pairKey = [wP.id, bP.id].sort().join('|');
+            if (!next.playedPairs.includes(pairKey)) next.playedPairs.push(pairKey);
+            if (!wP.opponents.includes(bP.id)) wP.opponents.push(bP.id);
+            if (!bP.opponents.includes(wP.id)) bP.opponents.push(wP.id);
+            if (m.result === '1-0') { wP.score += 1; if (next.format === 'knockout') bP.eliminated = true; }
+            else if (m.result === '0-1') { bP.score += 1; if (next.format === 'knockout') wP.eliminated = true; }
+            else { wP.score += 0.5; bP.score += 0.5; }
+          }
+
+          for (const p of next.players) {
+            p.buchholz = p.opponents.reduce((acc, oid) => acc + (pMap[oid]?.score || 0), 0);
+          }
+
+          const isLastRound = next.currentRound >= next.totalRounds;
+          const userEliminated = next.format === 'knockout' && pMap['you']?.eliminated;
+
+          if (isLastRound || userEliminated) {
+            if (next.format === 'knockout' && !isLastRound) {
+              let rNum = next.currentRound;
+              let prevMatches = curRoundObj.matches;
+              while (rNum < next.totalRounds) {
+                rNum++;
+                const winners = prevMatches.map((m) => (m.result === '1-0' ? m.whiteId : m.blackId));
+                const nextMatches = [];
+                for (let k = 0; k < winners.length; k += 2) {
+                  if (winners[k] && winners[k + 1]) {
+                    const wP = pMap[winners[k]];
+                    const bP = pMap[winners[k + 1]];
+                    const rA = simulateBotTournamentMatch(wP, bP, false);
+                    nextMatches.push({ id: `r${rNum}_m${k / 2}`, whiteId: wP.id, blackId: bP.id, result: rA === 1 ? '1-0' : '0-1' });
+                  }
+                }
+                next.roundsData.push({ round: rNum, matches: nextMatches });
+                prevMatches = nextMatches;
+              }
+            }
+            next.status = 'completed';
+            if (next.format === 'knockout') {
+              const finalMatch = next.roundsData[next.roundsData.length - 1]?.matches?.[0];
+              next.championId = finalMatch ? (finalMatch.result === '1-0' ? finalMatch.whiteId : finalMatch.blackId) : null;
+              next.userRank = next.championId === 'you' ? 1 : (userEliminated ? (next.currentRound === 1 ? next.players.length : 2) : 2);
+            } else {
+              const ranked = [...next.players].sort((a, b) => (b.score - a.score) || (b.buchholz - a.buchholz) || (b.elo - a.elo));
+              next.championId = ranked[0]?.id || null;
+              next.userRank = ranked.findIndex((p) => p.id === 'you') + 1;
+            }
+            const champName = pMap[next.championId]?.name || 'Champion';
+            setLastTournamentNotice(next.userRank === 1 ? `Champion! You won ${next.name}!` : `${next.name} complete · Placed #${next.userRank} (${champName} won)`);
+            if (next.userRank <= 3) {
+              const trophy = { id: next.id, name: next.name, format: next.format, rank: next.userRank, date: new Date().toLocaleDateString(), score: pMap['you']?.score ?? 0 };
+              setTournamentTrophies((tp) => {
+                const updated = [trophy, ...tp.filter((x) => x.id !== trophy.id)].slice(0, 20);
+                try { localStorage.setItem('chess_tournament_trophies_v1', JSON.stringify(updated)); } catch {}
+                return updated;
+              });
+            }
+          } else {
+            const nextRoundNum = next.currentRound + 1;
+            next.currentRound = nextRoundNum;
+            let nextMatches = [];
+            if (next.format === 'knockout') {
+              const winners = curRoundObj.matches.map((m) => (m.result === '1-0' ? m.whiteId : m.blackId));
+              for (let k = 0; k < winners.length; k += 2) {
+                if (winners[k] && winners[k + 1]) {
+                  const swap = nextRoundNum % 2 === 0;
+                  nextMatches.push({
+                    id: `r${nextRoundNum}_m${k / 2}`,
+                    whiteId: swap ? winners[k + 1] : winners[k],
+                    blackId: swap ? winners[k] : winners[k + 1],
+                    result: null,
+                  });
+                }
+              }
+            } else {
+              nextMatches = buildSwissRoundPairings(next.players, next.playedPairs, nextRoundNum);
+            }
+            next.roundsData.push({ round: nextRoundNum, matches: nextMatches });
+            setLastTournamentNotice(`Round ${tm.round} recorded · Round ${nextRoundNum} ready`);
+          }
+          try { localStorage.setItem('chess_tournament_v1', JSON.stringify(next)); } catch {}
+          return next;
+        });
+      } else {
+        setLastTournamentNotice(null);
+      }
       const curId = SOLO_PUZZLES[soloIdx].id;
       setSoloSolvedIds((prev) => {
         if (prev.includes(curId)) return prev;
@@ -2491,7 +2690,11 @@ function ChessProvider({ children }) {
   );
 
   const startNewGame = useCallback(
-    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null, keepSeries = false, seriesLen = seriesLength } = {}) => {
+    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null, keepSeries = false, seriesLen = seriesLength, isTournamentMatch = false } = {}) => {
+      if (!isTournamentMatch) {
+        activeTournamentMatchRef.current = null;
+        setLastTournamentNotice(null);
+      }
       clearTimeout(botTimerRef.current);
       gameSessionRef.current += 1;
       let fresh;
@@ -2550,6 +2753,111 @@ function ChessProvider({ children }) {
     },
     [gameMode, selectedBot, timeControl, colorChoice, humanColor, seriesLength, showToast]
   );
+
+  const startTournament = useCallback(
+    (presetId = tournamentPresetId, tcId = tournamentTcId) => {
+      const preset = TOURNAMENT_PRESETS.find((p) => p.id === presetId) || TOURNAMENT_PRESETS[0];
+      const tc = TIME_CONTROLS.find((t) => t.id === tcId) || TIME_CONTROLS[5];
+      const userRating = ratings?.[tc.category]?.rating || 1200;
+      const you = { id: 'you', name: 'You', elo: userRating, botId: null, avatar: null, score: 0, buchholz: 0, whites: 0, opponents: [], eliminated: false };
+      let botPool = [];
+      if (preset.id === 'ko4') {
+        botPool = ['maya', 'david', 'elena'].map((id) => BOTS.find((b) => b.id === id)).filter(Boolean);
+      } else if (preset.id === 'swiss6') {
+        botPool = ['maya', 'david', 'elena', 'viktor', 'magnus'].map((id) => BOTS.find((b) => b.id === id)).filter(Boolean);
+      } else {
+        botPool = [
+          ...BOTS,
+          { id: 'club_ace', name: 'Soren', elo: 1400, botId: 'david', avatar: '/bots/david.jpg', style: 'Solid' },
+        ];
+      }
+      const botPlayers = botPool.map((b) => ({
+        id: b.id,
+        name: b.name,
+        elo: b.elo,
+        botId: b.botId || b.id,
+        avatar: b.avatar,
+        score: 0,
+        buchholz: 0,
+        whites: 0,
+        opponents: [],
+        eliminated: false,
+      }));
+      const players = [you, ...botPlayers];
+      let firstMatches = [];
+      if (preset.format === 'knockout') {
+        if (preset.playersCount === 4) {
+          firstMatches = [
+            { id: 'r1_m0', whiteId: 'you', blackId: botPlayers[0].id, result: null },
+            { id: 'r1_m1', whiteId: botPlayers[1].id, blackId: botPlayers[2].id, result: null },
+          ];
+        } else {
+          firstMatches = [
+            { id: 'r1_m0', whiteId: 'you', blackId: botPlayers[0].id, result: null },
+            { id: 'r1_m1', whiteId: botPlayers[2].id, blackId: botPlayers[3].id, result: null },
+            { id: 'r1_m2', whiteId: botPlayers[1].id, blackId: botPlayers[6].id, result: null },
+            { id: 'r1_m3', whiteId: botPlayers[4].id, blackId: botPlayers[5].id, result: null },
+          ];
+        }
+      } else {
+        firstMatches = buildSwissRoundPairings(players, [], 1);
+      }
+      const newT = {
+        id: `t_${Date.now()}`,
+        presetId: preset.id,
+        name: preset.name,
+        format: preset.format,
+        tcId: tc.id,
+        tcLabel: tc.label,
+        totalRounds: preset.rounds,
+        currentRound: 1,
+        status: 'active',
+        players,
+        playedPairs: [],
+        roundsData: [{ round: 1, matches: firstMatches }],
+        championId: null,
+        userRank: null,
+      };
+      setTournament(newT);
+      try { localStorage.setItem('chess_tournament_v1', JSON.stringify(newT)); } catch {}
+      showToast(`${preset.name} started`);
+    },
+    [tournamentPresetId, tournamentTcId, ratings, showToast]
+  );
+
+  const playNextTournamentMatch = useCallback(() => {
+    if (!tournament || tournament.status !== 'active') return;
+    const curRoundObj = tournament.roundsData[tournament.currentRound - 1];
+    const match = curRoundObj?.matches?.find((m) => m.result == null && (m.whiteId === 'you' || m.blackId === 'you'));
+    if (!match) {
+      showToast('No pending match in current round');
+      return;
+    }
+    const userColor = match.whiteId === 'you' ? 'w' : 'b';
+    const oppId = userColor === 'w' ? match.blackId : match.whiteId;
+    const oppPlayer = tournament.players.find((p) => p.id === oppId);
+    const realBot = BOTS.find((b) => b.id === (oppPlayer?.botId || oppId)) || BOTS[2];
+    const tc = TIME_CONTROLS.find((t) => t.id === tournament.tcId) || TIME_CONTROLS[5];
+    activeTournamentMatchRef.current = {
+      tournamentId: tournament.id,
+      round: tournament.currentRound,
+      matchId: match.id,
+      whiteId: match.whiteId,
+      blackId: match.blackId,
+      opponentId: oppId,
+      userColor,
+    };
+    startNewGame({ mode: 'bot', bot: realBot, tc, color: userColor, seriesLen: 1, isTournamentMatch: true });
+    showToast(`Round ${tournament.currentRound} vs ${oppPlayer?.name || realBot.name}`);
+  }, [tournament, startNewGame, showToast]);
+
+  const abandonTournament = useCallback(() => {
+    activeTournamentMatchRef.current = null;
+    setTournament(null);
+    try { localStorage.removeItem('chess_tournament_v1'); } catch {}
+    showToast('Tournament cleared');
+  }, [showToast]);
+
 
   const enqueuePremove = useCallback(
     (from, to, promotion) => {
@@ -3510,6 +3818,10 @@ function ChessProvider({ children }) {
       localStorage.removeItem('chess_activity_days_v1');
       localStorage.removeItem('chess_lessons_done_v1');
       localStorage.removeItem('chess_solo_done_v1');
+      localStorage.removeItem('chess_tournament_v1');
+      localStorage.removeItem('chess_tournament_trophies_v1');
+      setTournament(null);
+      setTournamentTrophies([]);
       setActivityDays([]);
       setLessonsDone([]);
       setSoloSolvedIds([]);
@@ -3566,6 +3878,9 @@ function ChessProvider({ children }) {
           showToast(`+${sec}s added`);
         },
         seriesLength, setSeriesLength, matchSeries,
+        tournament, tournamentTrophies, tournamentPresetId, setTournamentPresetId,
+        tournamentTcId, setTournamentTcId, startTournament, playNextTournamentMatch,
+        abandonTournament, lastTournamentNotice,
         editorFen, setEditorFen, editorTool, setEditorTool,
         libraryMode, setLibraryMode, activeLessonId, lessonStepIdx, lessonFeedback, lessonsDone, loadLessonStep,
         soloIdx, soloPieces, soloHistory, soloSolvedIds, loadSoloPuzzle, makeSoloMove, undoSoloMove,
@@ -4501,6 +4816,8 @@ function PlayPanel() {
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     savedGames,
+    tournament, tournamentTrophies, tournamentPresetId, setTournamentPresetId,
+    tournamentTcId, setTournamentTcId, startTournament, playNextTournamentMatch, abandonTournament,
   } = useChess();
   const [botTier, setBotTier] = useState('all');
   const defeatedBotIds = useMemo(() => {
@@ -4553,11 +4870,12 @@ function PlayPanel() {
   return (
     <div className="flex flex-col h-full">
       {/* Mode Sub-Tabs */}
-      <div className="grid grid-cols-3 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
+      <div className="grid grid-cols-4 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         {[
-          { id: 'bot', label: 'Computer', icon: Monitor },
+          { id: 'bot', label: 'Bots', icon: Monitor },
+          { id: 'tournament', label: 'Tourney', icon: Trophy },
           { id: 'local', label: 'Pass & Play', icon: Users },
-          { id: 'online', label: 'Online Room', icon: Share2 },
+          { id: 'online', label: 'Room', icon: Share2 },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -4722,6 +5040,205 @@ function PlayPanel() {
           </>
         )}
 
+        {playSubTab === 'tournament' && (
+          <div className="space-y-3">
+            {!tournament ? (
+              <>
+                <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-[#C8A96E] flex items-center gap-1.5">
+                      <Trophy className="w-3.5 h-3.5" />
+                      Single-Player Tournaments
+                    </span>
+                    <span className="text-[10px] text-[#8F9EB5]">Local · Offline Ready</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {TOURNAMENT_PRESETS.map((p) => (
+                      <TapButton
+                        key={p.id}
+                        onClick={() => setTournamentPresetId(p.id)}
+                        className={`w-full text-left p-2.5 rounded-[4px] border transition-colors ${
+                          tournamentPresetId === p.id
+                            ? 'bg-[#243452] border-[#C8A96E] text-white'
+                            : 'bg-[#172135] border-[#26354F] text-[#D3CEBE] hover:border-[#3A4F75]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[13px] font-bold">{p.name}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#121B2C] text-[#C8A96E] uppercase font-bold">
+                            {p.format}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#8F9EB5] mt-0.5">{p.description}</div>
+                      </TapButton>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase font-semibold text-[#8F9EB5] mb-1">Time Control</div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {['3+0', '5+0', '10+0', '15+10'].map((id) => {
+                        const tc = TIME_CONTROLS.find((t) => t.id === id);
+                        return (
+                          <TapButton
+                            key={id}
+                            onClick={() => setTournamentTcId(id)}
+                            className={`py-1.5 rounded-[3px] text-[11px] font-semibold border ${
+                              tournamentTcId === id
+                                ? 'bg-[#243452] border-[#C8A96E] text-white'
+                                : 'bg-[#172135] border-[#26354F] text-[#D3CEBE]'
+                            }`}
+                          >
+                            {tc?.label}
+                          </TapButton>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <TapButton
+                    onClick={() => startTournament(tournamentPresetId, tournamentTcId)}
+                    className="w-full py-2.5 bg-[#C8A96E] hover:bg-[#D4B87F] text-[#111928] font-bold rounded-[4px] text-[13px] flex items-center justify-center gap-1.5"
+                  >
+                    <Trophy className="w-4 h-4" />
+                    Start Tournament
+                  </TapButton>
+                </div>
+
+                {tournamentTrophies.length > 0 && (
+                  <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5]">Trophy Case ({tournamentTrophies.length})</div>
+                    <div className="space-y-1 max-h-[120px] overflow-y-auto">
+                      {tournamentTrophies.map((t) => (
+                        <div key={t.id} className="flex items-center justify-between text-[11px] px-2 py-1.5 rounded bg-[#172135] border border-[#26354F]">
+                          <span className="font-semibold text-[#F3F1E7] truncate">{t.name}</span>
+                          <span className="text-[#C8A96E] font-bold shrink-0">#{t.rank} · {t.date}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[13px] font-bold text-[#F3F1E7]">{tournament.name}</div>
+                      <div className="text-[11px] text-[#8F9EB5]">
+                        Round {tournament.currentRound} of {tournament.totalRounds} · {tournament.tcLabel} · <span className="capitalize">{tournament.format}</span>
+                      </div>
+                    </div>
+                    <TapButton
+                      onClick={abandonTournament}
+                      className="px-2 py-1 rounded-[3px] bg-[#172135] hover:bg-[#243452] border border-[#26354F] text-[11px] text-[#8F9EB5] hover:text-white"
+                    >
+                      {tournament.status === 'completed' ? 'New' : 'Abandon'}
+                    </TapButton>
+                  </div>
+                </div>
+
+                {tournament.status === 'active' ? (() => {
+                  const curRound = tournament.roundsData[tournament.currentRound - 1];
+                  const nextMatch = curRound?.matches?.find((m) => m.result == null && (m.whiteId === 'you' || m.blackId === 'you'));
+                  if (!nextMatch) return null;
+                  const userIsW = nextMatch.whiteId === 'you';
+                  const oppId = userIsW ? nextMatch.blackId : nextMatch.whiteId;
+                  const opp = tournament.players.find((p) => p.id === oppId);
+                  return (
+                    <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#C8A96E]/60 space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold uppercase tracking-wider text-[#C8A96E]">
+                          Round {tournament.currentRound} Pairing{nextMatch.tiebreak ? ` · Tiebreak #${nextMatch.tiebreak}` : ''}
+                        </span>
+                        <span className="text-[#D3CEBE] font-semibold">You play {userIsW ? 'White' : 'Black'}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {opp?.avatar && <img src={opp.avatar} alt={opp.name} className="w-8 h-8 rounded-[4px] object-cover border border-[#26354F]" />}
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-bold text-[#F3F1E7] truncate">vs {opp?.name}</div>
+                            <div className="text-[11px] text-[#8F9EB5] tabular-nums">Rating {opp?.elo} · Score {opp?.score}</div>
+                          </div>
+                        </div>
+                        <TapButton
+                          onClick={playNextTournamentMatch}
+                          className="px-3 py-2 bg-[#C8A96E] hover:bg-[#D4B87F] text-[#111928] font-bold rounded-[4px] text-[12px] shrink-0"
+                        >
+                          Play Match
+                        </TapButton>
+                      </div>
+                    </div>
+                  );
+                })() : (
+                  <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#C8A96E] text-center space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8A96E]">Tournament Complete</div>
+                    <div className="text-[15px] font-bold text-[#F3F1E7]">
+                      {tournament.userRank === 1
+                        ? 'You Won the Championship!'
+                        : `Finished #${tournament.userRank} · Champion: ${tournament.players.find((p) => p.id === tournament.championId)?.name || 'Bot'}`}
+                    </div>
+                    <TapButton
+                      onClick={abandonTournament}
+                      className="px-4 py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[12px]"
+                    >
+                      Start Another Tournament
+                    </TapButton>
+                  </div>
+                )}
+
+                {tournament.format === 'swiss' ? (
+                  <div className="bg-[#121B2C] rounded-[4px] border border-[#26354F] overflow-hidden">
+                    <div className="px-2.5 py-1.5 border-b border-[#26354F] text-[10px] font-bold uppercase tracking-wider text-[#8F9EB5] grid grid-cols-12">
+                      <span className="col-span-1">#</span>
+                      <span className="col-span-6">Player</span>
+                      <span className="col-span-2 text-right">Pts</span>
+                      <span className="col-span-3 text-right">TB</span>
+                    </div>
+                    <div className="divide-y divide-[#1D2A42]">
+                      {[...tournament.players]
+                        .sort((a, b) => (b.score - a.score) || (b.buchholz - a.buchholz) || (b.elo - a.elo))
+                        .map((p, idx) => (
+                          <div key={p.id} className={`px-2.5 py-1.5 text-[11px] grid grid-cols-12 items-center ${p.id === 'you' ? 'bg-[#243452]/50 font-bold text-white' : 'text-[#D3CEBE]'}`}>
+                            <span className="col-span-1 text-[#8F9EB5] tabular-nums">{idx + 1}</span>
+                            <span className="col-span-6 truncate">{p.name} <span className="text-[10px] text-[#8F9EB5]">({p.elo})</span></span>
+                            <span className="col-span-2 text-right font-bold tabular-nums text-[#C8A96E]">{p.score}</span>
+                            <span className="col-span-3 text-right tabular-nums text-[#8F9EB5]">{p.buchholz.toFixed(1)}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {tournament.roundsData.map((rd) => (
+                      <div key={rd.round} className="bg-[#121B2C] p-2 rounded-[4px] border border-[#26354F] space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#8F9EB5]">
+                          {rd.round === tournament.totalRounds ? 'Final' : rd.round === tournament.totalRounds - 1 ? 'Semifinals' : `Round ${rd.round}`}
+                        </div>
+                        {rd.matches.map((m) => {
+                          const wP = tournament.players.find((p) => p.id === m.whiteId);
+                          const bP = tournament.players.find((p) => p.id === m.blackId);
+                          return (
+                            <div key={m.id} className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-[#172135] border border-[#26354F]">
+                              <span className={`truncate flex-1 ${m.result === '1-0' ? 'text-[#C8A96E] font-bold' : 'text-[#D3CEBE]'}`}>
+                                {wP?.name}
+                              </span>
+                              <span className="px-2 text-[10px] font-mono text-[#8F9EB5] shrink-0">
+                                {m.result || 'vs'}
+                              </span>
+                              <span className={`truncate flex-1 text-right ${m.result === '0-1' ? 'text-[#C8A96E] font-bold' : 'text-[#D3CEBE]'}`}>
+                                {bP?.name}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {playSubTab === 'online' && (
           <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
             <div className="text-[13px] font-semibold text-[#F3F1E7]">Local Tab / Room Sync</div>
@@ -4747,7 +5264,7 @@ function PlayPanel() {
         )}
 
         {/* Game Variant & Setup */}
-        {playSubTab !== 'online' && (
+        {playSubTab !== 'online' && playSubTab !== 'tournament' && (
           <div>
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
               <span>Variant & Setup</span>
@@ -6523,6 +7040,13 @@ function SlideOutDrawer() {
                 );
               })}
               <TapButton
+                onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
+              >
+                <Trophy className="w-4 h-4 text-[#C8A96E]" />
+                Tournaments
+              </TapButton>
+              <TapButton
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
               >
@@ -7307,6 +7831,7 @@ function GameOverModal() {
     showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta,
     startNewGame, runGameReview, matchSeries, selectedBot, gameMode,
     humanColor, history, openingInfo, ratings, timeControl, settings,
+    lastTournamentNotice, setActiveTab, setPlaySubTab,
   } = useChess();
   if (!showGameOverModal || !gameResult) return null;
 
@@ -7391,6 +7916,18 @@ function GameOverModal() {
               </div>
             </div>
           </div>
+
+          {lastTournamentNotice && (
+            <div className="p-2.5 rounded-[4px] bg-[#121B2C] border border-[#C8A96E]/60 text-[12px] space-y-1.5">
+              <div className="text-[#C8A96E] font-bold">{lastTournamentNotice}</div>
+              <TapButton
+                onClick={() => { setShowGameOverModal(false); setActiveTab('play'); setPlaySubTab('tournament'); }}
+                className="w-full py-1.5 bg-[#C8A96E] hover:bg-[#D4B87F] text-[#111928] font-bold rounded-[3px] text-[11px]"
+              >
+                Open Tournament Bracket
+              </TapButton>
+            </div>
+          )}
 
           {matchSeries.active && isBot && (
             <div className="p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px]">
