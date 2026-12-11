@@ -313,6 +313,8 @@ const DEFAULT_SETTINGS = {
   showMultiPvArrows: true,
   confirmMoves: false,
   blindfoldMode: false,
+  hapticsEnabled: true,
+  wakeLockEnabled: true,
 };
 
 const ENDGAME_DRILLS = [
@@ -916,12 +918,28 @@ class SoundEngine {
     this.volume = 0.75;
     this.theme = 'wood'; // wood | marble | crisp
     this.noiseBuffer = null;
+    this.hapticsEnabled = true;
   }
 
-  configure({ enabled, volume, theme }) {
+  configure({ enabled, volume, theme, hapticsEnabled }) {
     this.enabled = enabled;
     this.volume = volume;
     this.theme = theme;
+    if (typeof hapticsEnabled === 'boolean') this.hapticsEnabled = hapticsEnabled;
+  }
+
+  vibrate(type) {
+    if (!this.hapticsEnabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      if (type === 'move' || type === 'opponentMove' || type === 'premove') navigator.vibrate(10);
+      else if (type === 'capture' || type === 'castle') navigator.vibrate([16, 18, 12]);
+      else if (type === 'check') navigator.vibrate([22, 28, 22]);
+      else if (type === 'promote') navigator.vibrate([14, 20, 26]);
+      else if (type === 'checkmate') navigator.vibrate([35, 35, 55]);
+      else if (type === 'error' || type === 'illegal') navigator.vibrate([20, 25, 20]);
+      else if (type === 'gameStart' || type === 'gameEnd') navigator.vibrate(25);
+      else if (type === 'lowTime') navigator.vibrate(15);
+    } catch {}
   }
 
   ensureCtx() {
@@ -1007,6 +1025,7 @@ class SoundEngine {
   }
 
   play(type) {
+    this.vibrate(type);
     if (!this.enabled || this.volume <= 0.01) return;
     const ctx = this.ensureCtx();
     if (!ctx) return;
@@ -1788,8 +1807,48 @@ function ChessProvider({ children }) {
       enabled: settings.soundEnabled,
       volume: settings.soundVolume,
       theme: settings.soundTheme,
+      hapticsEnabled: settings.hapticsEnabled,
     });
-  }, [settings.soundEnabled, settings.soundVolume, settings.soundTheme]);
+  }, [settings.soundEnabled, settings.soundVolume, settings.soundTheme, settings.hapticsEnabled]);
+
+  // Mobile Screen Wake Lock (keeps screen awake during games/puzzles)
+  const wakeLockRef = useRef(null);
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    let cancelled = false;
+    const requestLock = async () => {
+      if (!settings.wakeLockEnabled || document.visibilityState !== 'visible') return;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        if (cancelled) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current = sentinel;
+      } catch {}
+    };
+    const releaseLock = () => {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+    };
+    if (settings.wakeLockEnabled) {
+      requestLock();
+    } else {
+      releaseLock();
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && settings.wakeLockEnabled) requestLock();
+      else releaseLock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      releaseLock();
+    };
+  }, [settings.wakeLockEnabled]);
 
   // Persisted Ratings & Game History
   const [ratings, setRatings] = useState(() => {
@@ -5794,6 +5853,17 @@ function SlideOutDrawer() {
                     ))}
                   </div>
                   <MatteToggle label="Subtle UI Tap Click" checked={settings.uiTapSound} onChange={(v) => updateSetting('uiTapSound', v)} />
+                  <MatteToggle
+                    label="Haptic Vibration (Mobile)"
+                    checked={settings.hapticsEnabled}
+                    onChange={(v) => {
+                      updateSetting('hapticsEnabled', v);
+                      if (v && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                        try { navigator.vibrate(15); } catch {}
+                      }
+                    }}
+                  />
+                  <MatteToggle label="Keep Screen Awake" checked={settings.wakeLockEnabled} onChange={(v) => updateSetting('wakeLockEnabled', v)} />
                 </div>
               </DrawerAccordion>
 
