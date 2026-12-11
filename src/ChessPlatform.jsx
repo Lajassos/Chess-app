@@ -1921,6 +1921,8 @@ function ChessProvider({ children }) {
     setTimeout(() => setToastMsg((cur) => (cur === msg ? '' : cur)), 2400);
   }, []);
 
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   useEffect(() => {
     const onBeforeInstall = (e) => {
       e.preventDefault();
@@ -1981,8 +1983,6 @@ function ChessProvider({ children }) {
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
   const [showGameOverModal, setShowGameOverModal] = useState(false);
   const [showPuzzleSolvedModal, setShowPuzzleSolvedModal] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [confirmResign, setConfirmResign] = useState(false);
 
   // Clocks & Bot Thinking
