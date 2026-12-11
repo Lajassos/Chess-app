@@ -1869,6 +1869,24 @@ function ChessProvider({ children }) {
     }
   });
 
+  const [activityDays, setActivityDays] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('chess_activity_days_v1') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const markTodayActive = useCallback(() => {
+    const today = getLocalDateKey();
+    setActivityDays((prev) => {
+      if (prev.includes(today)) return prev;
+      const next = [...prev, today].slice(-60);
+      try { localStorage.setItem('chess_activity_days_v1', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
   const [savedGames, setSavedGames] = useState(() => {
     try {
       const saved = localStorage.getItem('chess_history_v5');
@@ -2170,6 +2188,7 @@ function ChessProvider({ children }) {
         history: finalHist,
         timeControl: timeControl?.label || 'Unlimited',
       };
+      markTodayActive();
       setSavedGames((prev) => {
         const next = [entry, ...prev].slice(0, 40);
         try {
@@ -2368,7 +2387,8 @@ function ChessProvider({ children }) {
                   try {
                     localStorage.setItem('chess_daily_puzzle_v1', JSON.stringify(nextState));
                   } catch {}
-                  showToast(`Daily Puzzle Solved! 🔥 ${nextStreak}-day streak`);
+                  markTodayActive();
+            showToast(`Daily Puzzle Solved · ${nextStreak}-day streak`);
                   return nextState;
                 });
               }
@@ -3158,6 +3178,8 @@ function ChessProvider({ children }) {
       localStorage.removeItem('chess_rush_bests_v5');
       localStorage.removeItem('chess_bookmarks_v1');
       localStorage.removeItem('chess_coord_best_v1');
+      localStorage.removeItem('chess_activity_days_v1');
+      setActivityDays([]);
     } catch {}
     setSettings(DEFAULT_SETTINGS);
     setRatings(DEFAULT_RATINGS);
@@ -3171,7 +3193,7 @@ function ChessProvider({ children }) {
   return (
     <ChessContext.Provider
       value={{
-        settings, updateSetting, ratings, setRatings, savedGames, rushBests,
+        settings, updateSetting, ratings, setRatings, savedGames, rushBests, activityDays,
         activeTab, setActiveTab, playSubTab, setPlaySubTab, analyzeSubTab, setAnalyzeSubTab,
         puzzleSubTab, setPuzzleSubTab, drawerOpen, setDrawerOpen, drawerTab, setDrawerTab,
         zenMode, setZenMode, showExportModal, setShowExportModal, toastMsg, showToast,
@@ -4130,8 +4152,9 @@ function PlayPanel() {
   const defeatedBotIds = useMemo(() => {
     const won = new Set();
     (savedGames || []).forEach((g) => {
-      if (g.mode === 'bot' && g.botId && g.result?.winner === g.humanColor) {
-        won.add(g.botId);
+      if (g.userOutcome === 'win' && g.opponent) {
+        const match = BOTS.find((b) => g.opponent === `${b.name} (${b.elo})`);
+        if (match) won.add(match.id);
       }
     });
     return won;
@@ -4608,7 +4631,7 @@ function PlayPanel() {
         {/* Primary Play Action */}
         <TapButton
           onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen(), seriesLen: seriesLength })}
-          className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#5d8734] active:translate-y-[1px] flex items-center justify-center gap-2"
+          className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#8F6D2E] active:translate-y-[1px] flex items-center justify-center gap-2"
         >
           <Play className="w-4 h-4 fill-current" />
           New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
@@ -4630,7 +4653,7 @@ function PlayPanel() {
                 </div>
                 <div className="text-[10px] text-[#8F9EB5]">
                   {dailyPuzzle.theme} · {dailyPuzzle.rating}
-                  {dailyPuzzleState.streak > 0 ? ` · 🔥 ${dailyPuzzleState.streak}d streak` : ''}
+                  {dailyPuzzleState.streak > 0 ? ` · ${dailyPuzzleState.streak}d streak` : ''}
                 </div>
               </div>
             </div>
@@ -4916,7 +4939,7 @@ function PuzzlesPanel() {
                   <span>Daily Puzzle</span>
                   {dailyPuzzleState.streak > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#F3F1E7] normal-case">
-                      🔥 {dailyPuzzleState.streak}d
+                      {dailyPuzzleState.streak}d streak
                     </span>
                   )}
                   {dailySolvedToday && (
@@ -5958,7 +5981,7 @@ function ExportShareModal() {
 function SlideOutDrawer() {
   const {
     drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
-    activeTab, setActiveTab, setAnalyzeSubTab, resetAllData, installPrompt, promptInstall, isOnline,
+    activeTab, setActiveTab, setAnalyzeSubTab, setPuzzleSubTab, resetAllData, installPrompt, promptInstall, isOnline,
   } = useChess();
   const [settingsQuery, setSettingsQuery] = useState('');
   const q = settingsQuery.trim().toLowerCase();
@@ -6018,6 +6041,13 @@ function SlideOutDrawer() {
                   </TapButton>
                 );
               })}
+              <TapButton
+                onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
+              >
+                <Crosshair className="w-4 h-4 text-[#C8A96E]" />
+                Coordinate Vision
+              </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
@@ -6317,11 +6347,25 @@ function SlideOutDrawer() {
 
 function StatsPage() {
   const {
-    ratings, savedGames, rushBests, coordBest,
+    ratings, savedGames, rushBests, coordBest, activityDays,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     setSelectedBot, setPlaySubTab, setActiveTab, startNewGame,
-    setPuzzleSubTab,
+    setPuzzleSubTab, setAnalyzeSubTab, importPgnOrFen, runGameReview,
   } = useChess();
+
+  const weekDays = useMemo(() => {
+    const now = new Date();
+    const dayOfWeek = (now.getDay() + 6) % 7;
+    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return labels.map((lbl, idx) => {
+      const d = new Date(now);
+      d.setDate(now.getDate() - (dayOfWeek - idx));
+      const key = getLocalDateKey(d);
+      return { lbl, key, active: (activityDays || []).includes(key), isToday: idx === dayOfWeek };
+    });
+  }, [activityDays]);
+  const lastGame = savedGames?.[0] || null;
+  const quickControls = TIME_CONTROLS.filter((t) => ['10+0', '15+10', '5+0', '3+0'].includes(t.id));
 
   const totalGames = savedGames.length;
   const wins = savedGames.filter((g) => g.userOutcome === 'win').length;
@@ -6366,6 +6410,73 @@ function StatsPage() {
             <Play className="w-3.5 h-3.5 fill-current" />
             Play Now
           </TapButton>
+        </div>
+      </div>
+
+      {/* Quick-Start & Weekly Activity Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div className="md:col-span-2 bg-[#172135] border border-[#26354F] rounded-[5px] p-3 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-[#8F9EB5]">Quick Launch</span>
+            {lastGame && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (lastGame.pgn && importPgnOrFen(lastGame.pgn)) {
+                    setActiveTab('analyze');
+                    setAnalyzeSubTab('review');
+                    setTimeout(() => runGameReview(), 120);
+                  }
+                }}
+                className="text-[11px] font-semibold text-[#C8A96E] hover:underline truncate max-w-[240px]"
+              >
+                Review Last: vs {lastGame.opponent} ({lastGame.result}) →
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {quickControls.map((tc) => (
+              <TapButton
+                key={tc.id}
+                onClick={() => {
+                  setPlaySubTab('bot');
+                  setActiveTab('play');
+                  startNewGame({ mode: 'bot', tc });
+                }}
+                className="py-2 px-2 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] hover:border-[#C8A96E]/60 text-center"
+              >
+                <div className="text-[13px] font-bold text-[#F3F1E7] tabular-nums">{tc.label}</div>
+                <div className="text-[10px] text-[#8F9EB5] capitalize">{tc.category}</div>
+              </TapButton>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-[#8F9EB5]">This Week</span>
+            <span className="text-[11px] font-bold text-[#C8A96E] tabular-nums">
+              {weekDays.filter((d) => d.active).length}/7 active
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {weekDays.map((d, idx) => (
+              <div key={idx} className="flex flex-col items-center gap-1">
+                <span className={`text-[10px] font-bold ${d.isToday ? 'text-[#C8A96E]' : 'text-[#8F9EB5]'}`}>{d.lbl}</span>
+                <div
+                  className={`w-6 h-6 rounded-[4px] flex items-center justify-center border text-[11px] font-bold ${
+                    d.active
+                      ? 'bg-[#C8A96E] border-[#C8A96E] text-[#111928]'
+                      : d.isToday
+                      ? 'bg-[#121B2C] border-[#C8A96E]/60 text-[#8F9EB5]'
+                      : 'bg-[#121B2C] border-[#26354F] text-[#5E6B80]'
+                  }`}
+                >
+                  {d.active ? '✓' : '·'}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
