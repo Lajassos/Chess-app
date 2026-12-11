@@ -3605,10 +3605,10 @@ function ChessProvider({ children }) {
   const handleTakeback = useCallback(() => {
     setPendingMove(null);
     setCoachWarning(null);
-    if (gameMode !== 'bot' || history.length === 0) return;
+    if ((gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis') || history.length === 0) return;
     clearTimeout(botTimerRef.current);
     setBotThinking(false);
-    const popCount = chess.turn() === humanColor && history.length >= 2 ? 2 : 1;
+    const popCount = gameMode === 'bot' && chess.turn() === humanColor && history.length >= 2 ? 2 : 1;
     const nextHist = history.slice(0, Math.max(0, history.length - popCount));
     const fresh = new Chess(startFen);
     nextHist.forEach((m) => fresh.move(m.san));
@@ -3674,8 +3674,16 @@ function ChessProvider({ children }) {
     if (multiPvLines[0]?.pv?.[0]) {
       const uci = multiPvLines[0].pv[0];
       setHintArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: '#C8A96E' });
+      return;
     }
-  }, [gameMode, rushActive, filteredPuzzles, puzzleIdx, puzzleMoveIdx, multiPvLines]);
+    const legal = chess.moves({ verbose: true });
+    if (legal.length > 0) {
+      const best = legal.find((m) => m.flags.includes('c') || m.san.includes('#') || m.san.includes('+')) || legal[0];
+      setHintArrow({ from: best.from, to: best.to, color: '#C8A96E' });
+    } else {
+      showToast('No legal moves available');
+    }
+  }, [gameMode, rushActive, filteredPuzzles, puzzleIdx, puzzleMoveIdx, multiPvLines, chess, showToast]);
 
   const importPgnOrFen = useCallback(
     (text) => {
@@ -3844,7 +3852,7 @@ function ChessProvider({ children }) {
         zenMode, setZenMode, showExportModal, setShowExportModal, toastMsg, showToast,
         startFen, chess, chessAtPly, history, setHistory, viewPly, setViewPly,
         trackedPieces, lastCaptured, lastMove, openingInfo, materialBalance,
-        orientation, flipBoard, suppressTransition, justDroppedId, captureGhost,
+        orientation, setOrientation, flipBoard, suppressTransition, justDroppedId, captureGhost,
         gameMode, setGameMode, selectedBot, setSelectedBot, timeControl, setTimeControl,
         humanColor, setHumanColor, colorChoice, setColorChoice,
         gameVariant, setGameVariant, chess960Info, setChess960Info,
@@ -5500,13 +5508,15 @@ function PlayPanel() {
         )}
 
         {/* Primary Play Action */}
-        <TapButton
-          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen(), seriesLen: seriesLength })}
-          className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#8F6D2E] active:translate-y-[1px] flex items-center justify-center gap-2"
-        >
-          <Play className="w-4 h-4 fill-current" />
-          New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
-        </TapButton>
+        {playSubTab !== 'tournament' && (
+          <TapButton
+            onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen(), seriesLen: seriesLength })}
+            className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#8F6D2E] active:translate-y-[1px] flex items-center justify-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
+          </TapButton>
+        )}
 
         {/* Daily Puzzle Quick-Card */}
         {playSubTab === 'bot' && (
@@ -5546,7 +5556,7 @@ function PlayPanel() {
           </TapButton>
           <TapButton
             onClick={handleTakeback}
-            disabled={gameMode !== 'bot' || history.length === 0}
+            disabled={history.length === 0 || (gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis')}
             className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-[#D3CEBE] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
           >
             <Undo2 className="w-3.5 h-3.5" />
