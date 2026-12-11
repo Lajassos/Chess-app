@@ -56,6 +56,7 @@ import {
   Compass,
   PenTool,
   Calendar,
+  TrendingUp,
 } from 'lucide-react';
 
 // ============================================================================
@@ -5953,6 +5954,202 @@ function SlideOutDrawer() {
   );
 }
 
+function StatsPage() {
+  const {
+    ratings, savedGames, rushBests, coordBest,
+    dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
+    setSelectedBot, setPlaySubTab, setActiveTab, startNewGame,
+    setPuzzleSubTab,
+  } = useChess();
+
+  const totalGames = savedGames.length;
+  const wins = savedGames.filter((g) => g.userOutcome === 'win').length;
+  const draws = savedGames.filter((g) => g.userOutcome === 'draw').length;
+  const losses = savedGames.filter((g) => g.userOutcome === 'loss').length;
+  const winPct = totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0;
+
+  const pools = [
+    { key: 'rapid', label: 'Rapid', icon: Clock },
+    { key: 'blitz', label: 'Blitz', icon: Flame },
+    { key: 'bullet', label: 'Bullet', icon: Compass },
+    { key: 'puzzle', label: 'Puzzles', icon: Target },
+  ];
+
+  const botsDefeated = BOTS.filter((b) =>
+    savedGames.some((g) => g.opponent === `${b.name} (${b.elo})` && g.userOutcome === 'win')
+  ).length;
+
+  return (
+    <div className="w-full max-w-[960px] mx-auto space-y-4 animate-subtab-fade">
+      {/* Header Summary Card */}
+      <div className="bg-[#172135] border border-[#26354F] rounded-[6px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="text-[11px] uppercase tracking-wider font-bold text-[#C8A96E]">Performance Hub</div>
+          <h1 className="text-[20px] font-bold text-[#F3F1E7] tracking-tight">Ratings, Gauntlet & Milestones</h1>
+          <p className="text-[12px] text-[#8F9EB5] mt-0.5">
+            {totalGames} saved {totalGames === 1 ? 'game' : 'games'} · {wins}W / {draws}D / {losses}L ({winPct}% win rate) · {botsDefeated}/{BOTS.length} bots defeated
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <TapButton
+            onClick={launchDailyPuzzle}
+            className="px-3 py-2 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-[#F3F1E7] text-[12px] font-semibold flex items-center gap-1.5"
+          >
+            <Calendar className="w-3.5 h-3.5 text-[#C8A96E]" />
+            {dailySolvedToday ? 'Daily Solved ✓' : 'Daily Puzzle'}
+          </TapButton>
+          <TapButton
+            onClick={() => { setActiveTab('play'); }}
+            className="px-3.5 py-2 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[12px] font-bold flex items-center gap-1.5"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            Play Now
+          </TapButton>
+        </div>
+      </div>
+
+      {/* Rating Cards with Sparklines */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {pools.map(({ key, label, icon: Icon }) => {
+          const data = ratings[key] || { rating: 1200, games: 0, history: [1200] };
+          const hist = data.history && data.history.length > 0 ? data.history : [data.rating];
+          const peak = Math.max(...hist);
+          const prev = hist.length > 1 ? hist[hist.length - 2] : hist[0];
+          const delta = data.rating - prev;
+          const minV = Math.min(...hist) - 10;
+          const maxV = Math.max(...hist) + 10;
+          const span = Math.max(20, maxV - minV);
+          const pts = hist.map((val, i) => {
+            const x = hist.length === 1 ? 100 : (i / (hist.length - 1)) * 100;
+            const y = 28 - ((val - minV) / span) * 22;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          });
+          const linePts = hist.length === 1 ? `0,${pts[0].split(',')[1]} 100,${pts[0].split(',')[1]}` : pts.join(' ');
+          return (
+            <div key={key} className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
+                  <Icon className="w-3.5 h-3.5 text-[#C8A96E]" />
+                  {label}
+                </span>
+                {hist.length > 1 && delta !== 0 && (
+                  <span className={`text-[11px] font-bold tabular-nums ${delta > 0 ? 'text-[#C8A96E]' : 'text-[#C94A4A]'}`}>
+                    {delta > 0 ? `+${delta}` : delta}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-baseline justify-between">
+                <span className="text-[24px] font-extrabold text-[#F3F1E7] tabular-nums leading-none">{data.rating}</span>
+                <span className="text-[10px] text-[#8F9EB5] tabular-nums">Peak {peak}</span>
+              </div>
+              <svg viewBox="0 0 100 32" className="w-full h-8 overflow-visible">
+                <polyline fill="none" stroke="#C8A96E" strokeWidth="1.8" points={linePts} />
+              </svg>
+              <div className="text-[10px] text-[#8F9EB5]">{data.games || 0} rated {data.games === 1 ? 'session' : 'sessions'}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Training Milestones */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
+          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Daily Streak</div>
+          <div className="text-[20px] font-bold text-[#C8A96E] tabular-nums mt-0.5">{dailyPuzzleState.streak}d</div>
+          <div className="text-[10px] text-[#8F9EB5]">Best {dailyPuzzleState.bestStreak || dailyPuzzleState.streak}d · Today: {dailyPuzzle.theme}</div>
+        </div>
+        <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
+          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">3-Min Rush Best</div>
+          <div className="text-[20px] font-bold text-[#F3F1E7] tabular-nums mt-0.5">{rushBests.timed || 0}</div>
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[10px] text-[#C8A96E] font-semibold hover:underline">
+            Play Rush →
+          </button>
+        </div>
+        <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
+          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Survival Rush Best</div>
+          <div className="text-[20px] font-bold text-[#F3F1E7] tabular-nums mt-0.5">{rushBests.survival || 0}</div>
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[10px] text-[#C8A96E] font-semibold hover:underline">
+            Play Survival →
+          </button>
+        </div>
+        <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
+          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Coords 30s Best</div>
+          <div className="text-[20px] font-bold text-[#F3F1E7] tabular-nums mt-0.5">{coordBest || 0}</div>
+          <button type="button" onClick={() => { setPuzzleSubTab('coords'); setActiveTab('puzzles'); }} className="text-[10px] text-[#C8A96E] font-semibold hover:underline">
+            Train Coords →
+          </button>
+        </div>
+      </div>
+
+      {/* Bot Gauntlet Ladder */}
+      <div className="bg-[#172135] border border-[#26354F] rounded-[6px] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[11px] uppercase tracking-wider font-bold text-[#C8A96E]">Bot Gauntlet</div>
+            <div className="text-[13px] text-[#D3CEBE]">Defeat each personality to complete the ladder</div>
+          </div>
+          <div className="px-2.5 py-1 rounded bg-[#121B2C] border border-[#26354F] text-[12px] font-bold text-[#F3F1E7] tabular-nums">
+            {botsDefeated} / {BOTS.length}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {BOTS.map((bot) => {
+            const botGames = savedGames.filter((g) => g.opponent === `${bot.name} (${bot.elo})`);
+            const bw = botGames.filter((g) => g.userOutcome === 'win').length;
+            const bd = botGames.filter((g) => g.userOutcome === 'draw').length;
+            const bl = botGames.filter((g) => g.userOutcome === 'loss').length;
+            const defeated = bw > 0;
+            return (
+              <div
+                key={bot.id}
+                className={`p-3 rounded-[5px] border flex flex-col justify-between gap-2.5 ${
+                  defeated ? 'bg-[#121B2C] border-[#C8A96E]/55' : 'bg-[#121B2C] border-[#26354F]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img src={bot.avatar} alt={bot.name} className="w-10 h-10 rounded-[4px] object-cover shrink-0 border border-[#26354F]" />
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-bold text-[#F3F1E7] flex items-center gap-1.5">
+                        <span>{bot.name}</span>
+                        <span className="text-[11px] font-mono text-[#8F9EB5]">{bot.elo}</span>
+                      </div>
+                      <div className="text-[11px] text-[#8F9EB5]">{bot.style}</div>
+                    </div>
+                  </div>
+                  {defeated && (
+                    <span className="px-2 py-0.5 rounded bg-[#C8A96E]/20 text-[#C8A96E] text-[10px] font-bold shrink-0">
+                      Defeated ✓
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-[#8F9EB5] leading-snug">{bot.description}</p>
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#1E2B44]">
+                  <span className="text-[11px] text-[#8F9EB5] tabular-nums">
+                    {botGames.length > 0 ? `${bw}W – ${bd}D – ${bl}L` : 'No games yet'}
+                  </span>
+                  <TapButton
+                    onClick={() => {
+                      setSelectedBot(bot);
+                      setPlaySubTab('bot');
+                      setActiveTab('play');
+                      startNewGame({ mode: 'bot', bot });
+                    }}
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[11px] font-semibold"
+                  >
+                    Challenge
+                  </TapButton>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TopNavbar() {
   const {
     drawerOpen, setDrawerOpen, setDrawerTab, activeTab, setActiveTab,
@@ -5965,6 +6162,7 @@ function TopNavbar() {
     { id: 'puzzles', label: 'Puzzles' },
     { id: 'analyze', label: 'Analyze' },
     { id: 'history', label: 'History' },
+    { id: 'stats', label: 'Stats' },
   ];
 
   return (
@@ -6056,9 +6254,10 @@ function MobileBottomNav() {
     { id: 'puzzles', label: 'Puzzles', icon: Target },
     { id: 'analyze', label: 'Analyze', icon: Search },
     { id: 'history', label: 'History', icon: History },
+    { id: 'stats', label: 'Stats', icon: TrendingUp },
   ];
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#1B273D]/95 backdrop-blur border-t border-[#26354F] grid grid-cols-4">
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#1B273D]/95 backdrop-blur border-t border-[#26354F] grid grid-cols-5">
       {items.map((item) => {
         const Icon = item.icon;
         const active = activeTab === item.id;
@@ -6331,6 +6530,10 @@ function ChessPlatformShell() {
       <SlideOutDrawer />
 
       <main className="flex-1 w-full max-w-[1180px] mx-auto px-2 sm:px-4 pt-3 pb-20 md:pb-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4">
+        {activeTab === 'stats' ? (
+          <StatsPage />
+        ) : (
+          <>
         {/* Center Board Stage */}
         <section className={`w-full ${zenMode ? 'max-w-[680px]' : 'max-w-[580px]'} flex flex-col`}>
           <PlayerBar side={topSide} />
@@ -6435,6 +6638,8 @@ function ChessPlatformShell() {
               {activeTab === 'history' && <HistoryPanel />}
             </div>
           </section>
+        )}
+          </>
         )}
       </main>
 
