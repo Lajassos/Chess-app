@@ -3678,9 +3678,21 @@ function ChessBoard() {
               {legalMove && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                   {legalMove.captured ? (
-                    <div className="w-[84%] h-[84%] rounded-full border-[5px] border-black/22" />
+                    <div
+                      className="w-[86%] h-[86%] rounded-full"
+                      style={{
+                        border: '5px solid rgba(0, 0, 0, 0.28)',
+                        boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.16)',
+                      }}
+                    />
                   ) : (
-                    <div className="w-[28%] h-[28%] rounded-full bg-black/22" />
+                    <div
+                      className="w-[30%] h-[30%] rounded-full"
+                      style={{
+                        backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                        boxShadow: '0 0 0 1px rgba(255, 255, 255, 0.16)',
+                      }}
+                    />
                   )}
                 </div>
               )}
