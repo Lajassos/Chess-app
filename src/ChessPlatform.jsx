@@ -376,6 +376,213 @@ const ENDGAME_DRILLS = [
   },
 ];
 
+
+const LESSONS = [
+  {
+    id: 'capture_hanging',
+    title: 'Capture Pieces',
+    level: 'Beginner',
+    summary: 'Spot undefended enemy pieces and win free material.',
+    steps: [
+      {
+        fen: '4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1',
+        prompt: 'Black left the queen undefended on d5. Capture it with your knight.',
+        uci: 'c3d5',
+        hint: 'Move your knight from c3 to d5.',
+      },
+      {
+        fen: '4k3/8/4r3/8/8/8/4Q3/4K3 w - - 0 1',
+        prompt: 'The rook on e6 has no defender. Capture it along the e-file.',
+        uci: 'e2e6',
+        hint: 'Slide your queen straight up to e6.',
+      },
+    ],
+  },
+  {
+    id: 'knight_fork',
+    title: 'The Knight Fork',
+    level: 'Beginner',
+    summary: 'Attack the king and another major piece in one jump.',
+    steps: [
+      {
+        fen: 'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1',
+        prompt: 'Fork the Black king on e8 and rook on a8 with a single knight check.',
+        uci: 'd5c7',
+        hint: 'Jump to c7 to attack both e8 and a8.',
+      },
+    ],
+  },
+  {
+    id: 'back_rank',
+    title: 'Back Rank Checkmate',
+    level: 'Beginner',
+    summary: 'Punish a king trapped behind unmoved pawns.',
+    steps: [
+      {
+        fen: '6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1',
+        prompt: 'Black has no escape square for the king. Deliver back-rank checkmate.',
+        uci: 'd1d8',
+        hint: 'Send your rook all the way to d8.',
+      },
+    ],
+  },
+  {
+    id: 'absolute_pin',
+    title: 'The Absolute Pin',
+    level: 'Club',
+    summary: 'Immobilize a piece shielding the enemy king.',
+    steps: [
+      {
+        fen: '4k3/4r3/8/8/8/8/4B3/4R1K1 w - - 0 1',
+        prompt: 'Give check with the bishop while your rook holds the e-file pin.',
+        uci: 'e2b5',
+        hint: 'Move your bishop to b5 with check.',
+      },
+    ],
+  },
+  {
+    id: 'discovered_attack',
+    title: 'Discovered Check',
+    level: 'Club',
+    summary: 'Unleash a hidden rook battery by moving the blocking piece with check.',
+    steps: [
+      {
+        fen: '4k3/8/3q4/8/4B3/8/8/4R1K1 w - - 0 1',
+        prompt: 'Step your bishop onto c6 with check to unleash the rook on e1.',
+        uci: 'e4c6',
+        hint: 'Play Bc6+ to check the king and attack d6.',
+      },
+    ],
+  },
+  {
+    id: 'pawn_opposition',
+    title: 'King Opposition',
+    level: 'Master',
+    summary: 'Outflank the defending king to escort your passed pawn.',
+    steps: [
+      {
+        fen: '8/8/4k3/8/4P3/4K3/8/8 w - - 0 1',
+        prompt: 'Step forward to f4 to seize key squares ahead of your pawn.',
+        uci: 'e3f4',
+        hint: 'Advance your king to f4.',
+      },
+    ],
+  },
+];
+
+const SOLO_PUZZLES = [
+  {
+    id: 's1',
+    title: 'Opening Sweep',
+    level: 'Easy',
+    pieces: [
+      { id: 'p1', type: 'n', square: 'b1' },
+      { id: 'p2', type: 'p', square: 'c3' },
+      { id: 'p3', type: 'b', square: 'e5' },
+      { id: 'p4', type: 'r', square: 'c8' },
+    ],
+  },
+  {
+    id: 's2',
+    title: 'Diagonal Cross',
+    level: 'Easy',
+    pieces: [
+      { id: 'p1', type: 'b', square: 'c1' },
+      { id: 'p2', type: 'n', square: 'f4' },
+      { id: 'p3', type: 'r', square: 'e6' },
+      { id: 'p4', type: 'p', square: 'e2' },
+      { id: 'p5', type: 'q', square: 'h5' },
+    ],
+  },
+  {
+    id: 's3',
+    title: 'Knight Relay',
+    level: 'Medium',
+    pieces: [
+      { id: 'p1', type: 'n', square: 'd4' },
+      { id: 'p2', type: 'p', square: 'e6' },
+      { id: 'p3', type: 'b', square: 'c5' },
+      { id: 'p4', type: 'r', square: 'e3' },
+      { id: 'p5', type: 'n', square: 'g4' },
+      { id: 'p6', type: 'q', square: 'g8' },
+    ],
+  },
+  {
+    id: 's4',
+    title: 'Rook Ladder',
+    level: 'Medium',
+    pieces: [
+      { id: 'p1', type: 'r', square: 'a2' },
+      { id: 'p2', type: 'r', square: 'a6' },
+      { id: 'p3', type: 'b', square: 'c4' },
+      { id: 'p4', type: 'n', square: 'e6' },
+      { id: 'p5', type: 'q', square: 'e4' },
+      { id: 'p6', type: 'p', square: 'd5' },
+    ],
+  },
+  {
+    id: 's5',
+    title: 'Royal Finale',
+    level: 'Hard',
+    pieces: [
+      { id: 'p1', type: 'p', square: 'c4' },
+      { id: 'p2', type: 'p', square: 'd5' },
+      { id: 'p3', type: 'n', square: 'b6' },
+      { id: 'p4', type: 'r', square: 'd8' },
+      { id: 'p5', type: 'q', square: 'g5' },
+      { id: 'p6', type: 'k', square: 'e4' },
+    ],
+  },
+  {
+    id: 's6',
+    title: 'Master Chain',
+    level: 'Hard',
+    pieces: [
+      { id: 'p1', type: 'b', square: 'a1' },
+      { id: 'p2', type: 'p', square: 'd4' },
+      { id: 'p3', type: 'r', square: 'd7' },
+      { id: 'p4', type: 'n', square: 'f3' },
+      { id: 'p5', type: 'q', square: 'h4' },
+      { id: 'p6', type: 'n', square: 'e6' },
+      { id: 'p7', type: 'k', square: 'c5' },
+    ],
+  },
+];
+
+function canCaptureSolo(piece, toSq, pieces) {
+  if (!piece || (piece.captures || 0) >= 2 || piece.square === toSq) return false;
+  const target = pieces.find((x) => x.square === toSq);
+  if (!target || target.type === 'k') return false;
+  const fc = piece.square.charCodeAt(0) - 97;
+  const fr = parseInt(piece.square[1], 10) - 1;
+  const tc = toSq.charCodeAt(0) - 97;
+  const tr = parseInt(toSq[1], 10) - 1;
+  const dc = tc - fc;
+  const dr = tr - fr;
+  const adc = Math.abs(dc);
+  const adr = Math.abs(dr);
+  const occ = new Set(pieces.map((x) => x.square));
+  const pathClear = () => {
+    const sc = Math.sign(dc);
+    const sr = Math.sign(dr);
+    let c = fc + sc;
+    let r = fr + sr;
+    while (c !== tc || r !== tr) {
+      if (occ.has(String.fromCharCode(97 + c) + (r + 1))) return false;
+      c += sc;
+      r += sr;
+    }
+    return true;
+  };
+  if (piece.type === 'n') return (adc === 1 && adr === 2) || (adc === 2 && adr === 1);
+  if (piece.type === 'k') return adc <= 1 && adr <= 1;
+  if (piece.type === 'p') return adr === 1 && adc === 1 && dr === 1;
+  if (piece.type === 'r') return (dc === 0 || dr === 0) && pathClear();
+  if (piece.type === 'b') return adc === adr && pathClear();
+  if (piece.type === 'q') return (dc === 0 || dr === 0 || adc === adr) && pathClear();
+  return false;
+}
+
 const BOTS = [
   { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.jpg', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
   { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.jpg', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
@@ -1933,7 +2140,30 @@ function ChessProvider({ children }) {
   const [activeTab, setActiveTab] = useState('play'); // play | puzzles | analyze | history
   const [playSubTab, setPlaySubTab] = useState('bot'); // bot | local | online
   const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
-  const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush
+  const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush | coords | solo | endgame
+  const [libraryMode, setLibraryMode] = useState('openings'); // openings | masters | lessons
+  const [activeLessonId, setActiveLessonId] = useState(LESSONS[0].id);
+  const [lessonStepIdx, setLessonStepIdx] = useState(0);
+  const [lessonFeedback, setLessonFeedback] = useState(null);
+  const [lessonsDone, setLessonsDone] = useState(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem('chess_lessons_done_v1') || '[]');
+      return Array.isArray(p) ? p : [];
+    } catch {
+      return [];
+    }
+  });
+  const [soloIdx, setSoloIdx] = useState(0);
+  const [soloPieces, setSoloPieces] = useState(() => SOLO_PUZZLES[0].pieces.map((p) => ({ ...p, color: 'w', captures: 0 })));
+  const [soloHistory, setSoloHistory] = useState([]);
+  const [soloSolvedIds, setSoloSolvedIds] = useState(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem('chess_solo_done_v1') || '[]');
+      return Array.isArray(p) ? p : [];
+    } catch {
+      return [];
+    }
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState('customize');
   const [zenMode, setZenMode] = useState(false);
@@ -1945,6 +2175,66 @@ function ChessProvider({ children }) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg((cur) => (cur === msg ? '' : cur)), 2400);
   }, []);
+
+  const loadSoloPuzzle = useCallback((idx) => {
+    const safeIdx = ((idx % SOLO_PUZZLES.length) + SOLO_PUZZLES.length) % SOLO_PUZZLES.length;
+    setSoloIdx(safeIdx);
+    setSoloPieces(SOLO_PUZZLES[safeIdx].pieces.map((p) => ({ ...p, color: 'w', captures: 0 })));
+    setSoloHistory([]);
+    setSelectedSquare(null);
+  }, []);
+
+  const makeSoloMove = useCallback((from, to) => {
+    const mover = soloPieces.find((p) => p.square === from);
+    if (!canCaptureSolo(mover, to, soloPieces)) return false;
+    setSoloHistory((prev) => [...prev, soloPieces]);
+    const next = soloPieces
+      .filter((p) => p.square !== to)
+      .map((p) => (p.id === mover.id ? { ...p, square: to, captures: (p.captures || 0) + 1 } : p));
+    setSoloPieces(next);
+    setSelectedSquare(null);
+    if (next.length === 1) {
+      soundEngine.play('promote');
+      markTodayActive();
+      const curId = SOLO_PUZZLES[soloIdx].id;
+      setSoloSolvedIds((prev) => {
+        if (prev.includes(curId)) return prev;
+        const upd = [...prev, curId];
+        try { localStorage.setItem('chess_solo_done_v1', JSON.stringify(upd)); } catch {}
+        return upd;
+      });
+      showToast(`Solo Chess Solved · ${SOLO_PUZZLES[soloIdx].title}`);
+    } else {
+      soundEngine.play('capture');
+    }
+    return true;
+  }, [soloPieces, soloIdx, markTodayActive, showToast]);
+
+  const undoSoloMove = useCallback(() => {
+    if (soloHistory.length === 0) return;
+    const prev = soloHistory[soloHistory.length - 1];
+    setSoloPieces(prev);
+    setSoloHistory((h) => h.slice(0, -1));
+    setSelectedSquare(null);
+  }, [soloHistory]);
+
+  const loadLessonStep = useCallback((lessonId, stepIndex = 0) => {
+    const lesson = LESSONS.find((l) => l.id === lessonId) || LESSONS[0];
+    const step = lesson.steps[stepIndex] || lesson.steps[0];
+    setActiveLessonId(lesson.id);
+    setLessonStepIdx(stepIndex);
+    setLessonFeedback(null);
+    setGameMode('lesson');
+    setStartFen(step.fen);
+    setChess(new Chess(step.fen));
+    setHistory([]);
+    setViewPly(0);
+    setOrientation('w');
+    setGameStatus('playing');
+    setSelectedSquare(null);
+    setHintArrow(null);
+  }, []);
+
 
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
@@ -2448,6 +2738,45 @@ function ChessProvider({ children }) {
               return nextR;
             });
           }
+          return false;
+        }
+      }
+
+      // Interactive Lesson Mode Handling
+      if (gameMode === 'lesson') {
+        const lesson = LESSONS.find((l) => l.id === activeLessonId) || LESSONS[0];
+        const step = lesson.steps[lessonStepIdx];
+        if (!step) return false;
+        const nextC = new Chess(chess.fen());
+        const mv = nextC.move({ from, to, promotion });
+        if (!mv) return false;
+        const uci = `${from}${to}${mv.promotion || ''}`;
+        if (uci.slice(0, 4) === step.uci.slice(0, 4)) {
+          soundEngine.play('promote');
+          setChess(nextC);
+          setHistory([mv]);
+          setViewPly(1);
+          setSelectedSquare(null);
+          setHintArrow(null);
+          setLessonFeedback('correct');
+          if (lessonStepIdx + 1 < lesson.steps.length) {
+            setTimeout(() => {
+              loadLessonStep(lesson.id, lessonStepIdx + 1);
+            }, 650);
+          } else {
+            markTodayActive();
+            setLessonsDone((prev) => {
+              if (prev.includes(lesson.id)) return prev;
+              const nextDone = [...prev, lesson.id];
+              try { localStorage.setItem('chess_lessons_done_v1', JSON.stringify(nextDone)); } catch {}
+              return nextDone;
+            });
+            showToast(`Lesson Completed · ${lesson.title}`);
+          }
+          return true;
+        } else {
+          soundEngine.play('error');
+          setLessonFeedback('wrong');
           return false;
         }
       }
@@ -3179,7 +3508,11 @@ function ChessProvider({ children }) {
       localStorage.removeItem('chess_bookmarks_v1');
       localStorage.removeItem('chess_coord_best_v1');
       localStorage.removeItem('chess_activity_days_v1');
+      localStorage.removeItem('chess_lessons_done_v1');
+      localStorage.removeItem('chess_solo_done_v1');
       setActivityDays([]);
+      setLessonsDone([]);
+      setSoloSolvedIds([]);
     } catch {}
     setSettings(DEFAULT_SETTINGS);
     setRatings(DEFAULT_RATINGS);
@@ -3234,6 +3567,8 @@ function ChessProvider({ children }) {
         },
         seriesLength, setSeriesLength, matchSeries,
         editorFen, setEditorFen, editorTool, setEditorTool,
+        libraryMode, setLibraryMode, activeLessonId, lessonStepIdx, lessonFeedback, lessonsDone, loadLessonStep,
+        soloIdx, soloPieces, soloHistory, soloSolvedIds, loadSoloPuzzle, makeSoloMove, undoSoloMove,
         puzzleFilter, setPuzzleFilter, filteredPuzzles, puzzleIdx, setPuzzleIdx,
         dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
         puzzleMoveIdx, puzzleFeedback, puzzleDelta, loadPuzzle,
@@ -3271,6 +3606,7 @@ function ChessBoard() {
     pendingPromotion, setPendingPromotion, pendingMove, setPendingMove, premoveQueue, enqueuePremove,
     clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows, drawMode, drawColor,
     hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab, puzzleSubTab, coordActive, coordHideLabels, coordFlash, handleCoordGuess,
+    soloPieces, makeSoloMove,
     editorFen, setEditorFen, editorTool, makeMove, retryState,
   } = useChess();
 
@@ -3281,6 +3617,7 @@ function ChessBoard() {
 
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
   const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
+  const isSoloMode = activeTab === 'puzzles' && puzzleSubTab === 'solo';
   const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
   const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 200;
 
@@ -3303,15 +3640,27 @@ function ChessBoard() {
     return list;
   }, [isEditor, editorFen]);
 
-  const activePieces = isEditor ? editorPieces : trackedPieces;
+  const activePieces = isEditor ? editorPieces : isSoloMode ? soloPieces : trackedPieces;
 
   const legalTargets = useMemo(() => {
     if (isEditor || !selectedSquare || !settings.showLegalMoves) return new Map();
+    if (isSoloMode) {
+      const mover = soloPieces.find((p) => p.square === selectedSquare);
+      const map = new Map();
+      if (mover && (mover.captures || 0) < 2) {
+        soloPieces.forEach((target) => {
+          if (canCaptureSolo(mover, target.square, soloPieces)) {
+            map.set(target.square, { to: target.square, captured: target.type });
+          }
+        });
+      }
+      return map;
+    }
     const moves = chessAtPly.moves({ square: selectedSquare, verbose: true });
     const map = new Map();
     moves.forEach((m) => map.set(m.to, m));
     return map;
-  }, [isEditor, selectedSquare, chessAtPly, settings.showLegalMoves]);
+  }, [isEditor, isSoloMode, soloPieces, selectedSquare, chessAtPly, settings.showLegalMoves]);
 
   const kingInCheckSq = useMemo(() => {
     if (isEditor || !isCheck(chessAtPly)) return null;
@@ -3376,6 +3725,9 @@ function ChessBoard() {
   const attemptMove = useCallback(
     (from, to, droppedId = null) => {
       if (from === to) return false;
+      if (isSoloMode) {
+        return makeSoloMove(from, to);
+      }
       const isBotTurnWait = (gameMode === 'bot' || gameMode === 'online') && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
       if (isBotTurnWait) {
         if (settings.allowPremoves === false) return false;
@@ -3452,10 +3804,12 @@ function ChessBoard() {
 
     if (clickedPiece) {
       const canDrag =
-        gameMode === 'analysis' ||
-        retryState ||
-        (gameMode === 'bot' && clickedPiece.color === humanColor) ||
-        (gameMode !== 'bot' && clickedPiece.color === chessAtPly.turn());
+        isSoloMode ? (clickedPiece.captures || 0) < 2 : (
+          gameMode === 'analysis' ||
+          retryState ||
+          (gameMode === 'bot' && clickedPiece.color === humanColor) ||
+          (gameMode !== 'bot' && clickedPiece.color === chessAtPly.turn())
+        );
 
       if (canDrag) {
         setSelectedSquare(sq);
@@ -4757,6 +5111,7 @@ function PuzzlesPanel() {
     coordScore, coordAttempts, coordStreak, coordBest,
     coordHideLabels, setCoordHideLabels, startCoordSprint,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
+    soloIdx, soloPieces, soloHistory, soloSolvedIds, loadSoloPuzzle, undoSoloMove,
   } = useChess();
 
   const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
@@ -4776,7 +5131,7 @@ function PuzzlesPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="grid grid-cols-4 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
+      <div className="grid grid-cols-5 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         <TapButton
           onClick={() => { setPuzzleSubTab('standard'); setRushActive(false); setCoordActive(false); loadPuzzle(curPuzzle, false); }}
           className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
@@ -4802,6 +5157,14 @@ function PuzzlesPanel() {
           <Crosshair className="w-3.5 h-3.5" /> Coords
         </TapButton>
         <TapButton
+          onClick={() => { setPuzzleSubTab('solo'); setRushActive(false); setCoordActive(false); }}
+          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+            puzzleSubTab === 'solo' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+          }`}
+        >
+          <Award className="w-3.5 h-3.5" /> Solo
+        </TapButton>
+        <TapButton
           onClick={() => { setPuzzleSubTab('endgame'); setRushActive(false); setCoordActive(false); }}
           className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'endgame' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
@@ -4812,7 +5175,63 @@ function PuzzlesPanel() {
       </div>
 
       <div key={puzzleSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
-        {puzzleSubTab === 'coords' ? (
+        {puzzleSubTab === 'solo' ? (
+          <div className="space-y-3">
+            <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] uppercase font-bold text-[#C8A96E]">Solo Chess</div>
+                  <div className="text-[13px] font-bold text-[#F3F1E7]">{SOLO_PUZZLES[soloIdx].title} · {SOLO_PUZZLES[soloIdx].level}</div>
+                </div>
+                <span className="text-[11px] font-bold text-[#8F9EB5] tabular-nums">
+                  {soloSolvedIds.length}/{SOLO_PUZZLES.length} Solved
+                </span>
+              </div>
+              <p className="text-[11px] text-[#8F9EB5]">
+                Every move must capture a piece. Each piece can capture at most 2 times. Finish with 1 piece left.
+              </p>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[12px] font-semibold text-[#F3F1E7] tabular-nums">
+                  Remaining: {soloPieces.length} {soloPieces.length === 1 ? 'piece (Solved ✓)' : 'pieces'}
+                </span>
+                <div className="flex gap-1.5">
+                  <TapButton
+                    onClick={undoSoloMove}
+                    disabled={soloHistory.length === 0}
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-[#D3CEBE] text-[11px] font-semibold disabled:opacity-40"
+                  >
+                    Undo
+                  </TapButton>
+                  <TapButton
+                    onClick={() => loadSoloPuzzle(soloIdx)}
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-[#D3CEBE] text-[11px] font-semibold"
+                  >
+                    Reset
+                  </TapButton>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              {SOLO_PUZZLES.map((sp, i) => (
+                <TapButton
+                  key={sp.id}
+                  onClick={() => loadSoloPuzzle(i)}
+                  className={`w-full flex items-center justify-between p-2 rounded-[4px] border text-left ${
+                    soloIdx === i ? 'bg-[#26354F] border-[#C8A96E]' : 'bg-[#121B2C] border-[#1E2B44]'
+                  }`}
+                >
+                  <div>
+                    <div className="text-[12px] font-bold text-[#F3F1E7]">{i + 1}. {sp.title}</div>
+                    <div className="text-[10px] text-[#8F9EB5]">{sp.level} · {sp.pieces.length} pieces</div>
+                  </div>
+                  {soloSolvedIds.includes(sp.id) && (
+                    <span className="text-[10px] font-bold text-emerald-400">Solved ✓</span>
+                  )}
+                </TapButton>
+              ))}
+            </div>
+          </div>
+        ) : puzzleSubTab === 'coords' ? (
           <div className="space-y-3">
             <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] flex items-center justify-between">
               <div>
@@ -5123,10 +5542,10 @@ function AnalyzePanel() {
     setExplorerHoverArrow, reviewData, isReviewing, runGameReview,
     retryState, setRetryState, setHintArrow, editorFen, setEditorFen, importPgnOrFen,
     editorTool, setEditorTool, startNewGame, setActiveTab, settings, updateSetting,
+    libraryMode, setLibraryMode, activeLessonId, lessonStepIdx, lessonFeedback, lessonsDone, loadLessonStep,
   } = useChess();
 
   const [openingSearch, setOpeningSearch] = useState('');
-  const [libraryMode, setLibraryMode] = useState('openings'); // openings | masters
   const bookEntry = useMemo(() => OPENING_INDEX.get(normalizeFen4(chessAtPly.fen())), [chessAtPly]);
   const filteredOpenings = useMemo(() => {
     const q = openingSearch.trim().toLowerCase();
@@ -5523,10 +5942,11 @@ function AnalyzePanel() {
         )}
         {analyzeSubTab === 'openings' && (
           <div className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-1 bg-[#121B2C] p-1 rounded-[4px] border border-[#26354F]">
+            <div className="grid grid-cols-3 gap-1 bg-[#121B2C] p-1 rounded-[4px] border border-[#26354F]">
               {[
                 { id: 'openings', label: 'Openings' },
-                { id: 'masters', label: 'Master Games' },
+                { id: 'masters', label: 'Masters' },
+                { id: 'lessons', label: 'Lessons' },
               ].map((m) => (
                 <TapButton
                   key={m.id}
@@ -5539,7 +5959,67 @@ function AnalyzePanel() {
                 </TapButton>
               ))}
             </div>
-            {libraryMode === 'masters' ? (
+            {libraryMode === 'lessons' ? (
+              <div className="space-y-2.5">
+                {(() => {
+                  const curLesson = LESSONS.find((l) => l.id === activeLessonId) || LESSONS[0];
+                  const curStep = curLesson.steps[lessonStepIdx] || curLesson.steps[0];
+                  return (
+                    <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] p-2.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold text-[#C8A96E]">
+                          {curLesson.level} · Step {lessonStepIdx + 1}/{curLesson.steps.length}
+                        </span>
+                        <span className="text-[10px] text-[#8F9EB5] font-semibold">
+                          {lessonsDone.length}/{LESSONS.length} Completed
+                        </span>
+                      </div>
+                      <div className="text-[13px] font-bold text-[#F3F1E7]">{curLesson.title}</div>
+                      <p className="text-[11px] text-[#D3CEBE] leading-relaxed">{curStep.prompt}</p>
+                      {lessonFeedback === 'correct' && (
+                        <div className="text-[11px] font-bold text-emerald-400">Correct move!</div>
+                      )}
+                      {lessonFeedback === 'wrong' && (
+                        <div className="text-[11px] font-bold text-[#e06c64]">Not quite — {curStep.hint}</div>
+                      )}
+                      <div className="flex gap-1.5 pt-1">
+                        <TapButton
+                          onClick={() => loadLessonStep(curLesson.id, lessonStepIdx)}
+                          className="flex-1 py-1.5 rounded-[3px] bg-[#243452] text-[#F3F1E7] text-[11px] font-semibold"
+                        >
+                          Load Position
+                        </TapButton>
+                        <TapButton
+                          onClick={() => setHintArrow({ from: curStep.uci.slice(0, 2), to: curStep.uci.slice(2, 4), color: '#C8A96E' })}
+                          className="px-3 py-1.5 rounded-[3px] bg-[#172135] border border-[#26354F] text-[#C8A96E] text-[11px] font-semibold"
+                        >
+                          Hint
+                        </TapButton>
+                      </div>
+                    </div>
+                  );
+                })()}
+                <div className="space-y-1.5">
+                  {LESSONS.map((ls) => (
+                    <TapButton
+                      key={ls.id}
+                      onClick={() => loadLessonStep(ls.id, 0)}
+                      className={`w-full flex items-center justify-between p-2 rounded-[4px] border text-left ${
+                        activeLessonId === ls.id ? 'bg-[#26354F] border-[#C8A96E]' : 'bg-[#121B2C] border-[#1E2B44]'
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="text-[12px] font-bold text-[#F3F1E7] truncate">{ls.title}</div>
+                        <div className="text-[10px] text-[#8F9EB5] truncate">{ls.level} · {ls.summary}</div>
+                      </div>
+                      {lessonsDone.includes(ls.id) && (
+                        <span className="text-[10px] font-bold text-emerald-400 shrink-0">✓</span>
+                      )}
+                    </TapButton>
+                  ))}
+                </div>
+              </div>
+            ) : libraryMode === 'masters' ? (
               <div className="space-y-2">
                 {MASTER_GAMES.map((mg) => {
                   const loadMaster = (runReviewAfter = false) => {
@@ -5981,7 +6461,8 @@ function ExportShareModal() {
 function SlideOutDrawer() {
   const {
     drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
-    activeTab, setActiveTab, setAnalyzeSubTab, setPuzzleSubTab, resetAllData, installPrompt, promptInstall, isOnline,
+    activeTab, setActiveTab, setAnalyzeSubTab, setPuzzleSubTab, setLibraryMode, loadLessonStep,
+    resetAllData, installPrompt, promptInstall, isOnline,
   } = useChess();
   const [settingsQuery, setSettingsQuery] = useState('');
   const q = settingsQuery.trim().toLowerCase();
@@ -6041,6 +6522,20 @@ function SlideOutDrawer() {
                   </TapButton>
                 );
               })}
+              <TapButton
+                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
+              >
+                <BookOpen className="w-4 h-4 text-[#C8A96E]" />
+                Interactive Lessons
+              </TapButton>
+              <TapButton
+                onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
+              >
+                <Award className="w-4 h-4 text-[#C8A96E]" />
+                Solo Chess
+              </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
@@ -6348,10 +6843,21 @@ function SlideOutDrawer() {
 function StatsPage() {
   const {
     ratings, savedGames, rushBests, coordBest, activityDays,
+    lessonsDone, soloSolvedIds,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     setSelectedBot, setPlaySubTab, setActiveTab, startNewGame,
-    setPuzzleSubTab, setAnalyzeSubTab, importPgnOrFen, runGameReview,
+    setPuzzleSubTab, setAnalyzeSubTab, setLibraryMode, loadLessonStep, importPgnOrFen, runGameReview,
   } = useChess();
+  const favoriteOpening = useMemo(() => {
+    const counts = {};
+    (savedGames || []).forEach((g) => {
+      if (g.opening && g.opening !== 'Unclassified') {
+        counts[g.opening] = (counts[g.opening] || 0) + 1;
+      }
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return sorted[0]?.[0] || 'None yet';
+  }, [savedGames]);
 
   const weekDays = useMemo(() => {
     const now = new Date();
@@ -6477,6 +6983,33 @@ function StatsPage() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* 2026 Career Recap */}
+      <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="text-[10px] uppercase tracking-wider font-bold text-[#C8A96E]">2026 Career Recap</div>
+          <div className="text-[14px] font-bold text-[#F3F1E7]">
+            Favorite Opening: <span className="text-[#C8A96E]">{favoriteOpening}</span>
+          </div>
+          <div className="text-[11px] text-[#8F9EB5]">
+            Lessons: {lessonsDone.length}/{LESSONS.length} · Solo Chess: {soloSolvedIds.length}/{SOLO_PUZZLES.length} · Coord Best: {coordBest}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <TapButton
+            onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
+            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-[#F3F1E7] text-[11px] font-semibold"
+          >
+            Open Lessons
+          </TapButton>
+          <TapButton
+            onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); }}
+            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-[#F3F1E7] text-[11px] font-semibold"
+          >
+            Solo Chess
+          </TapButton>
         </div>
       </div>
 
