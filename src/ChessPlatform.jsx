@@ -1946,6 +1946,7 @@ function ChessProvider({ children }) {
   const [gameResult, setGameResult] = useState(null);
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
   const [showGameOverModal, setShowGameOverModal] = useState(false);
+  const [showPuzzleSolvedModal, setShowPuzzleSolvedModal] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
 
   // Clocks & Bot Thinking
@@ -2176,6 +2177,7 @@ function ChessProvider({ children }) {
       setGameResult(null);
       setLastRatingDelta(null);
       setShowGameOverModal(false);
+      setShowPuzzleSolvedModal(false);
       setConfirmResign(false);
       setBotThinking(false);
       setSelectedSquare(null);
@@ -2228,6 +2230,7 @@ function ChessProvider({ children }) {
     setHintArrow(null);
     setPuzzleMoveIdx(0);
     setPuzzleDelta(null);
+    setShowPuzzleSolvedModal(false);
     setPuzzleFeedback(isRush ? `${puzzle.theme} (${puzzle.rating})` : `Find the best move for ${c.turn() === 'w' ? 'White' : 'Black'}`);
   }, []);
 
@@ -2301,6 +2304,7 @@ function ChessProvider({ children }) {
                 loadPuzzle(activeList[nextIdx], true);
               }, 480);
             } else {
+              setTimeout(() => setShowPuzzleSolvedModal(true), 320);
               setRatings((prev) => {
                 const upd = updateGlicko2(prev.puzzle, curPuzzle.rating, 80, 1);
                 setPuzzleDelta(upd.delta);
@@ -3094,7 +3098,7 @@ function ChessProvider({ children }) {
         customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
         pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
         gameStatus, gameResult, lastRatingDelta,
-        showGameOverModal, setShowGameOverModal, confirmResign, setConfirmResign,
+        showGameOverModal, setShowGameOverModal, showPuzzleSolvedModal, setShowPuzzleSolvedModal, confirmResign, setConfirmResign,
         whiteTime, blackTime, botThinking, botThinkLabel,
         selectedSquare, setSelectedSquare, pendingPromotion, setPendingPromotion,
         premoveQueue, enqueuePremove, clearPremoveQueue,
@@ -6080,60 +6084,236 @@ function MobileBottomNav() {
 }
 
 function GameOverModal() {
-  const { showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta, startNewGame, runGameReview, matchSeries, selectedBot, gameMode } = useChess();
+  const {
+    showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta,
+    startNewGame, runGameReview, matchSeries, selectedBot, gameMode,
+    humanColor, history, openingInfo, ratings, timeControl, settings,
+  } = useChess();
   if (!showGameOverModal || !gameResult) return null;
 
-  const title =
-    gameResult.winner === 'draw' ? 'Game Drawn' : gameResult.winner === 'w' ? 'White Won' : 'Black Won';
+  const isBot = gameMode === 'bot';
+  const isDraw = gameResult.winner === 'draw';
+  const userWon = !isDraw && (!isBot || gameResult.winner === humanColor);
+  const userLost = !isDraw && isBot && gameResult.winner !== humanColor;
+
+  const title = isDraw
+    ? 'Game Drawn'
+    : isBot
+    ? userWon ? 'Victory' : 'Defeat'
+    : gameResult.winner === 'w' ? 'White Won' : 'Black Won';
+
+  const scoreStr = isDraw ? '½ – ½' : gameResult.winner === 'w' ? '1 – 0' : '0 – 1';
+  const accentColor = isDraw ? '#64748B' : userLost ? '#C94A4A' : '#C8A96E';
+  const whiteName = isBot ? (humanColor === 'w' ? 'You' : selectedBot.name) : 'White';
+  const blackName = isBot ? (humanColor === 'b' ? 'You' : selectedBot.name) : 'Black';
+  const cat = timeControl?.category || 'rapid';
+  const curRating = ratings?.[cat]?.rating;
+  const moveCount = Math.ceil(history.length / 2);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
-      <div className="w-full max-w-sm bg-[#172135] border border-[#2B3C59] rounded-[6px] p-5 text-center space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="w-12 h-12 mx-auto rounded-full bg-[#1E2B44] flex items-center justify-center">
-          <Award className="w-6 h-6 text-[#C8A96E]" />
-        </div>
-        <div>
-          <h2 className="text-[22px] font-bold text-white">{title}</h2>
-          <p className="text-[13px] text-[#8F9EB5] mt-0.5">{gameResult.reason}</p>
-          {lastRatingDelta != null && (
-            <div className={`mt-2 inline-block px-2.5 py-0.5 rounded text-[12px] font-bold ${lastRatingDelta >= 0 ? 'bg-[#C8A96E]/20 text-[#C8A96E]' : 'bg-[#C94A4A]/20 text-[#e0524f]'}`}>
-              Rating {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
+      <div className="w-full max-w-sm bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+        <div className="h-[3px] w-full" style={{ backgroundColor: accentColor }} />
+        <button
+          type="button"
+          onClick={() => setShowGameOverModal(false)}
+          aria-label="Close"
+          className="absolute top-3 right-3 p-1 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="p-5 space-y-4 text-center">
+          <div>
+            <h2 className="text-[22px] font-bold text-[#F3F1E7] tracking-tight">{title}</h2>
+            <p className="text-[12px] text-[#8F9EB5] mt-0.5 uppercase tracking-wider font-semibold">{gameResult.reason}</p>
+          </div>
+
+          {/* Match Scoreboard */}
+          <div className="bg-[#121B2C] border border-[#26354F] rounded-[5px] px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${gameResult.winner === 'w' ? 'bg-[#243452] border-[#C8A96E]' : 'bg-[#172135] border-[#26354F]'}`}>
+                <ChessPieceSvg type="k" color="w" pieceSetId={settings.pieceSetId} className="w-6 h-6" />
+              </div>
+              <span className="text-[12px] font-bold text-[#F3F1E7] truncate">{whiteName}</span>
             </div>
-          )}
-          {matchSeries.active && gameMode === 'bot' && (
-            <div className="mt-2 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px]">
+
+            <div className="px-2.5 py-1 rounded bg-[#172135] border border-[#26354F] text-[16px] font-extrabold text-[#F3F1E7] tabular-nums shrink-0">
+              {scoreStr}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+              <span className="text-[12px] font-bold text-[#F3F1E7] truncate">{blackName}</span>
+              <div className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${gameResult.winner === 'b' ? 'bg-[#243452] border-[#C8A96E]' : 'bg-[#172135] border-[#26354F]'}`}>
+                <ChessPieceSvg type="k" color="b" pieceSetId={settings.pieceSetId} className="w-6 h-6" />
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Match Facts */}
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
+              <div className="text-[14px] font-bold text-[#F3F1E7] tabular-nums mt-0.5">{moveCount}</div>
+            </div>
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Opening</div>
+              <div className="text-[14px] font-bold text-[#F3F1E7] tabular-nums mt-0.5 truncate">{openingInfo?.eco || 'Std'}</div>
+            </div>
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold capitalize">{cat}</div>
+              <div className="text-[14px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
+                <span className="text-[#F3F1E7]">{curRating ?? '—'}</span>
+                {lastRatingDelta != null && (
+                  <span className={`text-[11px] font-bold ${lastRatingDelta >= 0 ? 'text-[#C8A96E]' : 'text-[#C94A4A]'}`}>
+                    {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {matchSeries.active && isBot && (
+            <div className="p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px]">
               <div className="text-[#C8A96E] font-bold">
                 {matchSeries.userScore > matchSeries.length / 2
-                  ? `Series Won! (${matchSeries.userScore} – ${matchSeries.botScore})`
+                  ? `Series Won (${matchSeries.userScore} – ${matchSeries.botScore})`
                   : matchSeries.botScore > matchSeries.length / 2
-                  ? `${selectedBot.name} Won the Series (${matchSeries.userScore} – ${matchSeries.botScore})`
-                  : `Series (Bo${matchSeries.length}): You ${matchSeries.userScore} – ${matchSeries.botScore} ${selectedBot.name}`}
+                  ? `${selectedBot.name} Won Series (${matchSeries.userScore} – ${matchSeries.botScore})`
+                  : `Series Bo${matchSeries.length}: You ${matchSeries.userScore} – ${matchSeries.botScore} ${selectedBot.name}`}
               </div>
             </div>
           )}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <TapButton
-            onClick={() => { setShowGameOverModal(false); runGameReview(); }}
-            className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[13px]"
+
+          <div className="grid grid-cols-2 gap-2">
+            <TapButton
+              onClick={() => { setShowGameOverModal(false); runGameReview(); }}
+              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[13px]"
+            >
+              Game Review
+            </TapButton>
+            {matchSeries.active && isBot && matchSeries.userScore <= matchSeries.length / 2 && matchSeries.botScore <= matchSeries.length / 2 ? (
+              <TapButton
+                onClick={() => startNewGame({ keepSeries: true })}
+                className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
+              >
+                Next Match Game
+              </TapButton>
+            ) : (
+              <TapButton
+                onClick={() => startNewGame()}
+                className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
+              >
+                Rematch
+              </TapButton>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowGameOverModal(false)}
+            className="text-[11px] font-semibold text-[#8F9EB5] hover:text-[#F3F1E7]"
           >
-            Game Review
-          </TapButton>
-          {matchSeries.active && gameMode === 'bot' && matchSeries.userScore <= matchSeries.length / 2 && matchSeries.botScore <= matchSeries.length / 2 ? (
+            View Final Board
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PuzzleSolvedModal() {
+  const {
+    showPuzzleSolvedModal, setShowPuzzleSolvedModal,
+    filteredPuzzles, puzzleIdx, setPuzzleIdx, loadPuzzle,
+    puzzleDelta, ratings, dailyPuzzle, dailyPuzzleState,
+    startNewGame, setActiveTab, setAnalyzeSubTab,
+  } = useChess();
+  if (!showPuzzleSolvedModal) return null;
+
+  const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
+  const isDaily = curPuzzle.id === dailyPuzzle.id;
+  const moveCount = Math.ceil((curPuzzle.moves?.length || 1) / 2);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowPuzzleSolvedModal(false)}>
+      <div className="w-full max-w-sm bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+        <div className="h-[3px] w-full bg-[#C8A96E]" />
+        <button
+          type="button"
+          onClick={() => setShowPuzzleSolvedModal(false)}
+          aria-label="Close"
+          className="absolute top-3 right-3 p-1 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="p-5 space-y-4 text-center">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#C8A96E]/15 border border-[#C8A96E]/40 text-[#C8A96E] text-[10px] font-bold uppercase tracking-wider mb-1.5">
+              <Check className="w-3 h-3" />
+              {isDaily ? 'Daily Puzzle Solved' : 'Tactic Solved'}
+            </div>
+            <h2 className="text-[20px] font-bold text-[#F3F1E7] tracking-tight">{curPuzzle.title}</h2>
+            <p className="text-[12px] text-[#8F9EB5] mt-0.5">{curPuzzle.theme} · Rated {curPuzzle.rating}</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Rating</div>
+              <div className="text-[14px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
+                <span className="text-[#F3F1E7]">{ratings.puzzle.rating}</span>
+                {puzzleDelta != null && (
+                  <span className={`text-[11px] font-bold ${puzzleDelta >= 0 ? 'text-[#C8A96E]' : 'text-[#C94A4A]'}`}>
+                    {puzzleDelta >= 0 ? `+${puzzleDelta}` : puzzleDelta}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
+              <div className="text-[14px] font-bold text-[#F3F1E7] tabular-nums mt-0.5">{moveCount}</div>
+            </div>
+            <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
+              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">{isDaily ? 'Streak' : 'Motif'}</div>
+              <div className="text-[14px] font-bold text-[#C8A96E] tabular-nums mt-0.5 truncate">
+                {isDaily ? `${dailyPuzzleState.streak}d` : curPuzzle.theme.split(' ')[0]}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
             <TapButton
-              onClick={() => startNewGame({ keepSeries: true })}
+              onClick={() => {
+                setShowPuzzleSolvedModal(false);
+                startNewGame({ mode: 'analysis', customFen: curPuzzle.fen });
+                setActiveTab('analyze');
+                setAnalyzeSubTab('analysis');
+              }}
+              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[13px]"
+            >
+              Analyze
+            </TapButton>
+            <TapButton
+              onClick={() => {
+                const next = (puzzleIdx + 1) % filteredPuzzles.length;
+                setPuzzleIdx(next);
+                loadPuzzle(filteredPuzzles[next], false);
+                setShowPuzzleSolvedModal(false);
+              }}
               className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
             >
-              Next Match Game
+              Next Puzzle
             </TapButton>
-          ) : (
-            <TapButton
-              onClick={() => startNewGame()}
-              className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
-            >
-              Rematch
-            </TapButton>
-          )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowPuzzleSolvedModal(false)}
+            className="text-[11px] font-semibold text-[#8F9EB5] hover:text-[#F3F1E7]"
+          >
+            View Board
+          </button>
         </div>
       </div>
     </div>
@@ -6260,6 +6440,7 @@ function ChessPlatformShell() {
 
       <MobileBottomNav />
       <GameOverModal />
+      <PuzzleSolvedModal />
       <ExportShareModal />
 
       {toastMsg && (
