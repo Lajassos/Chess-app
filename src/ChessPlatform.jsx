@@ -2331,7 +2331,7 @@ function parseLocation() {
     const sub = parts[1] || '';
     if (!root) return { tab: 'home' };
     if (root === 'play') {
-      const validPlay = ['bot', 'local', 'online', 'tournament'];
+      const validPlay = ['bot', 'local', 'online', 'coach', 'tournament'];
       return { tab: 'play', playSub: validPlay.includes(sub) ? sub : undefined };
     }
     if (root === 'puzzles') {
@@ -2859,6 +2859,8 @@ function ChessProvider({ children }) {
   const [customTcInc, setCustomTcInc] = useState(3);
   const [pendingMove, setPendingMove] = useState(null);
   const [coachWarning, setCoachWarning] = useState(null);
+  const [coachLevel, setCoachLevel] = useState('casual'); // casual | balanced | challenging
+  const [coachFeedback, setCoachFeedback] = useState('Ready when you are. Play a move and I will guide you.');
   const [gameStatus, setGameStatus] = useState('playing'); // playing | finished
   const [gameResult, setGameResult] = useState(null);
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
@@ -3572,7 +3574,14 @@ function ChessProvider({ children }) {
                   bestTo: preBest.uci.slice(2, 4),
                   swingCp: Math.round(swingCp),
                 });
+                if (playSubTab === 'coach') {
+                  setCoachFeedback(`Watch out: ${mv.san} drops material or advantage. ${bestMv.san} was stronger.`);
+                }
               }
+            } else if (playSubTab === 'coach') {
+              if (swingCp >= 70) setCoachFeedback(`${mv.san} is slightly inaccurate. Check piece activity and king safety.`);
+              else if (swingCp <= -60) setCoachFeedback(`Strong move (${mv.san})! You improved your position.`);
+              else setCoachFeedback(`Solid move (${mv.san}). Keep developing and controlling the center.`);
             }
           }
         } catch {}
@@ -3807,7 +3816,7 @@ function ChessProvider({ children }) {
 
   // Performance.now() Delta Clock + Low-Time Ticks + Timeout vs Insufficient Material
   useEffect(() => {
-    if (gameStatus !== 'playing' || clockPaused || !timeControl?.base || gameMode === 'puzzle' || gameMode === 'analysis') return;
+    if (gameStatus !== 'playing' || clockPaused || !timeControl?.base || gameMode === 'puzzle' || gameMode === 'analysis' || (gameMode !== 'online' && activeTab !== 'play')) return;
     if (history.length < 2) return;
     let lastTs = performance.now();
     const iv = setInterval(() => {
@@ -3846,7 +3855,7 @@ function ChessProvider({ children }) {
       else updateSide(setBlackTime, 'b', 'w');
     }, 100);
     return () => clearInterval(iv);
-  }, [gameStatus, clockPaused, timeControl, gameMode, history, chess, recordFinishedGame]);
+  }, [gameStatus, clockPaused, timeControl, gameMode, activeTab, history, chess, recordFinishedGame]);
 
   // Puzzle Rush & Puzzle Battle Countdown Timer
   useEffect(() => {
@@ -4653,7 +4662,7 @@ function ChessProvider({ children }) {
         oddsConfig, setOddsConfig, customVariantFen, setCustomVariantFen,
         customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
         pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
-        coachWarning, setCoachWarning,
+        coachWarning, setCoachWarning, coachLevel, setCoachLevel, coachFeedback, setCoachFeedback,
         gameStatus, gameResult, lastRatingDelta,
         showGameOverModal, setShowGameOverModal, showPuzzleSolvedModal, setShowPuzzleSolvedModal, confirmResign, setConfirmResign,
         installPrompt, isOnline, promptInstall,
@@ -5418,13 +5427,80 @@ function EvalBar() {
   );
 }
 
+const MINI_PIECE_GLYPHS = {
+  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
+};
+
+function MiniBoardPreview({ fen, size = 80 }) {
+  const rows = useMemo(() => {
+    const boardPart = (fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR').split(' ')[0];
+    return boardPart.split('/').slice(0, 8).map((rank) => {
+      const cells = [];
+      for (const ch of rank) {
+        if (/[1-8]/.test(ch)) {
+          for (let i = 0; i < Number(ch); i++) cells.push(null);
+        } else {
+          const isW = ch === ch.toUpperCase();
+          cells.push((isW ? 'w' : 'b') + ch.toLowerCase());
+        }
+      }
+      while (cells.length < 8) cells.push(null);
+      return cells.slice(0, 8);
+    });
+  }, [fen]);
+
+  return (
+    <div
+      className="grid grid-cols-8 rounded overflow-hidden border border-white/[0.12] shrink-0 select-none"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {rows.map((rank, rIdx) =>
+        rank.map((piece, cIdx) => {
+          const isLight = (rIdx + cIdx) % 2 === 0;
+          return (
+            <div
+              key={`${rIdx}-${cIdx}`}
+              className={`flex items-center justify-center leading-none ${
+                isLight ? 'bg-[#D6DFEC] text-[#111928]' : 'bg-[#283B5E] text-white'
+              }`}
+              style={{ fontSize: Math.max(8, Math.floor(size / 9.5)) }}
+            >
+              {piece ? (
+                <span className={piece[0] === 'w' ? 'text-white drop-shadow-[0_1px_1px_rgba(17,25,40,0.85)]' : 'text-[#0B111C]'}>
+                  {MINI_PIECE_GLYPHS[piece] || ''}
+                </span>
+              ) : null}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
 function PlayerBar({ side }) {
   const {
-    gameMode, selectedBot, humanColor, whiteTime, blackTime, chess, settings,
+    activeTab, gameMode, selectedBot, humanColor, whiteTime, blackTime, chess, settings,
     gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused, activeVariant, checkCounts,
+    onlineOpponent, onlinePlayerName, onlineConnected, onlineRole, onlinePlayers, activePuzzle,
   } = useChess();
-
-  const { onlineOpponent, onlinePlayerName, onlineConnected, onlineRole, onlinePlayers } = useChess();
+  const isNonMatchView = activeTab === 'puzzles' || activeTab === 'analyze' || activeTab === 'history';
+  if (isNonMatchView) {
+    const isBottom = side === humanColor;
+    const label = activeTab === 'puzzles'
+      ? (isBottom ? (chess.turn() === 'w' ? 'White to Move' : 'Black to Move') : (activePuzzle?.title || 'Tactical Puzzle'))
+      : (side === 'w' ? 'White' : 'Black');
+    return (
+      <div className="flex items-center justify-between gap-2 py-1.5 px-0.5 text-[13px] text-[#8F9EB5]">
+        <span className="font-semibold text-white/90 truncate">{label}</span>
+        {activeTab === 'puzzles' && !isBottom && activePuzzle?.rating && (
+          <span className="font-mono text-[12px] text-[#8F9EB5] tabular-nums">Rating {activePuzzle.rating}</span>
+        )}
+      </div>
+    );
+  }
   const isBotSide = gameMode === 'bot' && side !== humanColor;
   const isSpectating = gameMode === 'online' && onlineRole === 'spectator';
   const isOnlineOpp = gameMode === 'online' && !isSpectating && side !== humanColor;
@@ -5662,6 +5738,7 @@ function PlayPanel() {
     savedGames,
     tournament, tournamentTrophies, tournamentPresetId, setTournamentPresetId,
     tournamentTcId, setTournamentTcId, startTournament, playNextTournamentMatch, abandonTournament,
+    coachLevel, setCoachLevel, coachFeedback, setCoachFeedback,
   } = useChess();
   const [botTier, setBotTier] = useState('all');
   const [chatDraft, setChatDraft] = useState('');
@@ -5747,19 +5824,20 @@ function PlayPanel() {
 
       {/* Mode Sub-Tabs */}
       {showSetupSections && (
-      <div className="grid grid-cols-4 bg-[#111928]/60 p-1 gap-1 border-b border-white/[0.08]">
+      <div className="grid grid-cols-5 bg-[#111928]/60 p-1 gap-1 border-b border-white/[0.08]">
         {[
           { id: 'bot', label: 'Bots', icon: Monitor },
+          { id: 'online', label: 'Online', icon: Share2 },
+          { id: 'coach', label: 'Coach', icon: BookOpen },
+          { id: 'local', label: 'Local', icon: Users },
           { id: 'tournament', label: 'Tourney', icon: Trophy },
-          { id: 'local', label: 'Pass & Play', icon: Users },
-          { id: 'online', label: 'Room', icon: Share2 },
         ].map((t) => {
           const Icon = t.icon;
           return (
             <TapButton
               key={t.id}
               onClick={() => setPlaySubTab(t.id)}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-md text-[14px] font-semibold transition-colors ${
+              className={`flex items-center justify-center gap-1 py-2 px-1 rounded-md text-[12px] sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
                 playSubTab === t.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
@@ -6108,6 +6186,68 @@ function PlayPanel() {
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {playSubTab === 'coach' && (
+          <div className="space-y-3">
+            <div className="bg-[#111928]/70 border border-white/[0.08] rounded-md p-3 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-semibold text-white">Coach Feedback</span>
+                <span className="text-[11px] font-mono text-[#8F9EB5] capitalize">{coachLevel}</span>
+              </div>
+              <p className="text-[13px] text-[#D3CEBE] leading-snug">{coachFeedback}</p>
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[12px] font-semibold text-[#8F9EB5]">Coaching Style</div>
+              {[
+                { id: 'casual', title: 'Casual', desc: 'Friendly feedback with unlimited hints & takebacks', botId: 'maya' },
+                { id: 'balanced', title: 'Balanced', desc: 'Club-level sparring with move quality alerts', botId: 'david' },
+                { id: 'challenging', title: 'Challenging', desc: 'Tactical pressure against stronger opposition', botId: 'elena' },
+              ].map((lvl) => (
+                <TapButton
+                  key={lvl.id}
+                  onClick={() => {
+                    setCoachLevel(lvl.id);
+                    const b = BOTS.find((x) => x.id === lvl.botId) || selectedBot;
+                    setSelectedBot(b);
+                  }}
+                  className={`w-full p-2.5 rounded-md border text-left transition-colors ${
+                    coachLevel === lvl.id ? 'bg-[#243452] border-white/40 text-white' : 'bg-[#111928]/50 border-white/[0.08] text-white/90 hover:border-white/25'
+                  }`}
+                >
+                  <div className="text-[14px] font-bold">{lvl.title}</div>
+                  <div className="text-[12px] text-[#8F9EB5]">{lvl.desc}</div>
+                </TapButton>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <TapButton
+                onClick={requestHint}
+                className="py-2 rounded-md bg-[#243452] hover:bg-[#2D4063] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5"
+              >
+                <Lightbulb className="w-4 h-4" />
+                Coach Hint
+              </TapButton>
+              <TapButton
+                onClick={handleTakeback}
+                className="py-2 rounded-md bg-[#243452] hover:bg-[#2D4063] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Takeback
+              </TapButton>
+            </div>
+            <TapButton
+              onClick={() => {
+                setCoachFeedback('Game started. Focus on controlling the center and developing your knights and bishops.');
+                startNewGame({ mode: 'bot', bot: selectedBot, tc: timeControl, color: colorChoice, variant: 'standard' });
+                setSetupExpanded(false);
+              }}
+              className="w-full py-2.5 rounded-md bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[15px] flex items-center justify-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Start Coach Game
+            </TapButton>
           </div>
         )}
 
@@ -8221,7 +8361,7 @@ function ExportShareModal() {
 function SlideOutDrawer() {
   const {
     drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
-    activeTab, setActiveTab, setAnalyzeSubTab, setPuzzleSubTab, setLibraryMode, loadLessonStep,
+    activeTab, setActiveTab, setPlaySubTab, setAnalyzeSubTab, setPuzzleSubTab, setLibraryMode, loadLessonStep,
     resetAllData, installPrompt, promptInstall, isOnline,
   } = useChess();
   const [settingsQuery, setSettingsQuery] = useState('');
@@ -8260,69 +8400,65 @@ function SlideOutDrawer() {
 
         <div className="flex-1 overflow-y-auto p-3">
           {drawerTab === 'menu' ? (
-            <div className="space-y-1">
-              {[
-                { id: 'play', label: 'Play', icon: Play },
-                { id: 'puzzles', label: 'Puzzles', icon: Target },
-                { id: 'analyze', label: 'Analysis & Review', icon: Search },
-                { id: 'history', label: 'History', icon: History },
-                { id: 'stats', label: 'Stats & Gauntlet', icon: TrendingUp },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <PageLink
-                    key={item.id}
-                    to={item.id}
-                    onClick={() => { setActiveTab(item.id); setDrawerOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold ${
-                      activeTab === item.id ? 'bg-[#243452] text-white' : 'text-white/90 hover:bg-[#111928]'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 text-white" />
-                    {item.label}
+            <div className="space-y-3">
+              <div>
+                <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Play</div>
+                <div className="space-y-0.5">
+                  <PageLink href="/play/online" onClick={() => { setActiveTab('play'); setPlaySubTab('online'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Share2 className="w-4 h-4 text-white" /> Play Online
                   </PageLink>
-                );
-              })}
-              <PageLink
-                href="/play/tournament"
-                onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
-              >
-                <Trophy className="w-[19px] h-[19px] text-white" />
-                Tournaments
-              </PageLink>
-              <PageLink
-                href="/analyze/openings"
-                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
-              >
-                <BookOpen className="w-[19px] h-[19px] text-white" />
-                Interactive Lessons
-              </PageLink>
-              <PageLink
-                href="/puzzles/solo"
-                onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
-              >
-                <Award className="w-[19px] h-[19px] text-white" />
-                Solo Chess
-              </PageLink>
-              <PageLink
-                href="/puzzles/coords"
-                onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
-              >
-                <Crosshair className="w-[19px] h-[19px] text-white" />
-                Coordinate Vision
-              </PageLink>
-              <PageLink
-                href="/analyze/editor"
-                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
-              >
-                <Edit3 className="w-[19px] h-[19px] text-white" />
-                Board Editor
-              </PageLink>
+                  <PageLink href="/play" onClick={() => { setActiveTab('play'); setPlaySubTab('bot'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Monitor className="w-4 h-4 text-white" /> Play Bots
+                  </PageLink>
+                  <PageLink href="/play/coach" onClick={() => { setActiveTab('play'); setPlaySubTab('coach'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <BookOpen className="w-4 h-4 text-white" /> Play Coach
+                  </PageLink>
+                  <PageLink href="/play/tournament" onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Trophy className="w-4 h-4 text-white" /> Tournaments
+                  </PageLink>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.08] pt-2.5">
+                <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Puzzles</div>
+                <div className="space-y-0.5">
+                  <PageLink href="/puzzles" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('standard'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Target className="w-4 h-4 text-white" /> Rated Puzzles
+                  </PageLink>
+                  <PageLink href="/puzzles/rush" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('rush'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Flame className="w-4 h-4 text-white" /> Puzzle Rush & Battle
+                  </PageLink>
+                  <PageLink href="/puzzles/solo" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Award className="w-4 h-4 text-white" /> Solo Chess
+                  </PageLink>
+                  <PageLink href="/puzzles/coords" onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Crosshair className="w-4 h-4 text-white" /> Coordinate Vision
+                  </PageLink>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.08] pt-2.5">
+                <div className="px-3 pb-1 text-[11px] font-semibold text-[#8F9EB5]">Learn & Analyze</div>
+                <div className="space-y-0.5">
+                  <PageLink href="/analyze" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('analysis'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Search className="w-4 h-4 text-white" /> Analysis & Review
+                  </PageLink>
+                  <PageLink href="/analyze/openings" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <BookOpen className="w-4 h-4 text-white" /> Interactive Lessons
+                  </PageLink>
+                  <PageLink href="/analyze/editor" onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <Edit3 className="w-4 h-4 text-white" /> Board Editor
+                  </PageLink>
+                  <PageLink to="history" onClick={() => { setActiveTab('history'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <History className="w-4 h-4 text-white" /> Game History
+                  </PageLink>
+                  <PageLink to="stats" onClick={() => { setActiveTab('stats'); setDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold text-white/90 hover:bg-[#111928]">
+                    <TrendingUp className="w-4 h-4 text-white" /> Stats & Gauntlet
+                  </PageLink>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.08] pt-2 space-y-0.5">
               <TapButton
                 onClick={() => updateSetting('uiTheme', settings.uiTheme === 'light' ? 'dark' : 'light')}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
@@ -8349,6 +8485,7 @@ function SlideOutDrawer() {
                 <span className={isOnline ? 'text-white font-semibold' : 'text-white font-semibold'}>
                   {isOnline ? 'Online · Offline Ready' : 'Offline Mode'}
                 </span>
+              </div>
               </div>
             </div>
           ) : (
@@ -9398,41 +9535,28 @@ function HomePage() {
   const {
     onlinePlayerName, ratings, selectedBot, dailyPuzzle, dailySolvedToday, dailyPuzzleState,
     launchDailyPuzzle, savedGames, history, gameStatus, gameMode, onlineOpponent,
-    setActiveTab, setPlaySubTab, loadPuzzle, filteredPuzzles,
+    setActiveTab, setPlaySubTab, setAnalyzeSubTab, setLibraryMode, loadLessonStep,
+    loadPuzzle, filteredPuzzles, startNewGame, setTimeControl, timeControl,
     unreadChatCount,
   } = useChess();
 
-  const quickModes = [
-    {
-      id: 'bot',
-      href: '/play',
-      title: 'Play vs Bot',
-      subtitle: `${selectedBot.name} (${selectedBot.elo}) · 6 personalities`,
-      action: () => { setActiveTab('play'); setPlaySubTab('bot'); },
-    },
-    {
-      id: 'online',
-      href: '/play/online',
-      title: 'Online & Play a Friend',
-      subtitle: 'Quick Match lobby or share an invite link',
-      action: () => { setActiveTab('play'); setPlaySubTab('online'); },
-    },
-    {
-      id: 'puzzles',
-      href: '/puzzles',
-      title: 'Puzzles & Battle',
-      subtitle: 'Rated tactics, Rush & 3-Min Puzzle Battle',
-      action: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); },
-    },
-    {
-      id: 'analyze',
-      href: '/analyze',
-      title: 'Analyze & Review',
-      subtitle: 'Stockfish 10 lines, Game Review & Openings',
-      action: () => { setActiveTab('analyze'); },
-    },
+  const quickTimePresets = [
+    { id: 'blitz3', label: '3 min' },
+    { id: 'blitz5', label: '5 min' },
+    { id: 'rapid10', label: '10 min' },
+    { id: 'rapid15', label: '15 | 10' },
   ];
+  const [homeTcId, setHomeTcId] = useState(timeControl?.id || 'rapid10');
 
+  const launchQuickPlay = () => {
+    const tc = TIME_CONTROLS.find((t) => t.id === homeTcId) || TIME_CONTROLS[4];
+    setTimeControl(tc);
+    setActiveTab('play');
+    setPlaySubTab('bot');
+    startNewGame({ mode: 'bot', bot: selectedBot, tc, color: 'auto', variant: 'standard' });
+  };
+
+  const lastGame = savedGames?.[0] || null;
   const ratingRows = [
     { label: 'Bullet', val: ratings?.bullet?.rating || 1200 },
     { label: 'Blitz', val: ratings?.blitz?.rating || 1200 },
@@ -9441,68 +9565,33 @@ function HomePage() {
   ];
 
   return (
-    <div className="w-full max-w-[960px] mx-auto space-y-6 py-2">
-      {/* Asymmetric Hero & Ratings Ledger */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        <div className="md:col-span-8 bg-[#172135] border border-white/[0.08] rounded-md p-6 flex flex-col justify-between gap-5">
-          <div className="space-y-2">
-            <div className="text-[13px] font-medium text-[#8F9EB5]">
-              {onlinePlayerName || 'Player'} · Veritas Chess
+    <div className="w-full max-w-[960px] mx-auto space-y-4 py-1">
+      {/* Compact Player Header */}
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded bg-[#172135] border border-white/[0.1] flex items-center justify-center text-[14px] font-bold text-white shrink-0">
+            {(onlinePlayerName || 'P').slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[15px] font-bold text-white truncate">{onlinePlayerName || 'Player'}</div>
+            <div className="text-[12px] text-[#8F9EB5] font-mono tabular-nums">
+              Blitz {ratings?.blitz?.rating || 1200} · Rapid {ratings?.rapid?.rating || 1200}
             </div>
-            <h1 className="font-display text-[28px] sm:text-[32px] font-bold text-white tracking-tight leading-[1.15]">
-              Play sharp chess. Review every move.
-            </h1>
-            <p className="text-[14px] text-[#8F9EB5] max-w-[46ch]">
-              Challenge calibrated bots, play friends with a direct room link, or drill rated tactics.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <PageLink
-              to="play"
-              onClick={() => { setActiveTab('play'); setPlaySubTab('bot'); }}
-              className="px-4 py-2.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[14px] inline-flex items-center gap-2"
-            >
-              <span>Play vs {selectedBot.name}</span>
-              <span aria-hidden="true">→</span>
-            </PageLink>
-            <PageLink
-              href="/play/online"
-              onClick={() => { setActiveTab('play'); setPlaySubTab('online'); }}
-              className="px-4 py-2.5 rounded border border-white/[0.14] hover:border-white/35 text-white font-semibold text-[14px]"
-            >
-              Online Match
-            </PageLink>
           </div>
         </div>
-
-        {/* Ratings Ledger (Flat hairline list, no nested cards) */}
-        <div className="md:col-span-4 bg-[#172135] border border-white/[0.08] rounded-md p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
-            <span className="text-[13px] font-semibold text-[#8F9EB5]">Ratings</span>
-            <PageLink
-              to="stats"
-              onClick={() => setActiveTab('stats')}
-              className="text-[12px] font-semibold text-white hover:underline"
-            >
-              Full Stats
-            </PageLink>
+        {dailyPuzzleState.streak > 0 && (
+          <div className="flex items-center gap-1.5 text-[13px] font-bold text-white font-mono tabular-nums">
+            <Flame className="w-4 h-4 text-white" />
+            <span>{dailyPuzzleState.streak}</span>
           </div>
-          <div className="divide-y divide-white/[0.08]">
-            {ratingRows.map((r) => (
-              <div key={r.label} className="py-2.5 flex items-center justify-between">
-                <span className="text-[14px] text-[#8F9EB5]">{r.label}</span>
-                <span className="font-mono text-[16px] font-semibold text-white tabular-nums">{r.val}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Active Game Resume Bar */}
       {history.length > 0 && gameStatus === 'playing' && (
-        <div className="bg-[#172135] border border-white/25 rounded-md px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-[#172135] border border-white/25 rounded-md px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-white flex items-center gap-2">
+            <div className="text-[14px] font-semibold text-white flex items-center gap-2">
               <span>Game in Progress</span>
               {unreadChatCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-white text-[#111928] text-[11px] font-bold tabular-nums">
@@ -9510,7 +9599,7 @@ function HomePage() {
                 </span>
               )}
             </div>
-            <div className="text-[13px] text-[#8F9EB5] truncate">
+            <div className="text-[12px] text-[#8F9EB5] truncate">
               {gameMode === 'bot'
                 ? `vs ${selectedBot.name} (${selectedBot.elo})`
                 : gameMode === 'online'
@@ -9522,93 +9611,184 @@ function HomePage() {
           <PageLink
             to="play"
             onClick={() => setActiveTab('play')}
-            className="px-4 py-2 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[14px] shrink-0"
+            className="px-3.5 py-1.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[13px] shrink-0"
           >
             Resume
           </PageLink>
         </div>
       )}
 
-      {/* Mode Index & Daily Puzzle (7/5 asymmetric split) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        <div className="md:col-span-7 bg-[#172135] border border-white/[0.08] rounded-md divide-y divide-white/[0.08]">
-          {quickModes.map((m) => (
-            <PageLink
-              key={m.id}
-              href={m.href}
-              onClick={m.action}
-              className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-[#1E2B44]/60 transition-colors first:rounded-t-md last:rounded-b-md"
-            >
-              <div className="min-w-0">
-                <div className="font-display text-[16px] font-semibold text-white">{m.title}</div>
-                <div className="text-[13px] text-[#8F9EB5] mt-0.5">{m.subtitle}</div>
-              </div>
-              <span className="text-[#8F9EB5] text-[16px] shrink-0" aria-hidden="true">→</span>
-            </PageLink>
-          ))}
+      {/* Top Grid: Quick Start + Direct Mode Launchers */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+        <div className="md:col-span-7 bg-[#172135] border border-white/[0.08] rounded-md p-4 flex flex-col justify-between gap-3.5">
+          <div className="flex items-center justify-between">
+            <span className="font-display text-[16px] font-bold text-white">Quick Play</span>
+            <span className="text-[12px] text-[#8F9EB5]">vs {selectedBot.name} ({selectedBot.elo})</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {quickTimePresets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setHomeTcId(preset.id)}
+                className={`py-2 rounded text-[13px] font-semibold border transition-colors ${
+                  homeTcId === preset.id
+                    ? 'bg-[#243452] border-white/40 text-white'
+                    : 'bg-[#111928]/60 border-white/[0.08] text-[#8F9EB5] hover:text-white'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <TapButton
+            onClick={launchQuickPlay}
+            className="w-full py-2.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[15px]"
+          >
+            Start Game
+          </TapButton>
         </div>
 
-        {/* Daily Puzzle */}
-        <div className="md:col-span-5 bg-[#172135] border border-white/[0.08] rounded-md p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-              <span className="text-[13px] font-semibold text-[#8F9EB5]">Daily Puzzle</span>
-              {dailyPuzzleState.streak > 0 && (
-                <span className="font-mono text-[12px] font-semibold text-white">
-                  {dailyPuzzleState.streak}d streak
-                </span>
-              )}
-            </div>
-            <div className="font-display text-[18px] font-bold text-white pt-1">{dailyPuzzle.title}</div>
-            <div className="text-[13px] text-[#8F9EB5]">
-              {dailyPuzzle.theme} · Rating {dailyPuzzle.rating}
-            </div>
-          </div>
-          <PageLink
-            to="puzzles"
-            onClick={launchDailyPuzzle}
-            className={`w-full py-2.5 rounded font-bold text-[14px] text-center block ${
-              dailySolvedToday
-                ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
-                : 'bg-white hover:bg-[#E8ECF4] text-[#111928]'
-            }`}
-          >
-            {dailySolvedToday ? 'Solved Today · View Again' : 'Solve Today’s Puzzle'}
-          </PageLink>
+        {/* 4 Direct Launch Rows */}
+        <div className="md:col-span-5 bg-[#172135] border border-white/[0.08] rounded-md divide-y divide-white/[0.08]">
+          {[
+            { href: '/play/online', label: 'Play Online', sub: 'Quick Match & Friend Link', icon: Share2, fn: () => { setActiveTab('play'); setPlaySubTab('online'); } },
+            { href: '/play', label: 'Play Bots', sub: '6 calibrated personalities', icon: Monitor, fn: () => { setActiveTab('play'); setPlaySubTab('bot'); } },
+            { href: '/play/coach', label: 'Play Coach', sub: 'Live move feedback & hints', icon: BookOpen, fn: () => { setActiveTab('play'); setPlaySubTab('coach'); } },
+            { href: '/puzzles', label: 'Puzzles & Rush', sub: `Rated ${ratings?.puzzle?.rating || 1200} · 3-Min Battle`, icon: Target, fn: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); } },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <PageLink
+                key={item.label}
+                href={item.href}
+                onClick={item.fn}
+                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#1E2B44]/60 transition-colors first:rounded-t-md last:rounded-b-md"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 text-white shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
+                    <div className="text-[12px] text-[#8F9EB5] truncate">{item.sub}</div>
+                  </div>
+                </div>
+                <span className="text-[#8F9EB5] text-[14px] shrink-0" aria-hidden="true">→</span>
+              </PageLink>
+            );
+          })}
         </div>
       </div>
 
-      {/* Recent Games */}
-      <div className="bg-[#172135] border border-white/[0.08] rounded-md p-5">
-        <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-          <span className="text-[13px] font-semibold text-[#8F9EB5]">Recent Games</span>
-          <PageLink
-            to="history"
-            onClick={() => setActiveTab('history')}
-            className="text-[12px] font-semibold text-white hover:underline"
-          >
-            View All
-          </PageLink>
+      {/* Visual Mini-Board Spotlight Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Daily Puzzle with Mini Board */}
+        <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
+          <MiniBoardPreview fen={dailyPuzzle.fen} size={86} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-[#8F9EB5]">Daily Puzzle</span>
+              <span className="font-mono text-[12px] text-white tabular-nums">{ratings?.puzzle?.rating || 1200}</span>
+            </div>
+            <div className="font-display text-[15px] font-bold text-white truncate">{dailyPuzzle.title}</div>
+            <PageLink
+              to="puzzles"
+              onClick={launchDailyPuzzle}
+              className={`w-full py-1.5 rounded font-bold text-[13px] text-center block ${
+                dailySolvedToday
+                  ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
+                  : 'bg-white hover:bg-[#E8ECF4] text-[#111928]'
+              }`}
+            >
+              {dailySolvedToday ? 'Solved · View Again' : 'Solve Puzzle'}
+            </PageLink>
+          </div>
         </div>
-        {savedGames.length === 0 ? (
-          <div className="text-[13px] text-[#8F9EB5] pt-3">
-            No completed games yet. Start a match to track your progress.
+
+        {/* Last Game Review or Interactive Lesson with Mini Board */}
+        {lastGame ? (
+          <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
+            <MiniBoardPreview fen={lastGame.finalFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'} size={86} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-[#8F9EB5]">Last Game</span>
+                <span className="font-mono text-[12px] font-bold text-white">
+                  {lastGame.userOutcome === 'win' ? 'Win' : lastGame.userOutcome === 'loss' ? 'Loss' : 'Draw'}
+                </span>
+              </div>
+              <div className="font-display text-[15px] font-bold text-white truncate">vs {lastGame.opponent}</div>
+              <PageLink
+                to="history"
+                onClick={() => setActiveTab('history')}
+                className="w-full py-1.5 rounded bg-[#243452] hover:bg-[#2D4063] text-white font-bold text-[13px] text-center block"
+              >
+                Review Games
+              </PageLink>
+            </div>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.08]">
-            {savedGames.slice(0, 4).map((g) => (
-              <div key={g.id} className="py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                <div className="min-w-0 truncate">
-                  <span className="font-semibold text-white">{g.opponent}</span>
-                  <span className="text-[#8F9EB5]"> · {g.timeControl}</span>
+          <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
+            <MiniBoardPreview fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" size={86} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="text-[12px] font-semibold text-[#8F9EB5]">Interactive Lessons</div>
+              <div className="font-display text-[15px] font-bold text-white truncate">Opening Principles</div>
+              <PageLink
+                href="/analyze/openings"
+                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
+                className="w-full py-1.5 rounded bg-[#243452] hover:bg-[#2D4063] text-white font-bold text-[13px] text-center block"
+              >
+                Start Lesson
+              </PageLink>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Grid: Recent Games & 2x2 Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-7 bg-[#172135] border border-white/[0.08] rounded-md p-4">
+          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
+            <span className="text-[13px] font-semibold text-[#8F9EB5]">Game History</span>
+            <PageLink to="history" onClick={() => setActiveTab('history')} className="text-[12px] font-semibold text-white hover:underline">
+              View All
+            </PageLink>
+          </div>
+          {savedGames.length === 0 ? (
+            <div className="text-[13px] text-[#8F9EB5] pt-3">No completed games yet.</div>
+          ) : (
+            <div className="divide-y divide-white/[0.08]">
+              {savedGames.slice(0, 4).map((g) => (
+                <div key={g.id} className="py-2 flex items-center justify-between gap-3 text-[13px]">
+                  <div className="min-w-0 truncate">
+                    <span className="font-semibold text-white">{g.opponent}</span>
+                    <span className="text-[#8F9EB5]"> · {g.timeControl}</span>
+                  </div>
+                  <span className={`w-6 h-6 rounded flex items-center justify-center font-mono text-[12px] font-bold shrink-0 ${
+                    g.userOutcome === 'win' ? 'bg-white text-[#111928]' : 'bg-[#111928]/70 text-[#8F9EB5] border border-white/[0.08]'
+                  }`}>
+                    {g.userOutcome === 'win' ? '+' : g.userOutcome === 'loss' ? '−' : '='}
+                  </span>
                 </div>
-                <span className="font-mono text-[12px] font-semibold text-white shrink-0 tabular-nums">
-                  {g.userOutcome === 'win' ? 'Win' : g.userOutcome === 'loss' ? 'Loss' : 'Draw'}
-                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="md:col-span-5 bg-[#172135] border border-white/[0.08] rounded-md p-4">
+          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
+            <span className="text-[13px] font-semibold text-[#8F9EB5]">Stats</span>
+            <PageLink to="stats" onClick={() => setActiveTab('stats')} className="text-[12px] font-semibold text-white hover:underline">
+              Details
+            </PageLink>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 pt-3">
+            {ratingRows.map((r) => (
+              <div key={r.label} className="bg-[#111928]/60 border border-white/[0.08] rounded px-3 py-2">
+                <div className="text-[12px] text-[#8F9EB5]">{r.label}</div>
+                <div className="font-mono text-[16px] font-bold text-white tabular-nums mt-0.5">{r.val}</div>
               </div>
             ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
