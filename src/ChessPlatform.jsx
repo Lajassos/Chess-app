@@ -4587,7 +4587,7 @@ function ChessProvider({ children }) {
         savedPositions, savePositionBookmark, deletePositionBookmark,
         onlineRoomCode, setOnlineRoomCode, onlineConnected, onlineStatus,
         onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
-        onlineOpponent, onlineDrawOffer, respondDrawOffer, onlineTakebackOffer, respondTakebackOffer, spectatorCount, onlineTakebackOffer, respondTakebackOffer, onlinePlayers, spectatorCount,
+        onlineOpponent, onlineDrawOffer, respondDrawOffer, onlineTakebackOffer, respondTakebackOffer, onlinePlayers, spectatorCount,
         onlineRematchOffer, handleOnlineRematch,
         onlineChat, sendOnlineChat, unreadChatCount, setUnreadChatCount,
         lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
