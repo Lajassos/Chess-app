@@ -6010,7 +6010,7 @@ function PlayPanel() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[15px] font-bold">{p.name}</span>
-                          <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#111928]/60 text-white uppercase font-bold">
+                          <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#111928]/60 text-white capitalize font-semibold">
                             {p.format}
                           </span>
                         </div>
@@ -6636,7 +6636,7 @@ function PlayPanel() {
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-[#8F9EB5] font-semibold">Minutes: <strong className="text-white">{customTcMins}</strong></span>
                 <span className="text-[#8F9EB5] font-semibold">Inc: <strong className="text-white">{customTcInc}s</strong></span>
-                <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white text-[12px] font-bold uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white text-[12px] font-semibold capitalize">
                   {categorizeTimeControl(customTcMins * 60, customTcInc)}
                 </span>
               </div>
@@ -7739,7 +7739,7 @@ function AnalyzePanel() {
                         <div>
                           <span className="text-[#8F9EB5] mr-1.5">{Math.ceil(m.ply / 2)}.</span>
                           <span className="font-bold text-white mr-1.5">{m.san}</span>
-                          <span className="uppercase text-[12px] font-bold text-white">{m.badge}</span>
+                          <span className="capitalize text-[12px] font-semibold text-white">{m.badge}</span>
                         </div>
                         {m.bestUci && m.badge !== 'brilliant' && (
                           <TapButton
@@ -8462,7 +8462,7 @@ function SlideOutDrawer() {
                   <Sliders className="w-[19px] h-[19px] text-white" />
                   {settings.uiTheme === 'light' ? 'Dark Slate UI' : 'Light Ivory UI'}
                 </span>
-                <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#111928]/60 border border-white/[0.08] text-white uppercase">
+                <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#111928]/60 border border-white/[0.08] text-white font-medium">
                   {settings.uiTheme === 'light' ? 'Light' : 'Dark'}
                 </span>
               </TapButton>
@@ -8784,6 +8784,7 @@ function StatsPage() {
     setSelectedBot, setPlaySubTab, setActiveTab, startNewGame,
     setPuzzleSubTab, setAnalyzeSubTab, setLibraryMode, loadLessonStep, importPgnOrFen, runGameReview,
   } = useChess();
+
   const favoriteOpening = useMemo(() => {
     const counts = {};
     (savedGames || []).forEach((g) => {
@@ -8806,6 +8807,7 @@ function StatsPage() {
       return { lbl, key, active: (activityDays || []).includes(key), isToday: idx === dayOfWeek };
     });
   }, [activityDays]);
+
   const lastGame = savedGames?.[0] || null;
   const quickControls = TIME_CONTROLS.filter((t) => ['10+0', '15+10', '5+0', '3+0'].includes(t.id));
 
@@ -8827,39 +8829,38 @@ function StatsPage() {
   ).length;
 
   return (
-    <div className="w-full max-w-[960px] mx-auto space-y-4 animate-subtab-fade">
-      {/* Header Summary Card */}
-      <div className="bg-[#172135] border border-white/[0.08] rounded-[6px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="w-full max-w-[960px] mx-auto space-y-5 py-1 animate-subtab-fade">
+      {/* Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-white/[0.1]">
         <div>
-          <div className="text-[13px] tracking-normal font-bold text-white">Performance Hub</div>
-          <h1 className="text-[20px] font-bold text-white tracking-tight">Ratings, Gauntlet & Milestones</h1>
-          <p className="text-[14px] text-[#8F9EB5] mt-0.5">
-            {totalGames} saved {totalGames === 1 ? 'game' : 'games'} · {wins}W / {draws}D / {losses}L ({winPct}% win rate) · {botsDefeated}/{BOTS.length} bots defeated
+          <h1 className="font-display text-[22px] font-bold text-white tracking-tight">Performance & Gauntlet</h1>
+          <p className="text-[13px] text-[#8F9EB5] mt-1 tabular-nums">
+            {totalGames} saved {totalGames === 1 ? 'game' : 'games'}, {wins}W / {draws}D / {losses}L ({winPct}% win rate), {botsDefeated} of {BOTS.length} bots defeated
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <TapButton
             onClick={launchDailyPuzzle}
-            className="px-3 py-2 rounded-md bg-[#111928]/60 hover:bg-[#1E2B44] border border-white/[0.08] text-white text-[14px] font-semibold flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded bg-[#172135] hover:bg-[#243452] border border-white/[0.1] text-white text-[13px] font-semibold flex items-center gap-1.5"
           >
-            <Calendar className="w-[17px] h-[17px] text-white" />
-            {dailySolvedToday ? 'Daily Solved ✓' : 'Daily Puzzle'}
+            <Calendar className="w-4 h-4 text-white" />
+            {dailySolvedToday ? 'Daily Solved' : 'Daily Puzzle'}
           </TapButton>
           <TapButton
-            onClick={() => { setActiveTab('play'); }}
-            className="px-3.5 py-2 rounded-md bg-white hover:bg-[#E8ECF4] text-[#111928] text-[14px] font-bold flex items-center gap-1.5"
+            onClick={() => setActiveTab('play')}
+            className="px-3.5 py-1.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold flex items-center gap-1.5"
           >
-            <Play className="w-[17px] h-[17px] fill-current" />
+            <Play className="w-4 h-4 fill-current" />
             Play Now
           </TapButton>
         </div>
       </div>
 
-      {/* Quick-Start & Weekly Activity Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-        <div className="md:col-span-2 bg-[#172135] border border-white/[0.08] rounded-lg p-3 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] tracking-normal font-bold text-[#8F9EB5]">Quick Launch</span>
+      {/* Unified Quick Launch & Weekly Activity Stage */}
+      <div className="bg-[#172135] border border-white/[0.1] rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+        <div className="md:col-span-8 p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-display text-[14px] font-bold text-white">Quick Launch</span>
             {lastGame && (
               <button
                 type="button"
@@ -8870,13 +8871,13 @@ function StatsPage() {
                     setTimeout(() => runGameReview(), 120);
                   }
                 }}
-                className="text-[13px] font-semibold text-white hover:underline truncate max-w-[240px]"
+                className="text-[12px] font-medium text-[#8F9EB5] hover:text-white truncate max-w-[240px]"
               >
-                Review Last: vs {lastGame.opponent} ({lastGame.result}) →
+                Review vs {lastGame.opponent} ({lastGame.result})
               </button>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-4 gap-2">
             {quickControls.map((tc) => (
               <TapButton
                 key={tc.id}
@@ -8885,7 +8886,7 @@ function StatsPage() {
                   setActiveTab('play');
                   startNewGame({ mode: 'bot', tc });
                 }}
-                className="py-2 px-2 rounded-md bg-[#111928]/60 hover:bg-[#1E2B44] border border-white/[0.08] hover:border-white/60 text-center"
+                className="py-2 px-2 rounded bg-[#111928]/60 hover:bg-[#243452] border border-white/[0.08] text-center"
               >
                 <div className="text-[15px] font-bold text-white tabular-nums">{tc.label}</div>
                 <div className="text-[12px] text-[#8F9EB5] capitalize">{tc.category}</div>
@@ -8894,27 +8895,27 @@ function StatsPage() {
           </div>
         </div>
 
-        <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3 flex flex-col justify-between gap-2">
+        <div className="md:col-span-4 p-4 flex flex-col justify-between gap-3 bg-[#111928]/30">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] tracking-normal font-bold text-[#8F9EB5]">This Week</span>
-            <span className="text-[13px] font-bold text-white tabular-nums">
+            <span className="font-display text-[14px] font-bold text-white">This Week</span>
+            <span className="text-[12px] font-semibold text-[#8F9EB5] tabular-nums">
               {weekDays.filter((d) => d.active).length}/7 active
             </span>
           </div>
           <div className="grid grid-cols-7 gap-1">
             {weekDays.map((d, idx) => (
               <div key={idx} className="flex flex-col items-center gap-1">
-                <span className={`text-[12px] font-bold ${d.isToday ? 'text-white' : 'text-[#8F9EB5]'}`}>{d.lbl}</span>
+                <span className={`text-[11px] font-semibold ${d.isToday ? 'text-white' : 'text-[#8F9EB5]'}`}>{d.lbl}</span>
                 <div
-                  className={`w-6 h-6 rounded-md flex items-center justify-center border text-[13px] font-bold ${
+                  className={`w-6 h-6 rounded flex items-center justify-center border text-[12px] font-bold ${
                     d.active
                       ? 'bg-white border-white text-[#111928]'
                       : d.isToday
-                      ? 'bg-[#111928]/60 border-white/60 text-[#8F9EB5]'
+                      ? 'bg-[#111928]/60 border-white/50 text-[#8F9EB5]'
                       : 'bg-[#111928]/60 border-white/[0.08] text-[#8F9EB5]'
                   }`}
                 >
-                  {d.active ? '✓' : '·'}
+                  {d.active ? '✓' : ''}
                 </div>
               </div>
             ))}
@@ -8922,35 +8923,8 @@ function StatsPage() {
         </div>
       </div>
 
-      {/* 2026 Career Recap */}
-      <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="text-[12px] tracking-normal font-bold text-white">2026 Career Recap</div>
-          <div className="text-[16px] font-bold text-white">
-            Favorite Opening: <span className="text-white">{favoriteOpening}</span>
-          </div>
-          <div className="text-[13px] text-[#8F9EB5]">
-            Lessons: {lessonsDone.length}/{LESSONS.length} · Solo Chess: {soloSolvedIds.length}/{SOLO_PUZZLES.length} · Coord Best: {coordBest} · Trophies: {tournamentTrophies.length}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <TapButton
-            onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
-            className="px-3 py-1.5 rounded-md bg-[#111928]/60 hover:bg-[#1E2B44] border border-white/[0.08] text-white text-[13px] font-semibold"
-          >
-            Open Lessons
-          </TapButton>
-          <TapButton
-            onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); }}
-            className="px-3 py-1.5 rounded-md bg-[#111928]/60 hover:bg-[#1E2B44] border border-white/[0.08] text-white text-[13px] font-semibold"
-          >
-            Solo Chess
-          </TapButton>
-        </div>
-      </div>
-
-      {/* Rating Cards with Sparklines */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {/* Unified Rating Strip with Navy & White Sparklines */}
+      <div className="bg-[#172135] border border-white/[0.08] rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
         {pools.map(({ key, label, icon: Icon }) => {
           const data = ratings[key] || { rating: 1200, games: 0, history: [1200] };
           const hist = data.history && data.history.length > 0 ? data.history : [data.rating];
@@ -8967,24 +8941,24 @@ function StatsPage() {
           });
           const linePts = hist.length === 1 ? `0,${pts[0].split(',')[1]} 100,${pts[0].split(',')[1]}` : pts.join(' ');
           return (
-            <div key={key} className="bg-[#172135] border border-white/[0.08] rounded-lg p-3 space-y-2">
+            <div key={key} className="p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold tracking-normal text-[#8F9EB5] flex items-center gap-1.5">
+                <span className="text-[13px] font-semibold text-[#8F9EB5] flex items-center gap-1.5">
                   <Icon className="w-3.5 h-3.5 text-white" />
                   {label}
                 </span>
                 {hist.length > 1 && delta !== 0 && (
-                  <span className={`text-[13px] font-bold tabular-nums ${delta > 0 ? 'text-white' : 'text-white'}`}>
+                  <span className="text-[12px] font-semibold text-white tabular-nums">
                     {delta > 0 ? `+${delta}` : delta}
                   </span>
                 )}
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[24px] font-extrabold text-white tabular-nums leading-none">{data.rating}</span>
+                <span className="text-[22px] font-bold text-white tabular-nums leading-none">{data.rating}</span>
                 <span className="text-[12px] text-[#8F9EB5] tabular-nums">Peak {peak}</span>
               </div>
-              <svg viewBox="0 0 100 32" className="w-full h-8 overflow-visible">
-                <polyline fill="none" stroke="#C8A96E" strokeWidth="1.8" points={linePts} />
+              <svg viewBox="0 0 100 32" className="w-full h-7 overflow-visible">
+                <polyline fill="none" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="1.6" points={linePts} />
               </svg>
               <div className="text-[12px] text-[#8F9EB5]">{data.games || 0} rated {data.games === 1 ? 'session' : 'sessions'}</div>
             </div>
@@ -8992,49 +8966,75 @@ function StatsPage() {
         })}
       </div>
 
-      {/* Training Milestones */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3">
-          <div className="text-[12px] font-bold text-[#8F9EB5]">Daily Streak</div>
+      {/* Hairline Training Milestones & Career Recap */}
+      <div className="bg-[#172135] border border-white/[0.08] rounded-lg grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+        <div className="p-3.5">
+          <div className="text-[12px] text-[#8F9EB5]">Daily Streak</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{dailyPuzzleState.streak}d</div>
-          <div className="text-[12px] text-[#8F9EB5]">Best {dailyPuzzleState.bestStreak || dailyPuzzleState.streak}d · Today: {dailyPuzzle.theme}</div>
+          <div className="text-[12px] text-[#8F9EB5] mt-0.5">Best {dailyPuzzleState.bestStreak || dailyPuzzleState.streak}d</div>
         </div>
-        <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3">
-          <div className="text-[12px] font-bold text-[#8F9EB5]">3-Min Rush Best</div>
+        <div className="p-3.5">
+          <div className="text-[12px] text-[#8F9EB5]">3-Min Rush</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{rushBests.timed || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
-            Play Rush →
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-medium hover:underline mt-0.5">
+            Play Rush
           </button>
         </div>
-        <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3">
-          <div className="text-[12px] font-bold text-[#8F9EB5]">Survival Rush Best</div>
+        <div className="p-3.5">
+          <div className="text-[12px] text-[#8F9EB5]">Survival Rush</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{rushBests.survival || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
-            Play Survival →
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-medium hover:underline mt-0.5">
+            Play Survival
           </button>
         </div>
-        <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-3">
-          <div className="text-[12px] font-bold text-[#8F9EB5]">Coords 30s Best</div>
+        <div className="p-3.5">
+          <div className="text-[12px] text-[#8F9EB5]">Coords 30s</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{coordBest || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('coords'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
-            Train Coords →
+          <button type="button" onClick={() => { setPuzzleSubTab('coords'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-medium hover:underline mt-0.5">
+            Train Coords
           </button>
         </div>
       </div>
 
-      {/* Bot Gauntlet Ladder */}
-      <div className="bg-[#172135] border border-white/[0.08] rounded-[6px] p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-[13px] tracking-normal font-bold text-white">Bot Gauntlet</div>
-            <div className="text-[15px] text-white/90">Defeat each personality to complete the ladder</div>
+      {/* Career Summary Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-y border-white/[0.08]">
+        <div>
+          <div className="font-display text-[15px] font-bold text-white">
+            Favorite Opening: {favoriteOpening}
           </div>
-          <div className="px-2.5 py-1 rounded bg-[#111928]/60 border border-white/[0.08] text-[14px] font-bold text-white tabular-nums">
-            {botsDefeated} / {BOTS.length}
+          <div className="text-[13px] text-[#8F9EB5] mt-0.5 tabular-nums">
+            Lessons {lessonsDone.length}/{LESSONS.length}, Solo Chess {soloSolvedIds.length}/{SOLO_PUZZLES.length}, Trophies {tournamentTrophies.length}
           </div>
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <TapButton
+            onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
+            className="px-3 py-1.5 rounded bg-[#172135] hover:bg-[#243452] border border-white/[0.08] text-white text-[13px] font-semibold"
+          >
+            Open Lessons
+          </TapButton>
+          <TapButton
+            onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); }}
+            className="px-3 py-1.5 rounded bg-[#172135] hover:bg-[#243452] border border-white/[0.08] text-white text-[13px] font-semibold"
+          >
+            Solo Chess
+          </TapButton>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {/* Bot Gauntlet Ladder */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-[16px] font-bold text-white">Bot Gauntlet</h2>
+            <p className="text-[13px] text-[#8F9EB5]">Defeat each personality to complete the ladder</p>
+          </div>
+          <span className="text-[14px] font-bold text-white tabular-nums">
+            {botsDefeated} / {BOTS.length}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {BOTS.map((bot) => {
             const botGames = savedGames.filter((g) => g.opponent === `${bot.name} (${bot.elo})`);
             const bw = botGames.filter((g) => g.userOutcome === 'win').length;
@@ -9044,30 +9044,30 @@ function StatsPage() {
             return (
               <div
                 key={bot.id}
-                className={`p-3 rounded-lg border flex flex-col justify-between gap-2.5 ${
-                  defeated ? 'bg-[#111928]/60 border-white/55' : 'bg-[#111928]/60 border-white/[0.08]'
+                className={`p-3.5 rounded-lg bg-[#172135] border flex flex-col justify-between gap-2.5 ${
+                  defeated ? 'border-white/50' : 'border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <img src={bot.avatar} alt={bot.name} className="w-10 h-10 rounded-md object-cover shrink-0 border border-white/[0.08]" />
+                    <img src={bot.avatar} alt={bot.name} className="w-10 h-10 rounded object-cover shrink-0 border border-white/[0.08]" />
                     <div className="min-w-0">
                       <div className="text-[15px] font-bold text-white flex items-center gap-1.5">
                         <span>{bot.name}</span>
-                        <span className="text-[13px] font-mono text-[#8F9EB5]">{bot.elo}</span>
+                        <span className="text-[13px] font-medium text-[#8F9EB5] tabular-nums">{bot.elo}</span>
                       </div>
-                      <div className="text-[13px] text-[#8F9EB5]">{bot.style}</div>
+                      <div className="text-[12px] text-[#8F9EB5]">{bot.style}</div>
                     </div>
                   </div>
                   {defeated && (
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-white text-[12px] font-bold shrink-0">
-                      Defeated ✓
+                    <span className="px-2 py-0.5 rounded bg-white text-[#111928] text-[11px] font-bold shrink-0">
+                      Defeated
                     </span>
                   )}
                 </div>
                 <p className="text-[13px] text-[#8F9EB5] leading-snug">{bot.description}</p>
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
-                  <span className="text-[13px] text-[#8F9EB5] tabular-nums">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <span className="text-[12px] text-[#8F9EB5] tabular-nums">
                     {botGames.length > 0 ? `${bw}W – ${bd}D – ${bl}L` : 'No games yet'}
                   </span>
                   <TapButton
@@ -9241,10 +9241,11 @@ function MobileBottomNav() {
               setActiveTab(item.id);
               if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold transition-colors ${
               active ? 'text-white' : 'text-[#8F9EB5]'
             }`}
           >
+            {active && <span className="absolute top-0 inset-x-3 h-[2px] bg-white" />}
             <div className="relative">
               <Icon className="w-4 h-4" />
               {item.id === 'play' && unreadChatCount > 0 && (
@@ -9315,7 +9316,7 @@ function GameOverModal() {
 
         <div className="p-5 space-y-4 text-center">
           <div>
-            <h2 className="text-[22px] font-bold text-white tracking-tight">{title}</h2>
+            <h2 className="font-display text-[22px] font-bold text-white tracking-tight">{title}</h2>
             <p className="text-[14px] text-[#8F9EB5] mt-0.5 tracking-normal font-semibold">{gameResult.reason}</p>
           </div>
 
@@ -9341,21 +9342,21 @@ function GameOverModal() {
           </div>
 
           {/* Compact Match Facts */}
-          <div className="grid grid-cols-3 gap-1.5 text-center">
-            <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md py-2 px-1.5">
-              <div className="text-[12px] text-[#8F9EB5] font-semibold">Moves</div>
+          <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md grid grid-cols-3 divide-x divide-white/[0.08] text-center">
+            <div className="py-2 px-1.5">
+              <div className="text-[12px] text-[#8F9EB5] font-medium">Moves</div>
               <div className="text-[16px] font-bold text-white tabular-nums mt-0.5">{moveCount}</div>
             </div>
-            <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md py-2 px-1.5">
-              <div className="text-[12px] text-[#8F9EB5] font-semibold">Opening</div>
+            <div className="py-2 px-1.5">
+              <div className="text-[12px] text-[#8F9EB5] font-medium">Opening</div>
               <div className="text-[16px] font-bold text-white tabular-nums mt-0.5 truncate">{openingInfo?.eco || 'Std'}</div>
             </div>
-            <div className="bg-[#111928]/60 border border-white/[0.08] rounded-md py-2 px-1.5">
-              <div className="text-[12px] text-[#8F9EB5] font-semibold capitalize">{cat}</div>
+            <div className="py-2 px-1.5">
+              <div className="text-[12px] text-[#8F9EB5] font-medium capitalize">{cat}</div>
               <div className="text-[16px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
                 <span className="text-white">{curRating ?? '—'}</span>
                 {lastRatingDelta != null && (
-                  <span className={`text-[13px] font-bold ${lastRatingDelta >= 0 ? 'text-white' : 'text-white'}`}>
+                  <span className="text-[13px] font-semibold text-[#8F9EB5]">
                     {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
                   </span>
                 )}
