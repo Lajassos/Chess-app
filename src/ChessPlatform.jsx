@@ -5088,24 +5088,72 @@ function AnalyzePanel() {
                   </div>
                 </div>
 
-                {/* Clickable Evaluation Advantage Graph */}
-                <div className="bg-[#121B2C] p-2 rounded-[4px] border border-[#26354F]">
-                  <svg viewBox="0 0 240 60" className="w-full h-14 cursor-pointer">
-                    <line x1="0" y1="30" x2="240" y2="30" stroke="#2B3C59" strokeWidth="1" />
-                    <polyline
-                      fill="none"
-                      stroke="#C8A96E"
-                      strokeWidth="2"
-                      points={reviewData.evals
-                        .map((ev, i) => {
-                          const x = (i / Math.max(1, reviewData.evals.length - 1)) * 240;
-                          const y = 30 - (Math.max(-800, Math.min(800, ev)) / 800) * 26;
-                          return `${x},${y}`;
-                        })
-                        .join(' ')}
-                    />
-                  </svg>
-                </div>
+                {/* Interactive Evaluation Advantage Graph */}
+                {(() => {
+                  const evals = reviewData.evals || [0];
+                  const total = Math.max(1, evals.length - 1);
+                  const pts = evals.map((ev, i) => {
+                    const x = (i / total) * 240;
+                    const y = 32 - (Math.max(-800, Math.min(800, ev)) / 800) * 26;
+                    return { x, y, ev, i };
+                  });
+                  const linePts = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                  const areaPts = `0,32 ${linePts} 240,32`;
+                  const clampedPly = Math.max(0, Math.min(evals.length - 1, viewPly));
+                  const curPt = pts[clampedPly] || pts[0];
+                  const curEv = curPt ? curPt.ev : 0;
+                  const evText = curEv >= 0 ? `+${(curEv / 100).toFixed(1)}` : (curEv / 100).toFixed(1);
+                  const handleScrub = (e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    if (!rect.width) return;
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    const targetPly = Math.round(ratio * total);
+                    setViewPly(targetPly);
+                  };
+                  return (
+                    <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-semibold">
+                        <span className="text-[#8F9EB5] uppercase tracking-wider">Eval Graph · Tap to Jump</span>
+                        <span className="text-[#F3F1E7] tabular-nums">
+                          {clampedPly === 0 ? 'Start' : `Ply ${clampedPly}`} ·{' '}
+                          <strong className={curEv >= 50 ? 'text-white' : curEv <= -50 ? 'text-[#8F9EB5]' : 'text-[#C8A96E]'}>
+                            {evText}
+                          </strong>
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 240 64"
+                        className="w-full h-16 cursor-pointer touch-none select-none"
+                        onPointerDown={handleScrub}
+                        onPointerMove={(e) => { if (e.buttons === 1) handleScrub(e); }}
+                      >
+                        <defs>
+                          <linearGradient id="evalAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#F3F1E7" stopOpacity="0.28" />
+                            <stop offset="50%" stopColor="#C8A96E" stopOpacity="0.06" />
+                            <stop offset="100%" stopColor="#090F1A" stopOpacity="0.45" />
+                          </linearGradient>
+                        </defs>
+                        <line x1="0" y1="32" x2="240" y2="32" stroke="#2B3C59" strokeWidth="1" strokeDasharray="2 2" />
+                        <polygon fill="url(#evalAreaGrad)" points={areaPts} />
+                        <polyline fill="none" stroke="#C8A96E" strokeWidth="1.8" points={linePts} />
+                        {reviewData.moves
+                          .filter((m) => ['blunder', 'mistake', 'brilliant'].includes(m.badge) && pts[m.ply])
+                          .map((m) => {
+                            const mp = pts[m.ply];
+                            const col = m.badge === 'blunder' ? '#ef4444' : m.badge === 'mistake' ? '#f59e0b' : '#38bdf8';
+                            return <circle key={m.ply} cx={mp.x} cy={mp.y} r="2.4" fill={col} />;
+                          })}
+                        {curPt && (
+                          <>
+                            <line x1={curPt.x} y1="2" x2={curPt.x} y2="62" stroke="#F3F1E7" strokeWidth="1" strokeOpacity="0.55" />
+                            <circle cx={curPt.x} cy={curPt.y} r="3.4" fill="#F3F1E7" stroke="#121B2C" strokeWidth="1.2" />
+                          </>
+                        )}
+                      </svg>
+                    </div>
+                  );
+                })()}
 
                 {/* Retry Mistake Drill */}
                 {retryState && (
