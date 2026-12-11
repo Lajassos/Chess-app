@@ -55,6 +55,7 @@ import {
   Trophy,
   Compass,
   PenTool,
+  Calendar,
 } from 'lucide-react';
 
 // ============================================================================
@@ -882,6 +883,27 @@ const PUZZLES = [
   { id: 'p45', title: 'Knight Fork Tempo', rating: 1920, theme: 'Fork', fen: '2r1k3/8/8/3N4/8/8/8/4K3 w - - 0 1', moves: ['d5c7'] },
   { id: 'p46', title: 'Endgame Rook Cut', rating: 2050, theme: 'Endgame', fen: '8/8/8/4k3/8/4P3/4K3/R7 w - - 0 1', moves: ['a1a4'] },
 ];
+
+function getLocalDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getYesterdayDateKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getLocalDateKey(d);
+}
+
+function getDailyPuzzle(dateKey = getLocalDateKey()) {
+  let hash = 0;
+  for (let i = 0; i < dateKey.length; i++) {
+    hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
+  }
+  return PUZZLES[hash % PUZZLES.length] || PUZZLES[0];
+}
 
 // ============================================================================
 // PHYSICALLY-MODELED WEB AUDIO FOLEY ENGINE
@@ -1915,6 +1937,19 @@ function ChessProvider({ children }) {
   const [rushScore, setRushScore] = useState(0);
   const [rushLog, setRushLog] = useState([]); // [{ id, title, fen, solved }]
   const [rushFinished, setRushFinished] = useState(false);
+  const [dailyPuzzleState, setDailyPuzzleState] = useState(() => {
+    try {
+      const raw = localStorage.getItem('chess_daily_puzzle_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.streak === 'number') return parsed;
+      }
+    } catch {}
+    return { lastSolvedDate: null, streak: 0, bestStreak: 0 };
+  });
+  const todayKey = getLocalDateKey();
+  const dailyPuzzle = useMemo(() => getDailyPuzzle(todayKey), [todayKey]);
+  const dailySolvedToday = dailyPuzzleState.lastSolvedDate === todayKey;
 
   // Online BroadcastChannel Room
   const [onlineRoomCode, setOnlineRoomCode] = useState(() => `CHESS-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
@@ -2137,6 +2172,17 @@ function ChessProvider({ children }) {
     setPuzzleFeedback(isRush ? `${puzzle.theme} (${puzzle.rating})` : `Find the best move for ${c.turn() === 'w' ? 'White' : 'Black'}`);
   }, []);
 
+  const launchDailyPuzzle = useCallback(() => {
+    const idx = PUZZLES.findIndex((p) => p.id === dailyPuzzle.id);
+    setPuzzleFilter('All');
+    setRushActive(false);
+    setCoordActive(false);
+    setPuzzleSubTab('standard');
+    setActiveTab('puzzles');
+    setPuzzleIdx(idx >= 0 ? idx : 0);
+    loadPuzzle(dailyPuzzle, false);
+  }, [dailyPuzzle, loadPuzzle]);
+
   const filteredPuzzles = useMemo(
     () => (puzzleFilter === 'All' ? PUZZLES : PUZZLES.filter((p) => p.theme === puzzleFilter)),
     [puzzleFilter]
@@ -2205,6 +2251,19 @@ function ChessProvider({ children }) {
                 } catch {}
                 return nextR;
               });
+              if (curPuzzle.id === dailyPuzzle.id) {
+                setDailyPuzzleState((prev) => {
+                  if (prev.lastSolvedDate === todayKey) return prev;
+                  const nextStreak = prev.lastSolvedDate === getYesterdayDateKey() ? prev.streak + 1 : 1;
+                  const nextBest = Math.max(prev.bestStreak || 0, nextStreak);
+                  const nextState = { lastSolvedDate: todayKey, streak: nextStreak, bestStreak: nextBest };
+                  try {
+                    localStorage.setItem('chess_daily_puzzle_v1', JSON.stringify(nextState));
+                  } catch {}
+                  showToast(`Daily Puzzle Solved! 🔥 ${nextStreak}-day streak`);
+                  return nextState;
+                });
+              }
             }
           } else {
             // Auto-play opponent response in multi-move puzzle
@@ -3002,6 +3061,7 @@ function ChessProvider({ children }) {
         seriesLength, setSeriesLength, matchSeries,
         editorFen, setEditorFen, editorTool, setEditorTool,
         puzzleFilter, setPuzzleFilter, filteredPuzzles, puzzleIdx, setPuzzleIdx,
+        dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
         puzzleMoveIdx, puzzleFeedback, puzzleDelta, loadPuzzle,
         rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
         rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
@@ -3870,6 +3930,7 @@ function PlayPanel() {
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
     runGameReview, history,
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
+    dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
   } = useChess();
 
   const applyCustomTc = (mins, inc) => {
@@ -4281,6 +4342,36 @@ function PlayPanel() {
           New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
         </TapButton>
 
+        {/* Daily Puzzle Quick-Card */}
+        {playSubTab === 'bot' && (
+          <TapButton
+            onClick={launchDailyPuzzle}
+            className="w-full p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#19263D] border border-[#26354F] hover:border-[#C8A96E]/60 flex items-center justify-between gap-2 text-left transition-colors"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <div className={`w-7 h-7 rounded-[4px] flex items-center justify-center shrink-0 ${dailySolvedToday ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[#C8A96E]/20 text-[#C8A96E]'}`}>
+                <Calendar className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-[#F3F1E7] truncate">
+                  Daily Puzzle · {dailyPuzzle.title}
+                </div>
+                <div className="text-[10px] text-[#8F9EB5]">
+                  {dailyPuzzle.theme} · {dailyPuzzle.rating}
+                  {dailyPuzzleState.streak > 0 ? ` · 🔥 ${dailyPuzzleState.streak}d streak` : ''}
+                </div>
+              </div>
+            </div>
+            <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+              dailySolvedToday
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-[#C8A96E] text-[#111928]'
+            }`}>
+              {dailySolvedToday ? 'Solved ✓' : 'Solve'}
+            </span>
+          </TapButton>
+        )}
+
         {/* Match Actions */}
         <div className="grid grid-cols-4 gap-1.5 pt-1">
           <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-[#D3CEBE] rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1">
@@ -4370,6 +4461,7 @@ function PuzzlesPanel() {
     coordActive, setCoordActive, coordFinished, coordTime, coordTarget,
     coordScore, coordAttempts, coordStreak, coordBest,
     coordHideLabels, setCoordHideLabels, startCoordSprint,
+    dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
   } = useChess();
 
   const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
@@ -4540,6 +4632,49 @@ function PuzzlesPanel() {
           </div>
         ) : puzzleSubTab === 'standard' ? (
           <>
+            {/* Daily Puzzle Card */}
+            <div className={`p-3 rounded-[5px] border flex items-center justify-between gap-2.5 ${
+              dailySolvedToday
+                ? 'bg-[#121B2C] border-emerald-500/40'
+                : 'bg-gradient-to-r from-[#18243A] to-[#121B2C] border-[#C8A96E]/60'
+            }`}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#C8A96E]">
+                  <Calendar className="w-3 h-3" />
+                  <span>Daily Puzzle</span>
+                  {dailyPuzzleState.streak > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#F3F1E7] normal-case">
+                      🔥 {dailyPuzzleState.streak}d
+                    </span>
+                  )}
+                  {dailySolvedToday && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 normal-case">
+                      Solved ✓
+                    </span>
+                  )}
+                </div>
+                <div className="text-[13px] font-bold text-[#F3F1E7] truncate mt-0.5">
+                  {dailyPuzzle.title}
+                </div>
+                <div className="text-[11px] text-[#8F9EB5]">
+                  {dailyPuzzle.theme} · {dailyPuzzle.rating}
+                  {dailyPuzzleState.bestStreak > 1 ? ` · Best ${dailyPuzzleState.bestStreak}d` : ''}
+                </div>
+              </div>
+              <TapButton
+                onClick={launchDailyPuzzle}
+                className={`px-3 py-1.5 rounded-[4px] text-[11px] font-bold shrink-0 ${
+                  curPuzzle.id === dailyPuzzle.id
+                    ? 'bg-[#243452] text-[#8F9EB5]'
+                    : dailySolvedToday
+                    ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
+                    : 'bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928]'
+                }`}
+              >
+                {curPuzzle.id === dailyPuzzle.id ? 'Active' : dailySolvedToday ? 'Replay' : 'Solve'}
+              </TapButton>
+            </div>
+
             <div className="flex items-center justify-between bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
               <div>
                 <div className="text-[11px] text-[#8F9EB5] uppercase font-semibold">Puzzle Rating</div>
