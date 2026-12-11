@@ -831,13 +831,14 @@ class SoundEngine {
     this.compressor = null;
     this.enabled = true;
     this.volume = 0.75;
-    this.theme = 'wood';
+    this.theme = 'wood'; // wood | marble | crisp
+    this.noiseBuffer = null;
   }
 
   configure({ enabled, volume, theme }) {
-    if (typeof enabled === 'boolean') this.enabled = enabled;
-    if (typeof volume === 'number') this.volume = volume;
-    if (theme) this.theme = theme;
+    this.enabled = enabled;
+    this.volume = volume;
+    this.theme = theme;
   }
 
   ensureCtx() {
@@ -847,10 +848,16 @@ class SoundEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
       this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -12;
-      this.compressor.knee.value = 18;
-      this.compressor.ratio.value = 6;
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 16;
+      this.compressor.ratio.value = 4;
       this.compressor.connect(this.ctx.destination);
+      const len = Math.floor(this.ctx.sampleRate * 0.12);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const ch = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = Math.random() * 2 - 1;
+      }
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -858,62 +865,62 @@ class SoundEngine {
     return this.ctx;
   }
 
-  woodTap(time, baseFreq, gainAmt, decay = 0.065) {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const pitchJitter = 1 + (Math.random() - 0.5) * 0.07;
-    const velJitter = 1 + (Math.random() - 0.5) * 0.12;
-    const f = baseFreq * pitchJitter;
-    const g = gainAmt * this.volume * velJitter;
-
-    // Resonant wood body oscillator
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    osc.type = this.theme === 'marble' ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(f * 1.4, time);
-    osc.frequency.exponentialRampToValueAtTime(f * 0.58, time + decay);
-    oscGain.gain.setValueAtTime(0.001, time);
-    oscGain.gain.linearRampToValueAtTime(Math.min(1, g * 0.92), time + 0.003);
-    oscGain.gain.exponentialRampToValueAtTime(0.0008, time + decay);
-    osc.connect(oscGain).connect(this.compressor);
-    osc.start(time);
-    osc.stop(time + decay + 0.01);
-
-    // Filtered noise transient for realistic wood impact
-    const bufLen = Math.floor(ctx.sampleRate * 0.045);
-    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.22));
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const bp1 = ctx.createBiquadFilter();
-    bp1.type = 'bandpass';
-    bp1.frequency.value = this.theme === 'marble' ? 1100 : this.theme === 'crisp' ? 920 : 340 * pitchJitter;
-    bp1.Q.value = 2.4;
-
-    const bp2 = ctx.createBiquadFilter();
-    bp2.type = 'bandpass';
-    bp2.frequency.value = this.theme === 'marble' ? 2100 : 780 * pitchJitter;
-    bp2.Q.value = 1.9;
-
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(Math.min(1, g * 1.15), time);
-    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
-
-    noise.connect(bp1).connect(nGain);
-    noise.connect(bp2).connect(nGain);
-    nGain.connect(this.compressor);
-    noise.start(time);
-  }
-
   unlock() {
     const ctx = this.ensureCtx();
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+  }
+
+  // Realistic minimal wooden piece thock (bandpass noise + damped body)
+  pieceThock(time, { pitch = 1, gain = 0.7, crispness = 1, decay = 0.042 } = {}) {
+    const ctx = this.ctx;
+    if (!ctx || !this.noiseBuffer) return;
+    const v = gain * this.volume;
+    const j = 1 + (Math.random() - 0.5) * 0.04;
+
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    body.type = 'sine';
+    const baseHz = (this.theme === 'marble' ? 240 : this.theme === 'crisp' ? 210 : 165) * pitch * j;
+    body.frequency.setValueAtTime(baseHz * 1.45, time);
+    body.frequency.exponentialRampToValueAtTime(Math.max(55, baseHz * 0.65), time + decay);
+    bodyGain.gain.setValueAtTime(0.0001, time);
+    bodyGain.gain.linearRampToValueAtTime(v * 0.55, time + 0.002);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    body.connect(bodyGain).connect(this.compressor);
+    body.start(time);
+    body.stop(time + decay + 0.008);
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = (this.theme === 'marble' ? 1650 : this.theme === 'crisp' ? 1350 : 880) * pitch * crispness * j;
+    bp.Q.value = 1.6;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(v * 0.72, time);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.024);
+
+    noise.connect(bp).connect(nGain).connect(this.compressor);
+    noise.start(time);
+    noise.stop(time + 0.03);
+  }
+
+  softPing(time, freq, gain = 0.16, dur = 0.12) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gain * this.volume, time + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g).connect(this.compressor);
+    osc.start(time);
+    osc.stop(time + dur + 0.01);
   }
 
   play(type) {
@@ -933,79 +940,42 @@ class SoundEngine {
     const t = ctx.currentTime;
 
     if (type === 'move') {
-      this.woodTap(t, 260, 0.55, 0.06);
+      this.pieceThock(t, { pitch: 1.04, gain: 0.72, decay: 0.04 });
     } else if (type === 'opponentMove') {
-      this.woodTap(t, 215, 0.48, 0.065);
+      this.pieceThock(t, { pitch: 0.88, gain: 0.64, decay: 0.044 });
     } else if (type === 'capture') {
-      this.woodTap(t, 195, 0.72, 0.075);
-      this.woodTap(t + 0.028, 340, 0.55, 0.055);
+      this.pieceThock(t, { pitch: 1.45, gain: 0.62, crispness: 1.5, decay: 0.028 });
+      this.pieceThock(t + 0.022, { pitch: 0.82, gain: 0.85, crispness: 0.9, decay: 0.052 });
     } else if (type === 'castle') {
-      this.woodTap(t, 250, 0.52, 0.06);
-      this.woodTap(t + 0.09, 210, 0.52, 0.065);
+      this.pieceThock(t, { pitch: 1.0, gain: 0.68, decay: 0.04 });
+      this.pieceThock(t + 0.085, { pitch: 0.88, gain: 0.66, decay: 0.044 });
     } else if (type === 'check') {
-      this.woodTap(t, 290, 0.6, 0.06);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, t);
-      osc.frequency.exponentialRampToValueAtTime(480, t + 0.14);
-      gain.gain.setValueAtTime(0.24 * this.volume, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      osc.connect(gain).connect(this.compressor);
-      osc.start(t);
-      osc.stop(t + 0.17);
+      this.pieceThock(t, { pitch: 1.08, gain: 0.72, decay: 0.042 });
+      this.softPing(t + 0.012, 740, 0.16, 0.11);
     } else if (type === 'promote') {
-      [523.25, 659.25, 783.99].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = freq;
-        g.gain.setValueAtTime(0.001, t + idx * 0.055);
-        g.gain.linearRampToValueAtTime(0.2 * this.volume, t + idx * 0.055 + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.055 + 0.18);
-        osc.connect(g).connect(this.compressor);
-        osc.start(t + idx * 0.055);
-        osc.stop(t + idx * 0.055 + 0.2);
-      });
+      this.pieceThock(t, { pitch: 1.15, gain: 0.68, decay: 0.04 });
+      this.softPing(t + 0.02, 587.33, 0.14, 0.12);
+      this.softPing(t + 0.075, 880, 0.14, 0.16);
+    } else if (type === 'checkmate') {
+      this.pieceThock(t, { pitch: 0.9, gain: 0.78, decay: 0.05 });
+      this.softPing(t + 0.03, 440, 0.16, 0.18);
+      this.softPing(t + 0.12, 554.37, 0.18, 0.28);
+    } else if (type === 'gameStart') {
+      this.softPing(t, 440, 0.11, 0.14);
+      this.softPing(t + 0.08, 554.37, 0.11, 0.18);
+    } else if (type === 'gameEnd') {
+      this.softPing(t, 440, 0.12, 0.16);
+      this.softPing(t + 0.09, 329.63, 0.12, 0.22);
     } else if (type === 'premove') {
-      this.woodTap(t, 420, 0.34, 0.035);
+      this.pieceThock(t, { pitch: 1.4, gain: 0.36, crispness: 1.3, decay: 0.022 });
     } else if (type === 'premoveCancel') {
-      this.woodTap(t, 165, 0.28, 0.04);
+      this.pieceThock(t, { pitch: 0.75, gain: 0.3, decay: 0.025 });
     } else if (type === 'lowTime') {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      g.gain.setValueAtTime(0.16 * this.volume, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-      osc.connect(g).connect(this.compressor);
-      osc.start(t);
-      osc.stop(t + 0.065);
-    } else if (type === 'gameStart' || type === 'gameEnd') {
-      const notes = type === 'gameStart' ? [440, 554.37] : [523.25, 392];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        g.gain.setValueAtTime(0.18 * this.volume, t + idx * 0.11);
-        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.11 + 0.25);
-        osc.connect(g).connect(this.compressor);
-        osc.start(t + idx * 0.11);
-        osc.stop(t + idx * 0.11 + 0.26);
-      });
+      this.pieceThock(t, { pitch: 2.1, gain: 0.32, crispness: 1.8, decay: 0.015 });
     } else if (type === 'uiTap') {
-      this.woodTap(t, 520, 0.14, 0.025);
+      this.pieceThock(t, { pitch: 1.6, gain: 0.22, crispness: 1.4, decay: 0.018 });
     } else if (type === 'error' || type === 'illegal') {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.value = 170;
-      g.gain.setValueAtTime(0.14 * this.volume, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-      osc.connect(g).connect(this.compressor);
-      osc.start(t);
-      osc.stop(t + 0.14);
+      this.pieceThock(t, { pitch: 0.58, gain: 0.48, crispness: 0.6, decay: 0.045 });
     }
   }
 }
@@ -2280,7 +2250,7 @@ function ChessProvider({ children }) {
       }
 
       // Acoustic SFX
-      if (isCheckmate(nextChess)) soundEngine.play('gameEnd');
+      if (isCheckmate(nextChess)) soundEngine.play('checkmate');
       else if (isCheck(nextChess)) soundEngine.play('check');
       else if (mv.promotion) soundEngine.play('promote');
       else if (mv.san.startsWith('O-O')) soundEngine.play('castle');
