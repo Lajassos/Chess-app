@@ -6451,6 +6451,81 @@ function PlayPanel() {
         )}
       </div>
 
+      {gameMode === 'online' && (
+        <div className="px-3 pb-2 space-y-2 border-t border-white/[0.08] pt-2">
+          {onlineDrawOffer === 'incoming' && gameStatus === 'playing' && (
+            <div className="p-2.5 rounded-md bg-[#111928]/80 border border-white/40 flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-white">Opponent offers a draw</span>
+              <div className="flex gap-1.5">
+                <TapButton onClick={() => respondDrawOffer(true)} className="px-2.5 py-1 rounded bg-white text-[#111928] text-[12px] font-bold">
+                  Accept
+                </TapButton>
+                <TapButton onClick={() => respondDrawOffer(false)} className="px-2.5 py-1 rounded bg-[#243452] text-white text-[12px] font-semibold">
+                  Decline
+                </TapButton>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-[#111928]/60 p-2.5 rounded-md border border-white/[0.08] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-semibold text-[#8F9EB5]">
+                Messages {onlineOpponent ? `· ${onlineOpponent.name}` : ''}
+              </span>
+              {onlineChat.length > 0 && (
+                <span className="text-[11px] font-mono text-[#8F9EB5]">{onlineChat.length}</span>
+              )}
+            </div>
+            <div className="max-h-24 overflow-y-auto space-y-1 text-[13px]">
+              {onlineChat.length === 0 ? (
+                <div className="text-[#8F9EB5] text-[12px]">
+                  {onlineOpponent ? `Send a message to ${onlineOpponent.name}.` : 'Waiting for opponent to join room...'}
+                </div>
+              ) : (
+                onlineChat.map((m) => (
+                  <div key={m.id} className="text-white leading-snug">
+                    <span className="font-semibold text-[#8F9EB5]">{m.isMe ? 'You' : m.sender}: </span>
+                    <span>{m.text}</span>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {['Good luck!', 'Nice move!', 'Good game!', 'Rematch?'].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => sendOnlineChat(q)}
+                  className="px-2 py-0.5 rounded bg-[#172135] hover:bg-[#243452] border border-white/[0.08] text-[11px] font-medium text-[#E8ECF4]"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!chatDraft.trim()) return;
+                sendOnlineChat(chatDraft);
+                setChatDraft('');
+              }}
+              className="flex gap-1.5"
+            >
+              <input
+                type="text"
+                value={chatDraft}
+                onChange={(e) => setChatDraft(e.target.value)}
+                placeholder="Type a message..."
+                className="flex-1 bg-[#111928] border border-white/[0.1] rounded px-2.5 py-1 text-[13px] text-white placeholder-[#6B7A93]"
+              />
+              <TapButton type="submit" className="px-3 py-1 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] text-[12px] font-bold">
+                Send
+              </TapButton>
+            </form>
+          </div>
+        </div>
+      )}
+
       <MoveListAndSanInput />
     </div>
   );
