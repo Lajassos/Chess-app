@@ -91,6 +91,7 @@ class MqttWsClient {
     this.connectTimer = null;
     this.reconnectTimer = null;
     this.subscribedTopics = new Set();
+    this.outbox = [];
   }
 
   connect() {
@@ -176,6 +177,15 @@ class MqttWsClient {
         if (this.subscribedTopics.size > 0) {
           this.ws?.send(buildSubscribePacket(++this.packetId, Array.from(this.subscribedTopics)));
         }
+        while (this.outbox.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
+          const item = this.outbox.shift();
+          try {
+            this.ws.send(buildPublishPacket(item.topic, item.payload));
+          } catch {
+            this.outbox.unshift(item);
+            break;
+          }
+        }
         clearInterval(this.pingTimer);
         this.pingTimer = setInterval(() => {
           if (this.ws?.readyState === WebSocket.OPEN) {
@@ -205,11 +215,18 @@ class MqttWsClient {
   }
 
   publish(topic, obj) {
-    if (!this.connected || this.ws?.readyState !== WebSocket.OPEN) return false;
+    const payload = typeof obj === 'string' ? obj : JSON.stringify(obj);
+    if (!this.connected || this.ws?.readyState !== WebSocket.OPEN) {
+      if (this.outbox.length >= 50) this.outbox.shift();
+      this.outbox.push({ topic, payload });
+      return false;
+    }
     try {
-      this.ws.send(buildPublishPacket(topic, typeof obj === 'string' ? obj : JSON.stringify(obj)));
+      this.ws.send(buildPublishPacket(topic, payload));
       return true;
     } catch {
+      if (this.outbox.length >= 50) this.outbox.shift();
+      this.outbox.push({ topic, payload });
       return false;
     }
   }

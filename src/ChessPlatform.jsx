@@ -2993,7 +2993,9 @@ function ChessProvider({ children }) {
   useEffect(() => {
     if (activeTab === 'play') {
       setUnreadChatCount(0);
-      if (gameMode === 'puzzle' || gameMode === 'lesson') {
+      if (playSubTab === 'online' && gameMode !== 'online') {
+        startNewGame({ mode: 'online', color: colorChoice, tc: timeControl });
+      } else if (gameMode === 'puzzle' || gameMode === 'lesson') {
         const targetMode = playSubTab === 'local' ? 'local' : playSubTab === 'online' ? 'online' : 'bot';
         startNewGame({ mode: targetMode });
       }
@@ -3184,6 +3186,9 @@ function ChessProvider({ children }) {
       setLastRatingDelta(null);
       setShowGameOverModal(false);
       setShowPuzzleSolvedModal(false);
+      setOnlineRematchOffer(null);
+      setOnlineDrawOffer(null);
+      setOnlineTakebackOffer(null);
       setConfirmResign(false);
       setBotThinking(false);
       setSelectedSquare(null);
@@ -3560,9 +3565,21 @@ function ChessProvider({ children }) {
       }
 
       if (gameStatus !== 'playing' && gameMode !== 'analysis') return false;
+      if (gameMode === 'online' && !isRemote) {
+        if (onlineRole === 'spectator') return false;
+        if (chess.turn() !== humanColor) return false;
+      }
 
       const nextChess = new Chess(chess.fen());
-      const mv = nextChess.move({ from, to, promotion });
+      let mv = null;
+      try {
+        mv = nextChess.move({ from, to, promotion });
+      } catch {
+        if (isRemote && gameMode === 'online') {
+          channelRef.current?.send({ type: 'sync_request' });
+        }
+        return false;
+      }
       if (!mv) return false;
 
       if (droppedPieceId) setJustDroppedId(droppedPieceId);
@@ -3647,7 +3664,7 @@ function ChessProvider({ children }) {
 
       // Broadcast online move
       if (gameMode === 'online' && !isRemote && channelRef.current) {
-        channelRef.current.send({ type: 'move', from, to, promotion, whiteMs: whiteTime, blackMs: blackTime });
+        channelRef.current.send({ type: 'move', from, to, promotion, ply: nextHist.length, whiteMs: whiteTime, blackMs: blackTime });
         setOnlineDrawOffer(null);
       }
 
@@ -3968,7 +3985,7 @@ function ChessProvider({ children }) {
   onlineLatestRef.current = {
     makeMove, startNewGame, humanColor, timeControl, activeVariant, startFen, history,
     whiteTime, blackTime, gameStatus, onlinePlayerName, ratings, onlineRole, onlineOpponent,
-    recordFinishedGame, chess, showToast, colorChoice, activeTab,
+    recordFinishedGame, chess, showToast, colorChoice, activeTab, onlineRoomCode,
   };
 
   // Online Room Sync (MQTT over WSS + BroadcastChannel)
@@ -4086,9 +4103,45 @@ function ChessProvider({ children }) {
           if (msg.whiteTime != null) setWhiteTime(msg.whiteTime);
           if (msg.blackTime != null) setBlackTime(msg.blackTime);
         } else if (msg.type === 'move') {
+          if (typeof msg.ply === 'number') {
+            if (msg.ply <= cur.history.length) return;
+            if (msg.ply > cur.history.length + 1) {
+              session.send({ type: 'sync_request' });
+              return;
+            }
+          }
           cur.makeMove(msg.from, msg.to, msg.promotion || 'q', { isRemote: true });
           if (msg.whiteMs != null) setWhiteTime(msg.whiteMs);
           if (msg.blackMs != null) setBlackTime(msg.blackMs);
+        } else if (msg.type === 'sync_request') {
+          if (cur.onlineRole === 'host' || cur.history.length > 0) {
+            session.send({
+              type: 'sync_state',
+              startFen: cur.startFen,
+              moves: cur.history.map((m) => ({ from: m.from, to: m.to, promotion: m.promotion })),
+              whiteTime: cur.whiteTime,
+              blackTime: cur.blackTime,
+              tc: cur.timeControl,
+              variant: cur.activeVariant,
+            });
+          }
+        } else if (msg.type === 'sync_state' && Array.isArray(msg.moves)) {
+          if (msg.moves.length >= cur.history.length) {
+            try {
+              const syncChess = new Chess(msg.startFen || undefined);
+              const syncHist = [];
+              for (const mv of msg.moves) {
+                const res = syncChess.move({ from: mv.from, to: mv.to, promotion: mv.promotion || 'q' });
+                if (res) syncHist.push(res);
+              }
+              setStartFen(msg.startFen || new Chess().fen());
+              setChess(syncChess);
+              setHistory(syncHist);
+              setViewPly(syncHist.length);
+              if (msg.whiteTime != null) setWhiteTime(msg.whiteTime);
+              if (msg.blackTime != null) setBlackTime(msg.blackTime);
+            } catch {}
+          }
         } else if (msg.type === 'resign') {
           if (cur.gameStatus === 'playing') {
             const res = { winner: cur.humanColor, reason: `${cur.onlineOpponent?.name || 'Opponent'} resigned` };
@@ -4170,6 +4223,7 @@ function ChessProvider({ children }) {
       setLobbyChallenges([]);
       return;
     }
+    let matched = false;
     const lobby = createLobbySession({
       clientId: clientIdRef.current,
       onMessage: (msg) => {
@@ -4180,8 +4234,9 @@ function ChessProvider({ children }) {
             const filtered = prev.filter((c) => c.clientId !== msg.clientId && now - c.ts < 12000);
             return [{ ...msg, ts: now }, ...filtered].slice(0, 12);
           });
-          if (msg.tcId === cur.timeControl?.id && !msg.paired) {
+          if (lobbySearching && !matched && msg.tcId === cur.timeControl?.id && !msg.paired) {
             if (clientIdRef.current < msg.clientId) {
+              matched = true;
               const myCode = `VRT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
               lobby.send({ type: 'match', targetId: msg.clientId, roomCode: myCode, hostName: cur.onlinePlayerName || 'Player' });
               setOnlineRole('host');
@@ -4191,7 +4246,8 @@ function ChessProvider({ children }) {
               cur.showToast(`Matched with ${msg.name || 'Player'}!`);
             }
           }
-        } else if (msg.type === 'match' && msg.targetId === clientIdRef.current && msg.roomCode) {
+        } else if (msg.type === 'match' && msg.targetId === clientIdRef.current && msg.roomCode && !matched) {
+          matched = true;
           const cur = onlineLatestRef.current;
           setOnlineRole('guest');
           setOnlineRoomCode(msg.roomCode);
@@ -4202,27 +4258,31 @@ function ChessProvider({ children }) {
       },
     });
     lobbyRef.current = lobby;
-    const broadcastSeek = () => {
-      const cur = onlineLatestRef.current;
-      const pool = cur.timeControl?.category || 'rapid';
-      const myRating = cur.ratings?.[pool]?.rating || 1200;
-      lobby.send({
-        type: 'seeking',
-        roomCode: onlineRoomCode,
-        name: cur.onlinePlayerName || 'Player',
-        rating: myRating,
-        tcId: cur.timeControl?.id || '10+0',
-        tcLabel: cur.timeControl?.label || '10 | 0',
-      });
-    };
-    broadcastSeek();
-    const timer = setInterval(broadcastSeek, 2500);
+    let timer = null;
+    if (lobbySearching) {
+      const broadcastSeek = () => {
+        if (matched) return;
+        const cur = onlineLatestRef.current;
+        const pool = cur.timeControl?.category || 'rapid';
+        const myRating = cur.ratings?.[pool]?.rating || 1200;
+        lobby.send({
+          type: 'seeking',
+          roomCode: cur.onlineRoomCode,
+          name: cur.onlinePlayerName || 'Player',
+          rating: myRating,
+          tcId: cur.timeControl?.id || '10+0',
+          tcLabel: cur.timeControl?.label || '10 | 0',
+        });
+      };
+      broadcastSeek();
+      timer = setInterval(broadcastSeek, 2500);
+    }
     return () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
       lobby.close();
       lobbyRef.current = null;
     };
-  }, [lobbySearching, playSubTab, onlineRoomCode]);
+  }, [lobbySearching, playSubTab]);
 
   const acceptLobbyChallenge = useCallback((ch) => {
     if (!ch) return;
@@ -6361,7 +6421,7 @@ function PlayPanel() {
                 <Users className="w-4 h-4" />
                 {lobbySearching ? 'Cancel Matchmaking' : 'Find Online Opponent'}
               </TapButton>
-              {lobbySearching && lobbyChallenges.length > 0 && (
+              {lobbyChallenges.length > 0 && (
                 <div className="space-y-1 pt-1">
                   <div className="text-[12px] text-[#8F9EB5]">Open Challenges</div>
                   {lobbyChallenges.map((ch) => (
@@ -6406,6 +6466,7 @@ function PlayPanel() {
                   onChange={(e) => {
                     setOnlineRole('guest');
                     setOnlineRoomCode(e.target.value.toUpperCase());
+                    if (gameMode !== 'online') startNewGame({ mode: 'online', color: colorChoice, tc: timeControl });
                   }}
                   placeholder="VRT-XXXX"
                   className="flex-1 bg-[#111928] border border-white/[0.1] rounded px-2.5 py-1.5 text-[15px] font-mono text-white"
