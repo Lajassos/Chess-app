@@ -241,12 +241,12 @@ const DEFAULT_SETTINGS = {
 };
 
 const BOTS = [
-  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
-  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
-  { id: 'david', name: 'David', elo: 1200, piece: 'b', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
-  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
-  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
-  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
+  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.jpg', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
+  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.jpg', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
+  { id: 'david', name: 'David', elo: 1200, piece: 'b', avatar: '/bots/david.jpg', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
+  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', avatar: '/bots/elena.jpg', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
+  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', avatar: '/bots/viktor.jpg', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
+  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.jpg', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
 ];
 
 const TIME_CONTROLS = [
@@ -1411,17 +1411,31 @@ const ChessPieceSvg = React.memo(function ChessPieceSvg({ type, color, pieceSetI
   return <div className={className} style={{ pointerEvents: 'none', userSelect: 'none' }} dangerouslySetInnerHTML={{ __html: markup }} />;
 });
 
-function PieceCrestAvatar({ piece = 'n', elo }) {
+function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
+  const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [avatar]);
   const bg =
     elo >= 2400 ? '#5c4b27' : elo >= 1900 ? '#4d3a4b' : elo >= 1500 ? '#2f4b43' : elo >= 1100 ? '#2e4457' : '#243452';
   return (
     <div
-      className="w-9 h-9 rounded-[4px] flex items-center justify-center border border-[#2D4063] shrink-0"
+      className="w-9 h-9 rounded-[4px] overflow-hidden flex items-center justify-center border border-[#2D4063] shrink-0"
       style={{ backgroundColor: bg }}
     >
-      <div className="w-7 h-7">
-        <ChessPieceSvg type={piece} color="w" />
-      </div>
+      {avatar && !imgError ? (
+        <img
+          src={avatar}
+          alt={name || 'Bot'}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <div className="w-7 h-7">
+          <ChessPieceSvg type={piece} color="w" />
+        </div>
+      )}
     </div>
   );
 }
@@ -3148,7 +3162,7 @@ function PlayerBar({ side }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 px-1">
       <div className="flex items-center gap-2.5 min-w-0">
-        <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : userRating} />
+        <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : userRating} avatar={isBotSide ? selectedBot.avatar : null} name={isBotSide ? selectedBot.name : undefined} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[14px] font-bold text-[#F3F1E7] truncate">
@@ -3399,7 +3413,7 @@ function PlayPanel() {
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <PieceCrestAvatar piece={bot.piece} elo={bot.elo} />
+                      <PieceCrestAvatar piece={bot.piece} elo={bot.elo} avatar={bot.avatar} name={bot.name} />
                       <div>
                         <div className="text-[13px] font-bold text-[#F3F1E7] flex items-center gap-1.5">
                           {bot.name}
