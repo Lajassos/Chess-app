@@ -6229,22 +6229,22 @@ function TopNavbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-[#1B273D] border-b border-[#26354F] px-3 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 h-14 bg-[#1B273D] border-b border-[#26354F] px-2 sm:px-3 flex items-center justify-between gap-1.5">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {/* Morphing 3-Line Hamburger */}
         <TapButton
           onClick={() => { setDrawerTab('menu'); setDrawerOpen(!drawerOpen); }}
           ariaLabel="Open menu"
-          className="w-9 h-9 rounded-[4px] hover:bg-[#243452] flex flex-col items-center justify-center gap-[5px]"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-[4px] hover:bg-[#243452] flex flex-col items-center justify-center gap-[5px] shrink-0"
         >
           <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-transform duration-200 ${drawerOpen ? 'translate-y-[7px] rotate-45' : ''}`} />
           <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-opacity duration-200 ${drawerOpen ? 'opacity-0' : ''}`} />
           <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
         </TapButton>
 
-        <div className="flex items-center gap-2.5 select-none">
-          <img src="/icons/icon-192.png" alt="VERITAS" className="w-7 h-7 rounded-[5px]" />
-          <span className="font-bold text-[17px] tracking-[0.14em] text-[#F3F1E7]">VERITAS</span>
+        <div className="flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0">
+          <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 sm:w-7 sm:h-7 rounded-[5px] shrink-0" />
+          <span className="font-bold text-[14px] sm:text-[17px] tracking-[0.09em] sm:tracking-[0.14em] text-[#F3F1E7] truncate">VERITAS</span>
         </div>
 
         {/* Desktop Tabs */}
@@ -6269,7 +6269,7 @@ function TopNavbar() {
       </div>
 
       {/* Quick Actions */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         {!isOnline && (
           <span className="px-2 py-0.5 rounded bg-[#243452] text-[#C8A96E] text-[10px] font-bold">
             Offline
@@ -6292,27 +6292,27 @@ function TopNavbar() {
           onClick={() => setDrawMode((d) => !d)}
           title="Draw Arrows & Highlights"
           ariaLabel="Toggle board drawing"
-          className={`p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-[#C8A96E] text-[#111928]' : 'hover:bg-[#243452] text-[#D3CEBE]'}`}
+          className={`p-1.5 sm:p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-[#C8A96E] text-[#111928]' : 'hover:bg-[#243452] text-[#D3CEBE]'}`}
         >
           <PenTool className="w-4 h-4" />
         </TapButton>
-        <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
+        <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
           <FlipVertical2 className="w-4 h-4" />
         </TapButton>
-        <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
+        <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
           {zenMode ? <Minimize2 className="w-4 h-4 text-[#C8A96E]" /> : <Maximize2 className="w-4 h-4" />}
         </TapButton>
-        <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
+        <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
           <Share2 className="w-4 h-4" />
         </TapButton>
-        <TapButton onClick={() => updateSetting('soundEnabled', !settings.soundEnabled)} title="Toggle Sound" ariaLabel="Toggle sound" className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
+        <TapButton onClick={() => updateSetting('soundEnabled', !settings.soundEnabled)} title="Toggle Sound" ariaLabel="Toggle sound" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]">
           {settings.soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-[#C94A4A]" />}
         </TapButton>
         <TapButton
           onClick={() => { setDrawerTab('customize'); setDrawerOpen(true); }}
           title="Customize"
           ariaLabel="Customize settings"
-          className="p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]"
+          className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-[#D3CEBE]"
         >
           <Settings className="w-4 h-4" />
         </TapButton>
