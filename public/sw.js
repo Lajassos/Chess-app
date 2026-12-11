@@ -1,11 +1,17 @@
-const CACHE_NAME = 'veritas-chess-v1';
+const CACHE_NAME = 'veritas-chess-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json',
-  '/icons/logo.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/manifest.json?v=2',
+  '/icons/logo.svg?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/bots/leo.jpg',
+  '/bots/maya.jpg',
+  '/bots/david.jpg',
+  '/bots/elena.jpg',
+  '/bots/viktor.jpg',
+  '/bots/magnus.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,6 +41,13 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          return caches.match('/index.html');
+        }
+        return Response.error();
+      })
   );
 });
