@@ -2284,6 +2284,36 @@ function DrawerAccordion({ title, defaultOpen = false, children }) {
 // ============================================================================
 const ChessContext = createContext(null);
 
+const TAB_ROUTES = {
+  home: '/',
+  play: '/play',
+  puzzles: '/puzzles',
+  analyze: '/analyze',
+  history: '/history',
+  stats: '/stats',
+};
+
+const TAB_TITLES = {
+  home: 'VERITAS',
+  play: 'VERITAS · Play',
+  puzzles: 'VERITAS · Puzzles',
+  analyze: 'VERITAS · Analyze',
+  history: 'VERITAS · History',
+  stats: 'VERITAS · Stats',
+};
+
+function getTabFromLocation() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('join');
+    if (q && q.trim()) return 'play';
+    const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    const match = Object.entries(TAB_ROUTES).find(([, route]) => route === path);
+    return match ? match[0] : 'home';
+  } catch {
+    return 'home';
+  }
+}
+
 function ChessProvider({ children }) {
   // Persisted Settings
   const [settings, setSettings] = useState(() => {
@@ -2447,7 +2477,33 @@ function ChessProvider({ children }) {
       return new URLSearchParams(window.location.search).get('watch') === '1';
     } catch { return false; }
   }, []);
-  const [activeTab, setActiveTab] = useState(() => (initialJoinCode ? 'play' : 'home')); // home | play | puzzles | analyze | history | stats // play | puzzles | analyze | history
+  const [activeTab, setActiveTab] = useState(() => getTabFromLocation()); // home | play | puzzles | analyze | history | stats
+  const isPopNavRef = useRef(false);
+
+  useEffect(() => {
+    const onPopState = () => {
+      isPopNavRef.current = true;
+      setActiveTab(getTabFromLocation());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = TAB_TITLES[activeTab] || 'VERITAS';
+    const targetPath = TAB_ROUTES[activeTab] || '/';
+    if (isPopNavRef.current) {
+      isPopNavRef.current = false;
+      return;
+    }
+    try {
+      const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (curPath !== targetPath) {
+        const search = activeTab === 'play' ? window.location.search : '';
+        window.history.pushState({ tab: activeTab }, '', `${targetPath}${search}`);
+      }
+    } catch {}
+  }, [activeTab]); // play | puzzles | analyze | history
   const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | tournament
   const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
   const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush | coords | solo | endgame
@@ -6113,7 +6169,7 @@ function PlayPanel() {
                 </TapButton>
                 <TapButton
                   onClick={() => {
-                    const url = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(onlineRoomCode)}`;
+                    const url = `${window.location.origin}/play?join=${encodeURIComponent(onlineRoomCode)}`;
                     navigator.clipboard?.writeText(url);
                     showToast('Invite link copied!');
                   }}
@@ -6125,7 +6181,7 @@ function PlayPanel() {
                 </TapButton>
                 <TapButton
                   onClick={() => {
-                    const url = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(onlineRoomCode)}&watch=1`;
+                    const url = `${window.location.origin}/play?join=${encodeURIComponent(onlineRoomCode)}&watch=1`;
                     navigator.clipboard?.writeText(url);
                     showToast('Spectator link copied!');
                   }}
