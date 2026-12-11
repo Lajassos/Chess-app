@@ -7,7 +7,7 @@ html, body, #root {
   padding: 0;
   min-height: 100%;
   background-color: #111928;
-  color: #F3F1E7;
+  color: #FFFFFF;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
@@ -57,11 +57,11 @@ html, body, #root {
   color: #5E6B80 !important;
 }
 .veritas-light .bg-\[\#C8A96E\] {
-  background-color: #A68240 !important;
-  color: #FAF8F2 !important;
+  background-color: #172135 !important;
+  color: #FFFFFF !important;
 }
 .veritas-light .text-\[\#C8A96E\] {
-  color: #8F6D2E !important;
+  color: #172135 !important;
 }
 .veritas-light .bg-\[\#8f2d26\] {
   background-color: #B4372E !important;
