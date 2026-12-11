@@ -7656,7 +7656,9 @@ function SlideOutDrawer() {
                   )}
                   {matchesSetting('evaluation bar eval') && (
                     <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
-              <MatteToggle label="Use Stockfish Engine" checked={settings.useStockfish !== false} onChange={(v) => updateSetting('useStockfish', v)} />
+                  )}
+                  {matchesSetting('stockfish engine') && (
+                    <MatteToggle label="Use Stockfish Engine" checked={settings.useStockfish !== false} onChange={(v) => updateSetting('useStockfish', v)} />
                   )}
                   {matchesSetting('captured pieces material advantage') && (
                     <MatteToggle label="Captured Pieces & Material" checked={settings.showCapturedMaterial !== false} onChange={(v) => updateSetting('showCapturedMaterial', v)} />
