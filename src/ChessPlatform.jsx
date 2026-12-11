@@ -5231,7 +5231,7 @@ function PlayerBar({ side }) {
   const adv = side === 'w' ? materialBalance.diff : -materialBalance.diff;
 
   return (
-    <div className="flex items-center justify-between gap-2 py-1.5 px-1">
+    <div className="flex items-center justify-between gap-2.5 py-2 px-0.5">
       <div className="flex items-center gap-2.5 min-w-0">
         <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : isOnlineOpp ? (onlineOpponent?.rating || 1200) : userRating} avatar={isBotSide ? selectedBot.avatar : null} name={isBotSide ? selectedBot.name : isOnlineOpp ? (onlineOpponent?.name || 'Opponent') : undefined} />
         <div className="min-w-0">
@@ -5276,7 +5276,7 @@ function PlayerBar({ side }) {
 
       {gameMode !== 'puzzle' && gameMode !== 'analysis' && (
         <div
-          className={`px-3 py-1.5 rounded-md font-mono text-[17px] font-bold tabular-nums min-w-[78px] text-center border transition-colors ${
+          className={`px-3.5 py-1.5 rounded-md font-mono text-[17px] font-bold tabular-nums min-w-[86px] text-center border transition-colors ${
             isLow && isTurn
               ? 'bg-[#8f2d26] text-white border-[#b83e35]'
               : isTurn
@@ -5423,7 +5423,7 @@ function MoveListAndSanInput() {
             placeholder="Type move (e.g. Nf3)"
             aria-label="Keyboard algebraic move input"
             className={`w-[132px] bg-[#111928] text-[14px] text-white placeholder-[#8F9EB5] px-2 py-1 rounded border transition-colors ${
-              sanError ? 'border-[#C94A4A] animate-shake' : isSanValid ? 'border-white' : 'border-[#243452]'
+              sanError ? 'border-[#C94A4A] animate-shake' : isSanValid ? 'border-white' : 'border-white/[0.1]'
             }`}
           />
         </form>
@@ -6443,7 +6443,7 @@ function PlayPanel() {
         {history.length >= 4 && (
           <TapButton
             onClick={runGameReview}
-            className="w-full py-2 rounded-md bg-[#1E2B44] hover:bg-[#243452] border border-[#2B3C59] text-white text-[14px] font-semibold flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-md bg-[#1E2B44] hover:bg-[#243452] border border-white/[0.1] text-white text-[14px] font-semibold flex items-center justify-center gap-1.5"
           >
             <Search className="w-[17px] h-[17px] text-white" />
             Game Review
@@ -6686,7 +6686,7 @@ function PuzzlesPanel() {
                   <span>Streak: <strong className="text-white tabular-nums">{coordStreak}</strong></span>
                 </div>
                 <div className="py-3">
-                  <div className="text-[13px] uppercase tracking-widest text-[#8F9EB5] mb-1">Tap Square</div>
+                  <div className="text-[13px] font-medium text-[#8F9EB5] mb-1">Tap Square</div>
                   <div className="text-[44px] font-mono font-extrabold text-white leading-none tracking-wider">
                     {coordTarget}
                   </div>
@@ -7409,7 +7409,7 @@ function AnalyzePanel() {
                 type="text"
                 value={editorFen}
                 onChange={(e) => setEditorFen(e.target.value)}
-                className="w-full bg-[#111928] border border-[#243452] rounded px-2 py-1.5 text-[13px] font-mono text-white"
+                className="w-full bg-[#111928] border border-white/[0.1] rounded px-2.5 py-1.5 text-[13px] font-mono text-white"
               />
             </div>
 
@@ -7565,7 +7565,7 @@ function AnalyzePanel() {
               value={openingSearch}
               onChange={(e) => setOpeningSearch(e.target.value)}
               placeholder="Search opening, ECO, or moves (e.g. Sicilian, B20)..."
-              className="w-full px-2.5 py-1.5 bg-[#111928]/60 border border-[#2B3C59] rounded-md text-[14px] text-white placeholder-[#6F7E94] focus:outline-none focus:border-white"
+              className="w-full px-2.5 py-1.5 bg-[#111928]/60 border border-white/[0.1] rounded-md text-[14px] text-white placeholder-[#6F7E94] focus:outline-none focus:border-white"
             />
             <div className="space-y-1.5">
               {filteredOpenings.map((op) => {
@@ -7870,7 +7870,7 @@ function ExportShareModal() {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowExportModal(false)}>
-      <div className="w-full max-w-md bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md bg-[#172135] border border-white/[0.12] rounded-lg overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
           <span className="font-bold text-white text-[17px]">Share & Export</span>
           <button type="button" onClick={() => setShowExportModal(false)} className="text-[#8F9EB5] hover:text-white">
@@ -7909,7 +7909,7 @@ function ExportShareModal() {
 
           {tab === 'pgn' && (
             <>
-              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#111928] border border-[#243452] rounded-md p-2.5 text-[13px] font-mono text-white/90" />
+              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#111928] border border-white/[0.1] rounded-md p-2.5 text-[13px] font-mono text-white/90" />
               <div className="grid grid-cols-2 gap-2">
                 <TapButton
                   onClick={() => { navigator.clipboard?.writeText(fullPgn); showToast('PGN copied'); }}
@@ -7934,7 +7934,7 @@ function ExportShareModal() {
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="Paste a FEN or PGN string here..."
                 rows={5}
-                className="w-full bg-[#111928] border border-[#243452] rounded-md p-2.5 text-[14px] font-mono text-white"
+                className="w-full bg-[#111928] border border-white/[0.1] rounded-md p-2.5 text-[14px] font-mono text-white"
               />
               <TapButton
                 onClick={() => {
@@ -8882,7 +8882,7 @@ function GameOverModal() {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowGameOverModal(false)}>
-      <div className="w-full max-w-sm bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-sm bg-[#172135] border border-white/[0.12] rounded-lg overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
         <div className="h-[3px] w-full" style={{ backgroundColor: accentColor }} />
         <button
           type="button"
@@ -9023,7 +9023,7 @@ function PuzzleSolvedModal() {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowPuzzleSolvedModal(false)}>
-      <div className="w-full max-w-sm bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-sm bg-[#172135] border border-white/[0.12] rounded-lg overflow-hidden shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
         <div className="h-[3px] w-full bg-white" />
         <button
           type="button"
@@ -9116,17 +9116,17 @@ function ChessPlatformShell() {
       <TopNavbar />
       <SlideOutDrawer />
 
-      <main className="flex-1 w-full max-w-[1180px] mx-auto px-2 sm:px-4 pt-3 pb-20 md:pb-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4">
+      <main className="flex-1 w-full max-w-[1120px] mx-auto px-3 sm:px-5 pt-4 pb-24 md:pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5 lg:gap-6">
         {activeTab === 'stats' ? (
           <StatsPage />
         ) : (
           <>
         {/* Center Board Stage */}
-        <section className={`w-full ${zenMode ? 'max-w-[680px]' : 'max-w-[580px]'} flex flex-col`}>
+        <section className={`w-full ${zenMode ? 'max-w-[680px]' : 'max-w-[600px]'} flex flex-col`}>
           <PlayerBar side={topSide} />
           <div className="flex items-stretch gap-2">
             {settings.showEvalBar && <EvalBar />}
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 rounded overflow-hidden ring-1 ring-white/[0.1]">
               <ChessBoard />
             </div>
           </div>
@@ -9244,7 +9244,7 @@ function ChessPlatformShell() {
 
         {/* Right Control Panel */}
         {!zenMode && (
-          <section className="w-full max-w-[580px] lg:w-[380px] bg-[#172135] border border-white/[0.08] rounded-lg overflow-hidden flex flex-col lg:h-[656px]">
+          <section className="w-full max-w-[600px] lg:w-[410px] bg-[#172135] border border-white/[0.08] rounded-lg overflow-hidden flex flex-col lg:h-[692px]">
             <div
               key={activeTab}
               className={`flex flex-col h-full ${
@@ -9275,7 +9275,7 @@ function ChessPlatformShell() {
       <ExportShareModal />
 
       {toastMsg && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-[#111928]/60 border border-white text-white px-4 py-2 rounded-md text-[15px] font-semibold">
+        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#172135] border border-white/25 text-white px-4 py-2 rounded-md text-[14px] font-semibold shadow-lg">
           {toastMsg}
         </div>
       )}
