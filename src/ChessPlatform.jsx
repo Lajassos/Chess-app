@@ -361,6 +361,7 @@ const DEFAULT_SETTINGS = {
   showCoordinates: true,
   showLegalMoves: true,
   showEvalBar: false,
+  useStockfish: true,
   showOpeningStrip: false,
   showCoachHelpers: false,
   showClockControls: false,
@@ -1896,6 +1897,178 @@ function createEngineWorker() {
   }
 }
 
+function createStockfishHybridWorker(onBackendChange) {
+  const fallback = createEngineWorker();
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') return fallback;
+
+  let sf = null;
+  let sfReady = false;
+  let useSf = true;
+  let currentReq = null;
+  let fallbackTimer = null;
+  const listeners = new Set();
+  const queue = [];
+
+  const emit = (payload) => {
+    listeners.forEach((fn) => {
+      try { fn({ data: payload }); } catch {}
+    });
+  };
+
+  if (fallback) {
+    fallback.addEventListener('message', (e) => {
+      if (!currentReq || e.data?.requestId !== currentReq.requestId) {
+        emit({ ...e.data, engine: 'builtin' });
+        return;
+      }
+      clearTimeout(fallbackTimer);
+      currentReq = null;
+      emit({ ...e.data, engine: 'builtin' });
+      processQueue();
+    });
+  }
+
+  const processQueue = () => {
+    if (currentReq || queue.length === 0) return;
+    const next = queue.shift();
+    dispatch(next);
+  };
+
+  const dispatch = (msg) => {
+    if (!sf || !sfReady || !useSf) {
+      if (fallback) {
+        currentReq = msg;
+        fallback.postMessage(msg);
+      }
+      return;
+    }
+
+    currentReq = {
+      ...msg,
+      linesMap: new Map(),
+      turn: (msg.fen || '').split(' ')[1] || 'w',
+    };
+
+    const topN = Math.max(1, Math.min(3, msg.topN || 1));
+    const isBot = msg.type === 'bestmove';
+    const elo = msg.elo || 2000;
+    const skill = isBot
+      ? Math.max(0, Math.min(20, Math.round(((elo - 400) / 2150) * 20)))
+      : 20;
+    const sfDepth = isBot
+      ? Math.max(2, Math.min(12, 2 + Math.round(((elo - 400) / 2150) * 10)))
+      : Math.max(6, Math.min(12, (msg.depth || 2) * 3 + 2));
+
+    clearTimeout(fallbackTimer);
+    fallbackTimer = setTimeout(() => {
+      if (!currentReq || currentReq.requestId !== msg.requestId) return;
+      try { sf.postMessage('stop'); } catch {}
+      if (fallback) fallback.postMessage(msg);
+    }, 3500);
+
+    try {
+      sf.postMessage('stop');
+      sf.postMessage(`setoption name MultiPV value ${topN}`);
+      sf.postMessage(`setoption name Skill Level value ${skill}`);
+      sf.postMessage(`position fen ${msg.fen}`);
+      sf.postMessage(`go depth ${sfDepth}`);
+    } catch {
+      clearTimeout(fallbackTimer);
+      if (fallback) fallback.postMessage(msg);
+    }
+  };
+
+  try {
+    const sfBoot = "try{importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');}catch(e){self.postMessage('SF_LOAD_ERROR');}";
+    const sfBlob = new Blob([sfBoot], { type: 'application/javascript' });
+    sf = new Worker(URL.createObjectURL(sfBlob));
+    sf.onmessage = (e) => {
+      const line = typeof e.data === 'string' ? e.data : '';
+      if (!line) return;
+      if (line === 'SF_LOAD_ERROR') {
+        sfReady = false;
+        onBackendChange?.('builtin');
+        try { sf.terminate(); } catch {}
+        sf = null;
+        return;
+      }
+      if (line === 'uciok') {
+        sfReady = true;
+        onBackendChange?.('stockfish');
+        return;
+      }
+      if (!currentReq) return;
+
+      if (line.startsWith('info ') && line.includes(' pv ')) {
+        const mpvMatch = line.match(/\bmultipv (\d+)/);
+        const pvIdx = mpvMatch ? parseInt(mpvMatch[1], 10) : 1;
+        const cpMatch = line.match(/\bscore cp (-?\d+)/);
+        const mateMatch = line.match(/\bscore mate (-?\d+)/);
+        const pvMatch = line.match(/\bpv (.+)$/);
+        if (pvMatch && (cpMatch || mateMatch)) {
+          let cp = cpMatch ? parseInt(cpMatch[1], 10) : (parseInt(mateMatch[1], 10) > 0 ? 9000 : -9000);
+          const scoreWhite = currentReq.turn === 'w' ? cp : -cp;
+          const pv = pvMatch[1].trim().split(/\s+/).slice(0, 6);
+          currentReq.linesMap.set(pvIdx, { scoreWhite, pv });
+        }
+      } else if (line.startsWith('bestmove ')) {
+        clearTimeout(fallbackTimer);
+        const req = currentReq;
+        currentReq = null;
+        const parts = line.split(/\s+/);
+        const bestMove = parts[1] && parts[1] !== '(none)' ? parts[1] : '';
+        const sortedLines = Array.from(req.linesMap.entries())
+          .sort((a, b) => a[0] - b[0])
+          .map(([, v]) => v);
+        const primaryScore = sortedLines[0]?.scoreWhite ?? 0;
+        const evalGap = sortedLines.length >= 2
+          ? Math.abs((sortedLines[0]?.scoreWhite ?? 0) - (sortedLines[1]?.scoreWhite ?? 0))
+          : 40;
+        emit({
+          type: req.type,
+          requestId: req.requestId,
+          gameSessionId: req.gameSessionId,
+          bestMove: bestMove || sortedLines[0]?.pv?.[0] || '',
+          scoreWhite: primaryScore,
+          lines: sortedLines,
+          legalCount: 20,
+          isCapture: false,
+          evalGap,
+          engine: 'stockfish',
+        });
+        processQueue();
+      }
+    };
+    sf.onerror = () => {
+      sfReady = false;
+      onBackendChange?.('builtin');
+    };
+    sf.postMessage('uci');
+  } catch {
+    onBackendChange?.('builtin');
+  }
+
+  return {
+    postMessage: (msg) => {
+      if (msg?.type === 'setUseStockfish') {
+        useSf = Boolean(msg.value);
+        onBackendChange?.(useSf && sfReady ? 'stockfish' : 'builtin');
+        return;
+      }
+      if (queue.length > 2) queue.shift();
+      queue.push(msg);
+      processQueue();
+    },
+    addEventListener: (ev, fn) => { if (ev === 'message') listeners.add(fn); },
+    removeEventListener: (ev, fn) => { if (ev === 'message') listeners.delete(fn); },
+    terminate: () => {
+      clearTimeout(fallbackTimer);
+      try { sf?.terminate(); } catch {}
+      try { fallback?.terminate(); } catch {}
+    },
+  };
+}
+
 // ============================================================================
 // DETERMINISTIC PERSISTENT-ID PIECE TRACKING (GUARANTEED 60FPS GLIDE)
 // ============================================================================
@@ -2639,18 +2812,25 @@ function ChessProvider({ children }) {
   // Dual Web Workers
   const botWorkerRef = useRef(null);
   const evalWorkerRef = useRef(null);
+  const [engineBackend, setEngineBackend] = useState('builtin');
   const gameSessionRef = useRef(1);
   const reqIdRef = useRef(1);
 
   useEffect(() => {
-    botWorkerRef.current = createEngineWorker();
-    evalWorkerRef.current = createEngineWorker();
+    botWorkerRef.current = createStockfishHybridWorker((b) => setEngineBackend(b));
+    evalWorkerRef.current = createStockfishHybridWorker();
     return () => {
       botWorkerRef.current?.terminate();
       evalWorkerRef.current?.terminate();
       clearTimeout(botTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const val = settings.useStockfish !== false;
+    botWorkerRef.current?.postMessage({ type: 'setUseStockfish', value: val });
+    evalWorkerRef.current?.postMessage({ type: 'setUseStockfish', value: val });
+  }, [settings.useStockfish]);
 
   // Derived Board State at viewPly
   const viewedHistory = useMemo(() => history.slice(0, viewPly), [history, viewPly]);
@@ -3427,6 +3607,7 @@ function ChessProvider({ children }) {
       fen: chess.fen(),
       depth,
       randomness,
+      elo: selectedBot.elo,
     });
 
     return () => {
@@ -4008,7 +4189,7 @@ function ChessProvider({ children }) {
         drawMode, setDrawMode, drawColor, setDrawColor,
         clearAnnotations: () => { setUserHighlights([]); setUserArrows([]); },
         hintArrow, setHintArrow, explorerHoverArrow, setExplorerHoverArrow, sanInputRef,
-        evalScore, multiPvLines, savedMainLine, setSavedMainLine,
+        evalScore, multiPvLines, engineBackend, savedMainLine, setSavedMainLine,
         reviewData, isReviewing, runGameReview, retryState, setRetryState,
         clockPaused, setClockPaused,
         toggleClockPause: () => setClockPaused((p) => { showToast(!p ? 'Clock paused' : 'Clock resumed'); return !p; }),
@@ -6336,7 +6517,7 @@ function PuzzlesPanel() {
 
 function AnalyzePanel() {
   const {
-    analyzeSubTab, setAnalyzeSubTab, multiPvLines, chessAtPly, makeMove, savePositionBookmark,
+    analyzeSubTab, setAnalyzeSubTab, multiPvLines, engineBackend, chessAtPly, makeMove, savePositionBookmark,
     savedMainLine, setSavedMainLine, setHistory, setViewPly, startFen,
     setExplorerHoverArrow, reviewData, isReviewing, runGameReview,
     retryState, setRetryState, setHintArrow, editorFen, setEditorFen, importPgnOrFen,
@@ -6414,7 +6595,12 @@ function AnalyzePanel() {
             {/* Multi-PV Top 3 Lines */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Engine Lines (Multi-PV)</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Engine Lines (Multi-PV)</span>
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-[3px] bg-[#121B2C] border border-[#26354F] text-white">
+                    {engineBackend === 'stockfish' ? 'Stockfish 10' : 'Built-in JS'}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => updateSetting('showMultiPvArrows', !settings.showMultiPvArrows)}
@@ -7470,6 +7656,7 @@ function SlideOutDrawer() {
                   )}
                   {matchesSetting('evaluation bar eval') && (
                     <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
+              <MatteToggle label="Use Stockfish Engine" checked={settings.useStockfish !== false} onChange={(v) => updateSetting('useStockfish', v)} />
                   )}
                   {matchesSetting('captured pieces material advantage') && (
                     <MatteToggle label="Captured Pieces & Material" checked={settings.showCapturedMaterial !== false} onChange={(v) => updateSetting('showCapturedMaterial', v)} />
