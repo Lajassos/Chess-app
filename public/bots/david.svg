@@ -1,9 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" fill="#172135"/>
-  <rect x="3" y="3" width="58" height="58" stroke="#2D4063" stroke-width="1"/>
-  <circle cx="32" cy="13.5" r="3" fill="#FFFFFF"/>
-  <path d="M32 18C26.5 22.5 24 28.5 25.5 34.5H38.5C40 28.5 37.5 22.5 32 18Z" fill="#FFFFFF"/>
-  <path d="M35.5 22.5L28 30" stroke="#172135" stroke-width="2.4" stroke-linecap="square"/>
-  <path d="M25.5 37H38.5L40.5 46H23.5L25.5 37Z" fill="#FFFFFF"/>
-  <rect x="19" y="48" width="26" height="4" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" fill="#172135"/>
+  <!-- Shoulders & collared shirt -->
+  <path d="M20 120C23 97 38 87 60 87C82 87 97 97 100 120H20Z" fill="#26354F"/>
+  <path d="M46 87L60 105L74 87" fill="#FFFFFF"/>
+  <path d="M53 96L60 106L67 96" fill="#172135"/>
+  <!-- Neck -->
+  <rect x="51" y="72" width="18" height="18" rx="5" fill="#DCE4F2"/>
+  <!-- Ears -->
+  <ellipse cx="35" cy="56" rx="4" ry="6.5" fill="#DCE4F2"/>
+  <ellipse cx="85" cy="56" rx="4" ry="6.5" fill="#DCE4F2"/>
+  <!-- Face -->
+  <path d="M36 45C36 30 46 22 60 22C74 22 84 30 84 45V58C84 72 72 82 60 82C48 82 36 72 36 58V45Z" fill="#FFFFFF"/>
+  <!-- Short trimmed beard -->
+  <path d="M37 59C38 72 48 82 60 82C72 82 82 72 83 59C80 65 73 70 60 70C47 70 40 65 37 59Z" fill="#1E2B44"/>
+  <!-- Neat side-parted hair -->
+  <path d="M34 46C34 27 44 17 60 17C76 17 86 27 86 46C83 36 77 30 68 29C60 28 53 31 44 33C39 35 36 40 34 46Z" fill="#111928"/>
+  <!-- Eyebrows -->
+  <path d="M43 44.5H54" stroke="#111928" stroke-width="2.4" stroke-linecap="square"/>
+  <path d="M66 44.5H77" stroke="#111928" stroke-width="2.4" stroke-linecap="square"/>
+  <!-- Eyes -->
+  <circle cx="49" cy="51.5" r="2.8" fill="#111928"/>
+  <circle cx="71" cy="51.5" r="2.8" fill="#111928"/>
+  <!-- Rectangular glasses -->
+  <rect x="41" y="47" width="16" height="9.5" rx="1.5" stroke="#111928" stroke-width="2"/>
+  <rect x="63" y="47" width="16" height="9.5" rx="1.5" stroke="#111928" stroke-width="2"/>
+  <line x1="57" y1="51" x2="63" y2="51" stroke="#111928" stroke-width="2"/>
+  <!-- Nose -->
+  <path d="M60 51V61.5L57.5 62.5" stroke="#9EB0CE" stroke-width="2" stroke-linecap="round"/>
+  <!-- Calm mouth inside beard -->
+  <path d="M54 67.5H66" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
 </svg>

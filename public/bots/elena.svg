@@ -1,6 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" fill="#172135"/>
-  <rect x="3" y="3" width="58" height="58" stroke="#2D4063" stroke-width="1"/>
-  <path d="M21 15H26V19H29.5V15H34.5V19H38V15H43V24L40 27V46H24V27L21 24V15Z" fill="#FFFFFF"/>
-  <rect x="19" y="48" width="26" height="4" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" fill="#172135"/>
+  <!-- High bun -->
+  <circle cx="60" cy="17" r="11" fill="#111928"/>
+  <!-- Shoulders & blazer/turtleneck -->
+  <path d="M21 120C24 98 38 88 60 88C82 88 96 98 99 120H21Z" fill="#26354F"/>
+  <path d="M48 84H72L75 94H45L48 84Z" fill="#111928"/>
+  <!-- Neck -->
+  <rect x="52.5" y="72" width="15" height="15" rx="4" fill="#DCE4F2"/>
+  <!-- Ears -->
+  <ellipse cx="37" cy="56" rx="3.8" ry="6" fill="#DCE4F2"/>
+  <ellipse cx="83" cy="56" rx="3.8" ry="6" fill="#DCE4F2"/>
+  <!-- Face (sculpted jawline) -->
+  <path d="M38 45C38 30 47 22 60 22C73 22 82 30 82 45V56C82 69 71 79 60 80C49 79 38 69 38 56V45Z" fill="#FFFFFF"/>
+  <!-- Sleek pulled-back hair -->
+  <path d="M37 46C37 28 47 20 60 20C73 20 83 28 83 46C79 34 71 29 60 29C49 29 41 34 37 46Z" fill="#111928"/>
+  <!-- Sharp tactical eyebrows -->
+  <path d="M43 45L55 47" stroke="#111928" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M77 45L65 47" stroke="#111928" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <ellipse cx="49.5" cy="52" rx="3.4" ry="2.6" fill="#111928"/>
+  <ellipse cx="70.5" cy="52" rx="3.4" ry="2.6" fill="#111928"/>
+  <circle cx="50.5" cy="51.3" r="0.9" fill="#FFFFFF"/>
+  <circle cx="71.5" cy="51.3" r="0.9" fill="#FFFFFF"/>
+  <!-- Nose -->
+  <path d="M60 51V61L58 62.5" stroke="#9EB0CE" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Confident slight smirk -->
+  <path d="M53.5 68.5C57 70 63 69.5 67 67" stroke="#111928" stroke-width="2.2" stroke-linecap="round"/>
 </svg>
