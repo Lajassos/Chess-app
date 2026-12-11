@@ -5558,6 +5558,7 @@ function PlayPanel() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [onlineChat.length]);
   const [setupExpanded, setSetupExpanded] = useState(true);
+  const [optionsExpanded, setOptionsExpanded] = useState(false);
   const defeatedBotIds = useMemo(() => {
     const won = new Set();
     (savedGames || []).forEach((g) => {
@@ -5672,26 +5673,14 @@ function PlayPanel() {
           <>
         {playSubTab === 'bot' && (
           <>
-            {/* Gauntlet Milestone Track */}
-            <div className="px-2.5 py-2 rounded-md bg-[#111928]/60 border border-white/[0.08]">
-              <div className="flex items-center justify-between text-[13px] mb-1.5">
-                <span className="font-bold text-white flex items-center gap-1.5">
-                  <Trophy className="w-[17px] h-[17px] text-white" />
-                  Bot Gauntlet
-                </span>
-                <span className="text-white font-bold tabular-nums">{defeatedBotIds.size} / {BOTS.length} Defeated</span>
-              </div>
-              <div className="w-full h-1.5 bg-[#1B273D] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-white transition-all duration-300"
-                  style={{ width: `${Math.round((defeatedBotIds.size / BOTS.length) * 100)}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-[13px] font-semibold tracking-normal text-[#8F9EB5]">
-                <span>Select Opponent</span>
+                <span className="inline-flex items-center gap-2">
+                  <span>Opponent</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[#111928]/70 border border-white/[0.08] text-[11px] font-semibold text-white tabular-nums">
+                    {defeatedBotIds.size}/{BOTS.length}
+                  </span>
+                </span>
                 <div className="flex items-center gap-1">
                   {[
                     ['all', 'All'],
@@ -5712,7 +5701,7 @@ function PlayPanel() {
                   ))}
                 </div>
               </div>
-              <div className="space-y-1 max-h-[168px] overflow-y-auto pr-0.5">
+              <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
                 {filteredBots.map((bot) => {
                   const tierLabel = bot.elo <= 800 ? 'Beginner' : bot.elo <= 1600 ? 'Club' : 'Master';
                   const isDefeated = defeatedBotIds.has(bot.id);
@@ -5747,6 +5736,8 @@ function PlayPanel() {
               </div>
             </div>
 
+            {optionsExpanded && (
+              <>
             {/* Play As & Bot Pacing */}
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -5804,6 +5795,8 @@ function PlayPanel() {
                 {settings.coachMode ? 'ON' : 'OFF'}
               </TapButton>
             </div>
+              </>
+            )}
           </>
         )}
 
@@ -6199,8 +6192,31 @@ function PlayPanel() {
           </div>
         )}
 
+        {/* Collapsible Game Options Bar */}
+        {playSubTab !== 'tournament' && (
+          <button
+            type="button"
+            onClick={() => setOptionsExpanded((v) => !v)}
+            className="w-full px-3 py-2 rounded-md bg-[#111928]/60 hover:bg-[#19263D] border border-white/[0.08] flex items-center justify-between gap-2 text-left transition-colors"
+          >
+            <div className="flex items-center gap-2 min-w-0 text-[13px]">
+              <Clock className="w-4 h-4 text-[#8F9EB5] shrink-0" />
+              <span className="font-semibold text-white tabular-nums">{timeControl.label}</span>
+              <span className="text-[#8F9EB5] truncate">
+                · {gameVariant === 'standard' ? 'Standard' : gameVariant === 'chess960' ? '960' : gameVariant === '3check' ? '3-Check' : gameVariant === 'koth' ? 'KOTH' : gameVariant === 'fog' ? 'Fog' : gameVariant}
+                {playSubTab === 'bot' ? ` · ${colorChoice === 'random' ? 'Random' : colorChoice === 'w' ? 'White' : 'Black'}` : ''}
+                {playSubTab === 'bot' && seriesLength > 1 ? ` · Bo${seriesLength}` : ''}
+              </span>
+            </div>
+            <span className="text-[12px] font-semibold text-[#8F9EB5] shrink-0 flex items-center gap-1">
+              {optionsExpanded ? 'Hide' : 'Options'}
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${optionsExpanded ? 'rotate-180' : ''}`} />
+            </span>
+          </button>
+        )}
+
         {/* Game Variant & Setup */}
-        {playSubTab !== 'online' && playSubTab !== 'tournament' && (
+        {optionsExpanded && playSubTab !== 'online' && playSubTab !== 'tournament' && (
           <div>
             <div className="flex items-center justify-between text-[13px] font-semibold tracking-normal text-[#8F9EB5] mb-1.5">
               <span>Variant & Setup</span>
@@ -6332,6 +6348,7 @@ function PlayPanel() {
         )}
 
         {/* Time Control Grid */}
+        {optionsExpanded && (
         <div>
           <div className="flex items-center justify-between text-[13px] font-semibold tracking-normal text-[#8F9EB5] mb-1.5">
             <span>Time Control</span>
@@ -6408,8 +6425,10 @@ function PlayPanel() {
           )}
         </div>
 
+        )}
+
         {/* Match Series Selector (Bot mode) */}
-        {playSubTab === 'bot' && (
+        {optionsExpanded && playSubTab === 'bot' && (
           <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-bold tracking-normal text-[#8F9EB5] flex items-center gap-1">
               <Trophy className="w-4 h-4 text-white" /> Format
