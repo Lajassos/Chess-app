@@ -3438,10 +3438,12 @@ function ChessBoard() {
           const { col, row } = squareToCoords(captureGhost.square, orientation);
           return (
             <div
-              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-10 animate-capture-fade"
-              style={{ transform: `translate3d(${col * 100}%, ${row * 100}%, 0)` }}
+              className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-10"
+              style={{ transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`, willChange: 'transform' }}
             >
-              <ChessPieceSvg type={captureGhost.type} color={captureGhost.color} pieceSetId={settings.pieceSetId} />
+              <div className="w-full h-full animate-capture-fade" style={{ willChange: 'transform, opacity' }}>
+                <ChessPieceSvg type={captureGhost.type} color={captureGhost.color} pieceSetId={settings.pieceSetId} />
+              </div>
             </div>
           );
         })()
@@ -3455,18 +3457,27 @@ function ChessBoard() {
           const isJustMoved = lastMove && lastMove.to === p.square;
           const duration = justDroppedId === p.id ? 0 : animMs;
 
+          const shouldSettle = isJustMoved && justDroppedId !== p.id && duration > 0;
           return (
             <div
               key={p.id}
               className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[0.4%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
-                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
+                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease-out` : 'none',
                 opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
+                willChange: 'transform, opacity',
+                backfaceVisibility: 'hidden',
               }}
             >
-              <ChessPieceSvg type={p.type} color={p.color} pieceSetId={settings.pieceSetId} />
+              <div
+                key={shouldSettle ? `land-${lastMove?.from}-${lastMove?.to}` : 'idle'}
+                className={`w-full h-full ${shouldSettle ? 'animate-piece-land' : ''}`}
+                style={{ willChange: 'transform' }}
+              >
+                <ChessPieceSvg type={p.type} color={p.color} pieceSetId={settings.pieceSetId} />
+              </div>
             </div>
           );
         })}
@@ -3478,6 +3489,8 @@ function ChessBoard() {
           className="absolute top-0 left-0 w-[12.5%] h-[12.5%] pointer-events-none z-40"
           style={{
             transform: `translate3d(${dragState.x}px, ${dragState.y - (dragState.isTouch && settings.touchDragOffset ? 54 : 0)}px, 0) translate(-50%, -50%) scale(${dragState.isTouch ? 1.18 : 1.08})`,
+            willChange: 'transform',
+            backfaceVisibility: 'hidden',
           }}
         >
           <ChessPieceSvg type={dragState.piece.type} color={dragState.piece.color} pieceSetId={settings.pieceSetId} />
@@ -3822,7 +3835,7 @@ function PlayPanel() {
       )}
 
       {/* Setup Content */}
-      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+      <div key={playSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
         {playSubTab === 'bot' && (
           <>
             <div className="space-y-1.5">
@@ -4310,7 +4323,7 @@ function PuzzlesPanel() {
         </TapButton>
       </div>
 
-      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+      <div key={puzzleSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
         {puzzleSubTab === 'coords' ? (
           <div className="space-y-3">
             <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] flex items-center justify-between">
@@ -4628,7 +4641,7 @@ function AnalyzePanel() {
         })}
       </div>
 
-      <div className="p-3 space-y-3 overflow-y-auto flex-1">
+      <div key={analyzeSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
         {analyzeSubTab === 'analysis' && (
           <>
             {/* What-If Variation Banner */}
@@ -5751,10 +5764,24 @@ function ChessPlatformShell() {
         {/* Right Control Panel */}
         {!zenMode && (
           <section className="w-full max-w-[580px] lg:w-[370px] bg-[#172135] border border-[#26354F] rounded-[5px] overflow-hidden flex flex-col lg:h-[650px]">
-            {activeTab === 'play' && <PlayPanel />}
-            {activeTab === 'puzzles' && <PuzzlesPanel />}
-            {activeTab === 'analyze' && <AnalyzePanel />}
-            {activeTab === 'history' && <HistoryPanel />}
+            <div
+              key={activeTab}
+              className={`flex flex-col h-full ${
+                activeTab === 'play'
+                  ? 'animate-tab-play'
+                  : activeTab === 'puzzles'
+                  ? 'animate-tab-puzzles'
+                  : activeTab === 'analyze'
+                  ? 'animate-tab-analyze'
+                  : 'animate-tab-history'
+              }`}
+              style={{ willChange: 'transform, opacity', backfaceVisibility: 'hidden' }}
+            >
+              {activeTab === 'play' && <PlayPanel />}
+              {activeTab === 'puzzles' && <PuzzlesPanel />}
+              {activeTab === 'analyze' && <AnalyzePanel />}
+              {activeTab === 'history' && <HistoryPanel />}
+            </div>
           </section>
         )}
       </main>
@@ -5800,12 +5827,60 @@ export default function App() {
           animation: captureFade 220ms ease-out forwards;
         }
         @keyframes shake {
-          0%, 100% { transform: translateX(0); }
-          25% { transform: translateX(-4px); }
-          75% { transform: translateX(4px); }
+          0%, 100% { transform: translate3d(0, 0, 0); }
+          25% { transform: translate3d(-4px, 0, 0); }
+          75% { transform: translate3d(4px, 0, 0); }
         }
         .animate-shake {
           animation: shake 260ms ease-in-out;
+        }
+        @keyframes pieceLand {
+          0% { transform: scale3d(1.08, 1.08, 1); }
+          55% { transform: scale3d(0.97, 0.97, 1); }
+          100% { transform: scale3d(1, 1, 1); }
+        }
+        .animate-piece-land {
+          animation: pieceLand 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes tabPlay {
+          0% { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(0.985, 0.985, 1); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+        }
+        .animate-tab-play {
+          animation: tabPlay 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes tabPuzzles {
+          0% { opacity: 0; transform: translate3d(12px, 0, 0) scale3d(0.96, 0.96, 1); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+        }
+        .animate-tab-puzzles {
+          animation: tabPuzzles 280ms cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+        }
+        @keyframes tabAnalyze {
+          0% { opacity: 0; transform: perspective(900px) rotateX(4deg) translate3d(0, -10px, 0); }
+          100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0); }
+        }
+        .animate-tab-analyze {
+          animation: tabAnalyze 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes tabHistory {
+          0% { opacity: 0; transform: translate3d(-14px, 0, 0); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .animate-tab-history {
+          animation: tabHistory 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes subtabFade {
+          0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .animate-subtab-fade {
+          animation: subtabFade 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-piece-land, .animate-tab-play, .animate-tab-puzzles, .animate-tab-analyze, .animate-tab-history, .animate-subtab-fade {
+            animation: none !important;
+          }
         }
       `}</style>
       <ChessPlatformShell />
