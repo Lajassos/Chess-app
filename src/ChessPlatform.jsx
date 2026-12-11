@@ -316,6 +316,12 @@ const DEFAULT_SETTINGS = {
   blindfoldMode: false,
   hapticsEnabled: true,
   wakeLockEnabled: true,
+  allowPremoves: true,
+  showCapturedMaterial: true,
+  coordPosition: 'inside',
+  uiTheme: 'dark',
+  lowTimeAlert: true,
+  highlightLastMove: true,
 };
 
 const ENDGAME_DRILLS = [
@@ -3304,6 +3310,7 @@ function ChessBoard() {
       if (from === to) return false;
       const isBotTurnWait = (gameMode === 'bot' || gameMode === 'online') && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
       if (isBotTurnWait) {
+        if (settings.allowPremoves === false) return false;
         enqueuePremove(from, to);
         setSelectedSquare(null);
         return true;
@@ -3332,7 +3339,7 @@ function ChessBoard() {
       }
       return makeMove(from, to, 'q', { droppedPieceId: droppedId });
     },
-    [gameMode, gameStatus, chess, humanColor, viewPly, history.length, enqueuePremove, chessAtPly, settings.autoQueen, settings.confirmMoves, makeMove, setSelectedSquare, setPendingPromotion, setPendingMove]
+    [gameMode, gameStatus, chess, humanColor, viewPly, history.length, enqueuePremove, chessAtPly, settings.allowPremoves, settings.autoQueen, settings.confirmMoves, makeMove, setSelectedSquare, setPendingPromotion, setPendingMove]
   );
 
   const handlePointerDown = (e) => {
@@ -3612,7 +3619,11 @@ function ChessBoard() {
     );
   };
 
-  return (
+  const coordPos = settings.coordPosition || (settings.showCoordinates ? 'inside' : 'off');
+  const rankLabels = orientation === 'w' ? ['8','7','6','5','4','3','2','1'] : ['1','2','3','4','5','6','7','8'];
+  const fileLabels = orientation === 'w' ? ['a','b','c','d','e','f','g','h'] : ['h','g','f','e','d','c','b','a'];
+
+  const boardCore = (
     <div
       ref={boardRef}
       onPointerDown={handlePointerDown}
@@ -3628,7 +3639,7 @@ function ChessBoard() {
           const col = idx % 8;
           const sq = coordsToSquare(col, row, orientation);
           const isLight = (row + col) % 2 === 0;
-          const isLast = !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
+          const isLast = settings.highlightLastMove !== false && !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
           const isSelected = selectedSquare === sq;
           const userHlObj = userHighlights.find((h) => (typeof h === 'string' ? h === sq : h.sq === sq));
           const pmIdx = premoveQueue.findIndex((p) => p.from === sq || p.to === sq);
@@ -3658,7 +3669,7 @@ function ChessBoard() {
               )}
 
               {/* Embedded Coordinates */}
-              {settings.showCoordinates && !(isCoordMode && coordHideLabels) && col === 0 && (
+              {coordPos === 'inside' && !(isCoordMode && coordHideLabels) && col === 0 && (
                 <span
                   className="absolute top-[2px] left-[3px] text-[10px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
@@ -3666,7 +3677,7 @@ function ChessBoard() {
                   {sq[1]}
                 </span>
               )}
-              {settings.showCoordinates && !(isCoordMode && coordHideLabels) && row === 7 && (
+              {coordPos === 'inside' && !(isCoordMode && coordHideLabels) && row === 7 && (
                 <span
                   className="absolute bottom-[2px] right-[3px] text-[10px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
@@ -3781,6 +3792,28 @@ function ChessBoard() {
       {renderPromotionPopover()}
     </div>
   );
+
+  if (coordPos === 'outside' && !(isCoordMode && coordHideLabels)) {
+    return (
+      <div className="w-full select-none">
+        <div className="flex items-stretch gap-1">
+          <div className="flex flex-col justify-around items-center w-3.5 shrink-0 text-[10px] font-bold text-[#8F9EB5] tabular-nums">
+            {rankLabels.map((r) => (
+              <span key={r}>{r}</span>
+            ))}
+          </div>
+          <div className="flex-1 min-w-0">{boardCore}</div>
+        </div>
+        <div className="flex items-center pl-4.5 pt-1 text-[10px] font-bold text-[#8F9EB5]" style={{ paddingLeft: '18px' }}>
+          {fileLabels.map((f) => (
+            <span key={f} className="flex-1 text-center">{f}</span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return boardCore;
 }
 
 // ============================================================================
@@ -3825,14 +3858,14 @@ function EvalBar() {
 
 function PlayerBar({ side }) {
   const {
-    gameMode, selectedBot, humanColor, whiteTime, blackTime, chess,
+    gameMode, selectedBot, humanColor, whiteTime, blackTime, chess, settings,
     gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused,
   } = useChess();
 
   const isBotSide = gameMode === 'bot' && side !== humanColor;
   const isTurn = gameStatus === 'playing' && chess.turn() === side;
   const seconds = side === 'w' ? whiteTime : blackTime;
-  const isLow = seconds != null && seconds < 20;
+  const isLow = settings.lowTimeAlert !== false && seconds != null && seconds < 20;
   const pool = timeControl?.category || 'rapid';
   const userRating = ratings[pool]?.rating || 1200;
 
@@ -3862,14 +3895,16 @@ function PlayerBar({ side }) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1 h-4">
-            {captured.slice(0, 10).map((t, i) => (
-              <div key={i} className="w-3.5 h-3.5 -ml-1 first:ml-0">
-                <ChessPieceSvg type={t} color={side === 'w' ? 'b' : 'w'} />
-              </div>
-            ))}
-            {adv > 0 && <span className="text-[11px] font-semibold text-[#8F9EB5] ml-1 tabular-nums">+{adv}</span>}
-          </div>
+          {settings.showCapturedMaterial !== false && (
+            <div className="flex items-center gap-1 h-4">
+              {captured.slice(0, 10).map((t, i) => (
+                <div key={i} className="w-3.5 h-3.5 -ml-1 first:ml-0">
+                  <ChessPieceSvg type={t} color={side === 'w' ? 'b' : 'w'} />
+                </div>
+              ))}
+              {adv > 0 && <span className="text-[11px] font-semibold text-[#8F9EB5] ml-1 tabular-nums">+{adv}</span>}
+            </div>
+          )}
         </div>
       </div>
 
@@ -5800,6 +5835,10 @@ function SlideOutDrawer() {
     drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
     activeTab, setActiveTab, setAnalyzeSubTab, resetAllData, installPrompt, promptInstall, isOnline,
   } = useChess();
+  const [settingsQuery, setSettingsQuery] = useState('');
+  const q = settingsQuery.trim().toLowerCase();
+  const matchesSetting = (text) => !q || text.toLowerCase().includes(q);
+  const coordPos = settings.coordPosition || (settings.showCoordinates ? 'inside' : 'off');
 
   return (
     <>
@@ -5861,6 +5900,18 @@ function SlideOutDrawer() {
                 <Edit3 className="w-4 h-4 text-[#C8A96E]" />
                 Board Editor
               </TapButton>
+              <TapButton
+                onClick={() => updateSetting('uiTheme', settings.uiTheme === 'light' ? 'dark' : 'light')}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-[#D3CEBE] hover:bg-[#111928]"
+              >
+                <span className="flex items-center gap-3">
+                  <Sliders className="w-4 h-4 text-[#C8A96E]" />
+                  {settings.uiTheme === 'light' ? 'Dark Slate UI' : 'Light Ivory UI'}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] text-[#C8A96E] uppercase">
+                  {settings.uiTheme === 'light' ? 'Light' : 'Dark'}
+                </span>
+              </TapButton>
               {installPrompt && (
                 <TapButton
                   onClick={() => { promptInstall(); setDrawerOpen(false); }}
@@ -5879,110 +5930,228 @@ function SlideOutDrawer() {
             </div>
           ) : (
             <div>
+              <div className="relative mb-2.5">
+                <Search className="w-3.5 h-3.5 text-[#8F9EB5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={settingsQuery}
+                  onChange={(e) => setSettingsQuery(e.target.value)}
+                  placeholder="Search settings..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px] text-[#F3F1E7] placeholder-[#8F9EB5] focus:outline-none focus:border-[#C8A96E]"
+                />
+                {settingsQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8F9EB5] hover:text-white"
+                    aria-label="Clear settings search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {matchesSetting('board pieces theme coordinates legal moves eval bar captured material blindfold highlight last move') && (
               <DrawerAccordion title="Board & Pieces" defaultOpen>
                 <div className="space-y-3 pt-1">
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {Object.values(BOARD_THEMES).map((th) => (
-                      <TapButton
-                        key={th.id}
-                        onClick={() => updateSetting('boardThemeId', th.id)}
-                        className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[11px] font-semibold ${
-                          settings.boardThemeId === th.id ? 'bg-[#26354F] border-[#C8A96E] text-white' : 'bg-[#121B2C] border-[#1E2B44] text-[#b5b2ac]'
-                        }`}
-                      >
-                        <span className="w-4 h-4 rounded-[2px] shrink-0 border border-black/30" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
-                        <span className="truncate">{th.name}</span>
-                      </TapButton>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {['neo', 'classic', 'minimal'].map((ps) => (
-                      <TapButton
-                        key={ps}
-                        onClick={() => updateSetting('pieceSetId', ps)}
-                        className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
-                          settings.pieceSetId === ps ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
-                        }`}
-                      >
-                        {ps}
-                      </TapButton>
-                    ))}
-                  </div>
-                  <MatteToggle label="Show Coordinates" checked={settings.showCoordinates} onChange={(v) => updateSetting('showCoordinates', v)} />
-                  <MatteToggle label="Show Legal Move Cues" checked={settings.showLegalMoves} onChange={(v) => updateSetting('showLegalMoves', v)} />
-                  <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
-                  <MatteToggle label="Blindfold Mode (Hide Pieces)" checked={settings.blindfoldMode} onChange={(v) => updateSetting('blindfoldMode', v)} />
-                </div>
-              </DrawerAccordion>
-
-              <DrawerAccordion title="Gameplay & Controls">
-                <div className="space-y-2 pt-1">
-                  <div className="text-[11px] text-[#8F9EB5] font-semibold">Piece Animation Speed</div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {Object.values(ANIM_SPEEDS).map((sp) => (
-                      <TapButton
-                        key={sp.id}
-                        onClick={() => updateSetting('animSpeedId', sp.id)}
-                        className={`py-1 rounded-[3px] text-[11px] font-semibold ${
-                          settings.animSpeedId === sp.id ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
-                        }`}
-                      >
-                        {sp.label}
-                      </TapButton>
-                    ))}
-                  </div>
-                  <MatteToggle label="Confirm Each Move" checked={settings.confirmMoves} onChange={(v) => updateSetting('confirmMoves', v)} />
-                  <MatteToggle label="Auto-Queen Promotions" checked={settings.autoQueen} onChange={(v) => updateSetting('autoQueen', v)} />
-                  <MatteToggle label="Mobile Touch Drag-Offset" checked={settings.touchDragOffset} onChange={(v) => updateSetting('touchDragOffset', v)} />
-                  <MatteToggle label="Auto-Flip in Pass & Play" checked={settings.autoFlipPassPlay} onChange={(v) => updateSetting('autoFlipPassPlay', v)} />
-                </div>
-              </DrawerAccordion>
-
-              <DrawerAccordion title="Sound & Touch Feedback">
-                <div className="space-y-2.5 pt-1">
-                  <MatteToggle label="Sound Effects" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
-                  <div>
-                    <div className="flex justify-between text-[11px] text-[#8F9EB5] mb-1">
-                      <span>Volume</span>
-                      <span>{Math.round(settings.soundVolume * 100)}%</span>
+                  {matchesSetting('board theme colors') && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {Object.values(BOARD_THEMES).map((th) => (
+                        <TapButton
+                          key={th.id}
+                          onClick={() => updateSetting('boardThemeId', th.id)}
+                          className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[11px] font-semibold ${
+                            settings.boardThemeId === th.id ? 'bg-[#26354F] border-[#C8A96E] text-white' : 'bg-[#121B2C] border-[#1E2B44] text-[#b5b2ac]'
+                          }`}
+                        >
+                          <span className="w-4 h-4 rounded-[2px] shrink-0 border border-black/30" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
+                          <span className="truncate">{th.name}</span>
+                        </TapButton>
+                      ))}
                     </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="1"
-                      step="0.05"
-                      value={settings.soundVolume}
-                      onChange={(e) => updateSetting('soundVolume', parseFloat(e.target.value))}
-                      className="w-full accent-[#C8A96E]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {['wood', 'marble', 'classic', 'crisp'].map((st) => (
-                      <TapButton
-                        key={st}
-                        onClick={() => { updateSetting('soundTheme', st); soundEngine.play('move'); }}
-                        className={`py-1 rounded-[3px] text-[11px] font-semibold capitalize ${
-                          settings.soundTheme === st ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
-                        }`}
-                      >
-                        {st}
-                      </TapButton>
-                    ))}
-                  </div>
-                  <MatteToggle label="Subtle UI Tap Click" checked={settings.uiTapSound} onChange={(v) => updateSetting('uiTapSound', v)} />
-                  <MatteToggle
-                    label="Haptic Vibration (Mobile)"
-                    checked={settings.hapticsEnabled}
-                    onChange={(v) => {
-                      updateSetting('hapticsEnabled', v);
-                      if (v && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-                        try { navigator.vibrate(15); } catch {}
-                      }
-                    }}
-                  />
-                  <MatteToggle label="Keep Screen Awake" checked={settings.wakeLockEnabled} onChange={(v) => updateSetting('wakeLockEnabled', v)} />
+                  )}
+                  {matchesSetting('piece set neo classic minimal') && (
+                    <div className="grid grid-cols-3 gap-1">
+                      {['neo', 'classic', 'minimal'].map((ps) => (
+                        <TapButton
+                          key={ps}
+                          onClick={() => updateSetting('pieceSetId', ps)}
+                          className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
+                            settings.pieceSetId === ps ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
+                          }`}
+                        >
+                          {ps}
+                        </TapButton>
+                      ))}
+                    </div>
+                  )}
+                  {matchesSetting('coordinates inside outside off') && (
+                    <div>
+                      <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">Board Coordinates</div>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[['inside', 'Inside'], ['outside', 'Outside'], ['off', 'Off']].map(([val, lbl]) => (
+                          <TapButton
+                            key={val}
+                            onClick={() => {
+                              updateSetting('coordPosition', val);
+                              updateSetting('showCoordinates', val !== 'off');
+                            }}
+                            className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                              coordPos === val ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
+                            }`}
+                          >
+                            {lbl}
+                          </TapButton>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {matchesSetting('highlight last move') && (
+                    <MatteToggle label="Highlight Last Move" checked={settings.highlightLastMove !== false} onChange={(v) => updateSetting('highlightLastMove', v)} />
+                  )}
+                  {matchesSetting('legal move cues dots') && (
+                    <MatteToggle label="Show Legal Move Cues" checked={settings.showLegalMoves} onChange={(v) => updateSetting('showLegalMoves', v)} />
+                  )}
+                  {matchesSetting('evaluation bar eval') && (
+                    <MatteToggle label="Show Evaluation Bar" checked={settings.showEvalBar} onChange={(v) => updateSetting('showEvalBar', v)} />
+                  )}
+                  {matchesSetting('captured pieces material advantage') && (
+                    <MatteToggle label="Captured Pieces & Material" checked={settings.showCapturedMaterial !== false} onChange={(v) => updateSetting('showCapturedMaterial', v)} />
+                  )}
+                  {matchesSetting('blindfold mode hide pieces') && (
+                    <MatteToggle label="Blindfold Mode (Hide Pieces)" checked={settings.blindfoldMode} onChange={(v) => updateSetting('blindfoldMode', v)} />
+                  )}
                 </div>
               </DrawerAccordion>
+              )}
+
+              {matchesSetting('gameplay controls animation speed premove confirm move auto queen touch drag pass play') && (
+              <DrawerAccordion title="Gameplay & Controls" defaultOpen={Boolean(q)}>
+                <div className="space-y-2 pt-1">
+                  {matchesSetting('animation speed') && (
+                    <>
+                      <div className="text-[11px] text-[#8F9EB5] font-semibold">Piece Animation Speed</div>
+                      <div className="grid grid-cols-4 gap-1">
+                        {Object.values(ANIM_SPEEDS).map((sp) => (
+                          <TapButton
+                            key={sp.id}
+                            onClick={() => updateSetting('animSpeedId', sp.id)}
+                            className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                              settings.animSpeedId === sp.id ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
+                            }`}
+                          >
+                            {sp.label}
+                          </TapButton>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {matchesSetting('premove allow premoves') && (
+                    <MatteToggle label="Enable Premoves" checked={settings.allowPremoves !== false} onChange={(v) => updateSetting('allowPremoves', v)} />
+                  )}
+                  {matchesSetting('confirm each move') && (
+                    <MatteToggle label="Confirm Each Move" checked={settings.confirmMoves} onChange={(v) => updateSetting('confirmMoves', v)} />
+                  )}
+                  {matchesSetting('auto queen promotion') && (
+                    <MatteToggle label="Auto-Queen Promotions" checked={settings.autoQueen} onChange={(v) => updateSetting('autoQueen', v)} />
+                  )}
+                  {matchesSetting('touch drag offset mobile') && (
+                    <MatteToggle label="Mobile Touch Drag-Offset" checked={settings.touchDragOffset} onChange={(v) => updateSetting('touchDragOffset', v)} />
+                  )}
+                  {matchesSetting('auto flip pass play') && (
+                    <MatteToggle label="Auto-Flip in Pass & Play" checked={settings.autoFlipPassPlay} onChange={(v) => updateSetting('autoFlipPassPlay', v)} />
+                  )}
+                </div>
+              </DrawerAccordion>
+              )}
+
+              {matchesSetting('interface theme light dark ui low time clock alert') && (
+              <DrawerAccordion title="Interface & Theme" defaultOpen={Boolean(q)}>
+                <div className="space-y-2.5 pt-1">
+                  {matchesSetting('interface theme light dark ui') && (
+                    <div>
+                      <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">App Appearance</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {[['dark', 'Dark Slate'], ['light', 'Light Ivory']].map(([val, lbl]) => (
+                          <TapButton
+                            key={val}
+                            onClick={() => updateSetting('uiTheme', val)}
+                            className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                              (settings.uiTheme || 'dark') === val ? 'bg-[#243452] text-white border border-[#C8A96E]' : 'bg-[#121B2C] text-[#8F9EB5]'
+                            }`}
+                          >
+                            {lbl}
+                          </TapButton>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {matchesSetting('low time clock alert') && (
+                    <MatteToggle label="Low-Time Clock Alert (<20s)" checked={settings.lowTimeAlert !== false} onChange={(v) => updateSetting('lowTimeAlert', v)} />
+                  )}
+                </div>
+              </DrawerAccordion>
+              )}
+
+              {matchesSetting('sound volume audio haptics vibration wake lock screen awake') && (
+              <DrawerAccordion title="Sound & Touch Feedback" defaultOpen={Boolean(q)}>
+                <div className="space-y-2.5 pt-1">
+                  {matchesSetting('sound effects') && (
+                    <MatteToggle label="Sound Effects" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
+                  )}
+                  {matchesSetting('volume') && (
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#8F9EB5] mb-1">
+                        <span>Volume</span>
+                        <span>{Math.round(settings.soundVolume * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={settings.soundVolume}
+                        onChange={(e) => updateSetting('soundVolume', parseFloat(e.target.value))}
+                        className="w-full accent-[#C8A96E]"
+                      />
+                    </div>
+                  )}
+                  {matchesSetting('sound theme wood marble classic crisp') && (
+                    <div className="grid grid-cols-4 gap-1">
+                      {['wood', 'marble', 'classic', 'crisp'].map((st) => (
+                        <TapButton
+                          key={st}
+                          onClick={() => { updateSetting('soundTheme', st); soundEngine.play('move'); }}
+                          className={`py-1 rounded-[3px] text-[11px] font-semibold capitalize ${
+                            settings.soundTheme === st ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
+                          }`}
+                        >
+                          {st}
+                        </TapButton>
+                      ))}
+                    </div>
+                  )}
+                  {matchesSetting('ui tap click') && (
+                    <MatteToggle label="Subtle UI Tap Click" checked={settings.uiTapSound} onChange={(v) => updateSetting('uiTapSound', v)} />
+                  )}
+                  {matchesSetting('haptic vibration mobile') && (
+                    <MatteToggle
+                      label="Haptic Vibration (Mobile)"
+                      checked={settings.hapticsEnabled}
+                      onChange={(v) => {
+                        updateSetting('hapticsEnabled', v);
+                        if (v && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                          try { navigator.vibrate(15); } catch {}
+                        }
+                      }}
+                    />
+                  )}
+                  {matchesSetting('keep screen awake wake lock') && (
+                    <MatteToggle label="Keep Screen Awake" checked={settings.wakeLockEnabled} onChange={(v) => updateSetting('wakeLockEnabled', v)} />
+                  )}
+                </div>
+              </DrawerAccordion>
+              )}
 
               <DrawerAccordion title="Keyboard Shortcuts">
                 <div className="space-y-1.5 pt-1 text-[11px] text-[#D3CEBE]">
@@ -6604,7 +6773,7 @@ function ChessPlatformShell() {
   const bottomSide = orientation === 'w' ? 'w' : 'b';
 
   return (
-    <div className="min-h-screen bg-[#111928] text-[#F3F1E7] flex flex-col overflow-x-hidden">
+    <div className={`min-h-screen bg-[#111928] text-[#F3F1E7] flex flex-col overflow-x-hidden ${settings.uiTheme === 'light' ? 'veritas-light' : ''}`}>
       <TopNavbar />
       <SlideOutDrawer />
 
