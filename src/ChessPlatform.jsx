@@ -63,6 +63,64 @@ import {
 // CHESS.JS V0.10 / V1.X COMPATIBILITY & EDGE-CASE RULE HELPERS
 // ============================================================================
 const isCheckmate = (c) => (typeof c.isCheckmate === 'function' ? c.isCheckmate() : Boolean(c.in_checkmate?.()));
+const KOTH_HILL_SQUARES = new Set(['d4', 'e4', 'd5', 'e5']);
+
+function computeFogVisibleSquares(chessObj, color) {
+  const vis = new Set();
+  const board = chessObj.board();
+  const files = 'abcdefgh';
+  const addSq = (f, r) => {
+    if (f >= 0 && f < 8 && r >= 0 && r < 8) {
+      vis.add(files[f] + (8 - r));
+      return true;
+    }
+    return false;
+  };
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const p = board[r][f];
+      if (!p || p.color !== color) continue;
+      vis.add(files[f] + (8 - r));
+      if (p.type === 'p') {
+        const dir = color === 'w' ? -1 : 1;
+        if (r + dir >= 0 && r + dir < 8) {
+          if (!board[r + dir][f]) {
+            addSq(f, r + dir);
+            const startRank = color === 'w' ? 6 : 1;
+            if (r === startRank && !board[r + 2 * dir][f]) addSq(f, r + 2 * dir);
+          }
+          addSq(f - 1, r + dir);
+          addSq(f + 1, r + dir);
+        }
+      } else if (p.type === 'n') {
+        for (const [df, dr] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          addSq(f + df, r + dr);
+        }
+      } else if (p.type === 'k') {
+        for (let df = -1; df <= 1; df++) {
+          for (let dr = -1; dr <= 1; dr++) {
+            if (df || dr) addSq(f + df, r + dr);
+          }
+        }
+      } else {
+        const dirs = [];
+        if (p.type === 'b' || p.type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        if (p.type === 'r' || p.type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        for (const [df, dr] of dirs) {
+          let nf = f + df, nr = r + dr;
+          while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
+            addSq(nf, nr);
+            if (board[nr][nf]) break;
+            nf += df;
+            nr += dr;
+          }
+        }
+      }
+    }
+  }
+  return vis;
+}
+
 const isDraw = (c) => (typeof c.isDraw === 'function' ? c.isDraw() : Boolean(c.in_draw?.()));
 const isStalemate = (c) => (typeof c.isStalemate === 'function' ? c.isStalemate() : Boolean(c.in_stalemate?.()));
 const isThreefold = (c) =>
@@ -2491,6 +2549,8 @@ function ChessProvider({ children }) {
   const [humanColor, setHumanColor] = useState('w');
   const [colorChoice, setColorChoice] = useState('w');
   const [gameVariant, setGameVariant] = useState('standard');
+  const [activeVariant, setActiveVariant] = useState('standard');
+  const [checkCounts, setCheckCounts] = useState({ w: 0, b: 0 });
   const [chess960Info, setChess960Info] = useState(() => generateChess960Fen());
   const [oddsConfig, setOddsConfig] = useState({ side: 'w', piece: 'n' });
   const [customVariantFen, setCustomVariantFen] = useState('');
@@ -2696,7 +2756,7 @@ function ChessProvider({ children }) {
   );
 
   const startNewGame = useCallback(
-    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null, keepSeries = false, seriesLen = seriesLength, isTournamentMatch = false } = {}) => {
+    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null, keepSeries = false, seriesLen = seriesLength, isTournamentMatch = false, variant = gameVariant } = {}) => {
       if (!isTournamentMatch) {
         activeTournamentMatchRef.current = null;
         setLastTournamentNotice(null);
@@ -2719,6 +2779,8 @@ function ChessProvider({ children }) {
       } else if (!keepSeries) {
         setMatchSeries({ active: false, length: 1, gameNum: 1, userScore: 0, botScore: 0 });
       }
+      setActiveVariant(isTournamentMatch ? 'standard' : (variant || 'standard'));
+      setCheckCounts({ w: 0, b: 0 });
       setStartFen(fresh.fen());
       setChess(fresh);
       setHistory([]);
@@ -2757,7 +2819,7 @@ function ChessProvider({ children }) {
       lastLowTimeSecRef.current = null;
       soundEngine.play('gameStart');
     },
-    [gameMode, selectedBot, timeControl, colorChoice, humanColor, seriesLength, showToast]
+    [gameMode, selectedBot, timeControl, colorChoice, humanColor, seriesLength, showToast, gameVariant]
   );
 
   const startTournament = useCallback(
@@ -3203,9 +3265,34 @@ function ChessProvider({ children }) {
 
       setLiveAnnouncement(formatMoveAnnouncement(mv, nextChess));
 
+      // Variant: 3-Check counter
+      let updatedChecks = checkCounts;
+      if (gameMode !== 'analysis' && activeVariant === '3check' && isCheck(nextChess)) {
+        updatedChecks = { ...checkCounts, [mv.color]: (checkCounts[mv.color] || 0) + 1 };
+        setCheckCounts(updatedChecks);
+      }
+
       // Check Game Termination
       if (gameMode !== 'analysis') {
-        if (isCheckmate(nextChess)) {
+        if (activeVariant === 'koth' && mv.piece === 'k' && KOTH_HILL_SQUARES.has(mv.to)) {
+          const res = { winner: mv.color, reason: 'King of the Hill' };
+          soundEngine.play('checkmate');
+          setGameStatus('finished');
+          setGameResult(res);
+          setShowGameOverModal(true);
+          setPremoveQueue([]);
+          setLiveAnnouncement(`Game over. ${mv.color === 'w' ? 'White' : 'Black'} wins by King of the Hill.`);
+          recordFinishedGame(res, nextChess, nextHist);
+        } else if (activeVariant === '3check' && updatedChecks[mv.color] >= 3) {
+          const res = { winner: mv.color, reason: '3-Check (3 checks delivered)' };
+          soundEngine.play('checkmate');
+          setGameStatus('finished');
+          setGameResult(res);
+          setShowGameOverModal(true);
+          setPremoveQueue([]);
+          setLiveAnnouncement(`Game over. ${mv.color === 'w' ? 'White' : 'Black'} wins by 3-Check.`);
+          recordFinishedGame(res, nextChess, nextHist);
+        } else if (isCheckmate(nextChess)) {
           const res = { winner: mv.color, reason: 'Checkmate' };
           setGameStatus('finished');
           setGameResult(res);
@@ -3248,6 +3335,8 @@ function ChessProvider({ children }) {
       settings.autoFlipPassPlay,
       flipBoard,
       recordFinishedGame,
+      activeVariant,
+      checkCounts,
     ]
   );
 
@@ -3304,6 +3393,29 @@ function ChessProvider({ children }) {
       }, delay);
     };
 
+    // Immediate variant winning move check for KOTH and 3-Check
+    if (activeVariant === 'koth' || (activeVariant === '3check' && (checkCounts[chess.turn()] || 0) >= 2)) {
+      const legal = chess.moves({ verbose: true });
+      let instantWin = null;
+      if (activeVariant === 'koth') {
+        instantWin = legal.find((m) => m.piece === 'k' && KOTH_HILL_SQUARES.has(m.to));
+      } else if (activeVariant === '3check') {
+        for (const m of legal) {
+          const testC = new Chess(chess.fen());
+          testC.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' });
+          if (isCheck(testC)) { instantWin = m; break; }
+        }
+      }
+      if (instantWin) {
+        botTimerRef.current = setTimeout(() => {
+          if (gameSessionRef.current !== session) return;
+          setBotThinking(false);
+          makeMove(instantWin.from, instantWin.to, instantWin.promotion || 'q', { isBotMove: true });
+        }, 380);
+        return () => clearTimeout(botTimerRef.current);
+      }
+    }
+
     worker.addEventListener('message', onMsg);
     worker.postMessage({
       type: 'bestmove',
@@ -3318,7 +3430,7 @@ function ChessProvider({ children }) {
       worker.removeEventListener('message', onMsg);
       clearTimeout(botTimerRef.current);
     };
-  }, [chess, gameMode, gameStatus, humanColor, selectedBot, timeControl, settings.botPacing, history.length, makeMove]);
+  }, [chess, gameMode, gameStatus, humanColor, selectedBot, timeControl, settings.botPacing, history.length, makeMove, activeVariant, checkCounts]);
 
   // Live Eval & Multi-PV Worker
   useEffect(() => {
@@ -3861,7 +3973,7 @@ function ChessProvider({ children }) {
         orientation, setOrientation, flipBoard, suppressTransition, justDroppedId, captureGhost,
         gameMode, setGameMode, selectedBot, setSelectedBot, timeControl, setTimeControl,
         humanColor, setHumanColor, colorChoice, setColorChoice,
-        gameVariant, setGameVariant, chess960Info, setChess960Info,
+        gameVariant, setGameVariant, activeVariant, checkCounts, chess960Info, setChess960Info,
         oddsConfig, setOddsConfig, customVariantFen, setCustomVariantFen,
         customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
         pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
@@ -3936,7 +4048,7 @@ function ChessBoard() {
     clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows, drawMode, drawColor,
     hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab, puzzleSubTab, coordActive, coordHideLabels, coordFlash, handleCoordGuess,
     soloPieces, makeSoloMove,
-    editorFen, setEditorFen, editorTool, makeMove, retryState,
+    editorFen, setEditorFen, editorTool, makeMove, retryState, activeVariant,
   } = useChess();
 
   const boardRef = useRef(null);
@@ -3968,6 +4080,13 @@ function ChessBoard() {
     }
     return list;
   }, [isEditor, editorFen]);
+
+  const isFogActive = activeVariant === 'fog' && gameStatus === 'playing' && gameMode !== 'analysis' && activeTab === 'play';
+  const fogVisibleSquares = useMemo(() => {
+    if (!isFogActive) return null;
+    const persp = gameMode === 'bot' ? humanColor : chess.turn();
+    return computeFogVisibleSquares(chess, persp);
+  }, [isFogActive, chess, gameMode, humanColor]);
 
   const activePieces = isEditor ? editorPieces : isSoloMode ? soloPieces : trackedPieces;
 
@@ -4390,7 +4509,9 @@ function ChessBoard() {
           const col = idx % 8;
           const sq = coordsToSquare(col, row, orientation);
           const isLight = (row + col) % 2 === 0;
-          const isLast = settings.highlightLastMove !== false && !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
+          const isFogged = Boolean(fogVisibleSquares && !fogVisibleSquares.has(sq));
+          const isKothHill = activeVariant === 'koth' && KOTH_HILL_SQUARES.has(sq) && activeTab === 'play';
+          const isLast = !isFogged && settings.highlightLastMove !== false && !isEditor && lastMove && (lastMove.from === sq || lastMove.to === sq);
           const isSelected = selectedSquare === sq;
           const userHlObj = userHighlights.find((h) => (typeof h === 'string' ? h === sq : h.sq === sq));
           const pmIdx = premoveQueue.findIndex((p) => p.from === sq || p.to === sq);
@@ -4412,7 +4533,12 @@ function ChessBoard() {
               {isPendingSq && (
                 <div className="absolute inset-0 pointer-events-none z-10 ring-2 ring-inset ring-white bg-white/20" />
               )}
-              {kingInCheckSq === sq && (
+              {isKothHill && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <div className="w-[34%] h-[34%] rotate-45 border border-white/30 bg-white/10" />
+                </div>
+              )}
+              {kingInCheckSq === sq && !isFogged && (
                 <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(220,40,35,0.9) 10%, rgba(190,25,25,0.45) 68%, transparent 100%)' }} />
               )}
               {isHoverTarget && (
@@ -4456,6 +4582,11 @@ function ChessBoard() {
                     />
                   )}
                 </div>
+              )}
+
+              {/* Fog of War Veil */}
+              {isFogged && (
+                <div className="absolute inset-0 bg-[#0E1624]/95 border border-[#1E2B44]/40 pointer-events-none z-30" />
               )}
 
               {/* Multi-Premove Queue Badge */}
@@ -4504,7 +4635,7 @@ function ChessBoard() {
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
                 transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 140ms ease-out` : 'none',
-                opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
+                opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor) || (fogVisibleSquares && !fogVisibleSquares.has(p.square))) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
                 willChange: 'transform, opacity',
                 backfaceVisibility: 'hidden',
@@ -4608,7 +4739,7 @@ function EvalBar() {
 function PlayerBar({ side }) {
   const {
     gameMode, selectedBot, humanColor, whiteTime, blackTime, chess, settings,
-    gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused,
+    gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused, activeVariant, checkCounts,
   } = useChess();
 
   const isBotSide = gameMode === 'bot' && side !== humanColor;
@@ -4633,6 +4764,11 @@ function PlayerBar({ side }) {
             <span className="text-[14px] text-[#8F9EB5] tabular-nums">
               ({isBotSide ? selectedBot.elo : userRating})
             </span>
+            {activeVariant === '3check' && gameMode !== 'puzzle' && gameMode !== 'analysis' && (
+              <span className="text-[12px] font-bold px-1.5 py-0.5 rounded-[3px] bg-[#243452] text-white border border-[#2D4063] tabular-nums">
+                {checkCounts[side] || 0}/3
+              </span>
+            )}
             {isBotSide && botThinking && (
               <span className="inline-flex items-center gap-1 text-[13px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded-[3px] border border-[#26354F]">
                 {botThinkLabel}
@@ -5313,13 +5449,18 @@ function PlayPanel() {
             <div className="flex items-center justify-between text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
               <span>Variant & Setup</span>
               {gameVariant !== 'standard' && (
-                <span className="text-white capitalize">{gameVariant === 'chess960' ? 'Fischer 960' : gameVariant}</span>
+                <span className="text-white capitalize">
+                  {gameVariant === 'chess960' ? 'Fischer 960' : gameVariant === '3check' ? '3-Check' : gameVariant === 'koth' ? 'King of the Hill' : gameVariant === 'fog' ? 'Fog of War' : gameVariant}
+                </span>
               )}
             </div>
             <div className="grid grid-cols-4 gap-1 bg-[#121B2C] p-1 rounded-[4px]">
               {[
                 { id: 'standard', label: 'Standard' },
                 { id: 'chess960', label: 'Chess960' },
+                { id: '3check', label: '3-Check' },
+                { id: 'koth', label: 'KOTH' },
+                { id: 'fog', label: 'Fog' },
                 { id: 'odds', label: 'Odds' },
                 { id: 'fen', label: 'FEN' },
               ].map((v) => (
@@ -5396,6 +5537,14 @@ function PlayPanel() {
                     </TapButton>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {(gameVariant === '3check' || gameVariant === 'koth' || gameVariant === 'fog') && (
+              <div className="mt-1.5 px-2.5 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px] text-[#8F9EB5]">
+                {gameVariant === '3check' && 'Deliver 3 checks to your opponent’s King to win immediately.'}
+                {gameVariant === 'koth' && 'March your King to any of the 4 center squares (d4, e4, d5, e5) to win.'}
+                {gameVariant === 'fog' && 'Only squares occupied or seen by your pieces are revealed on the board.'}
               </div>
             )}
 
