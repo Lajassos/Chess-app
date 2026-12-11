@@ -8,6 +8,7 @@ import React, {
   useContext,
 } from 'react';
 import { Chess } from 'chess.js';
+import { createRoomSession, createLobbySession } from './onlineSync';
 import {
   Play,
   RotateCcw,
@@ -2433,7 +2434,7 @@ function ChessProvider({ children }) {
 
   // Navigation & Shell UI
   const [activeTab, setActiveTab] = useState('play'); // play | puzzles | analyze | history
-  const [playSubTab, setPlaySubTab] = useState('bot'); // bot | local | online
+  const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | tournament
   const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
   const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush | coords | solo | endgame
   const [libraryMode, setLibraryMode] = useState('openings'); // openings | masters | lessons
@@ -2716,7 +2717,13 @@ function ChessProvider({ children }) {
   const [justDroppedId, setJustDroppedId] = useState(null);
   const [captureGhost, setCaptureGhost] = useState(null);
 
-  const [gameMode, setGameMode] = useState('bot'); // bot | local | online | puzzle | analysis
+  const initialJoinCode = useMemo(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('join');
+      return q ? q.trim().toUpperCase().slice(0, 16) : '';
+    } catch { return ''; }
+  }, []);
+  const [gameMode, setGameMode] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | puzzle | analysis
   const [selectedBot, setSelectedBot] = useState(BOTS[2]);
   const [timeControl, setTimeControl] = useState(TIME_CONTROLS[4]); // 3|2
   const [humanColor, setHumanColor] = useState('w');
@@ -2804,10 +2811,26 @@ function ChessProvider({ children }) {
   const dailyPuzzle = useMemo(() => getDailyPuzzle(todayKey), [todayKey]);
   const dailySolvedToday = dailyPuzzleState.lastSolvedDate === todayKey;
 
-  // Online BroadcastChannel Room
-  const [onlineRoomCode, setOnlineRoomCode] = useState(() => `CHESS-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
-  const [onlineConnected, setOnlineConnected] = useState(false);
+  // Online Multiplayer (MQTT over WSS + BroadcastChannel)
+  const clientIdRef = useRef(`u_${Math.random().toString(36).slice(2, 10)}`);
+  const [onlinePlayerName, setOnlinePlayerName] = useState(() => {
+    try { return localStorage.getItem('chess_online_name_v1') || 'Player'; } catch { return 'Player'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('chess_online_name_v1', onlinePlayerName); } catch {}
+  }, [onlinePlayerName]);
+  const [onlineRoomCode, setOnlineRoomCode] = useState(() => initialJoinCode || `VRT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+  const [onlineStatus, setOnlineStatus] = useState('idle'); // idle | connecting | connected | reconnecting
+  const onlineConnected = onlineStatus === 'connected';
+  const [onlineRole, setOnlineRole] = useState(() => (initialJoinCode ? 'guest' : 'host')); // host | guest
+  const [onlineOpponent, setOnlineOpponent] = useState(null); // { clientId, name, rating, connected }
+  const [onlineDrawOffer, setOnlineDrawOffer] = useState(null); // null | incoming | outgoing
+  const [onlineRematchOffer, setOnlineRematchOffer] = useState(null); // null | incoming | outgoing
+  const [onlineChat, setOnlineChat] = useState([]);
+  const [lobbySearching, setLobbySearching] = useState(false);
+  const [lobbyChallenges, setLobbyChallenges] = useState([]);
   const channelRef = useRef(null);
+  const lobbyRef = useRef(null);
 
   // Dual Web Workers
   const botWorkerRef = useRef(null);
@@ -2886,18 +2909,21 @@ function ChessProvider({ children }) {
     (resultObj, finalChess, finalHist) => {
       const pool = timeControl?.category || 'rapid';
       let delta = null;
-      if (gameMode === 'bot') {
+      if (gameMode === 'bot' || (gameMode === 'online' && onlineOpponent)) {
         const score = resultObj.winner === 'draw' ? 0.5 : resultObj.winner === humanColor ? 1 : 0;
-        setMatchSeries((prev) => {
-          if (!prev.active) return prev;
-          return {
-            ...prev,
-            userScore: prev.userScore + score,
-            botScore: prev.botScore + (1 - score),
-          };
-        });
+        if (gameMode === 'bot') {
+          setMatchSeries((prev) => {
+            if (!prev.active) return prev;
+            return {
+              ...prev,
+              userScore: prev.userScore + score,
+              botScore: prev.botScore + (1 - score),
+            };
+          });
+        }
+        const oppElo = gameMode === 'bot' ? selectedBot.elo : (onlineOpponent?.rating || 1200);
         setRatings((prev) => {
-          const updated = updateGlicko2(prev[pool], selectedBot.elo, 85, score);
+          const updated = updateGlicko2(prev[pool], oppElo, 85, score);
           delta = updated.delta;
           setLastRatingDelta(updated.delta);
           const nextRatings = { ...prev, [pool]: updated };
@@ -2914,10 +2940,10 @@ function ChessProvider({ children }) {
       const entry = {
         id: `g_${Date.now()}`,
         date: new Date().toLocaleDateString(),
-        opponent: gameMode === 'bot' ? `${selectedBot.name} (${selectedBot.elo})` : gameMode === 'online' ? `Room ${onlineRoomCode}` : 'Pass & Play',
+        opponent: gameMode === 'bot' ? `${selectedBot.name} (${selectedBot.elo})` : gameMode === 'online' ? (onlineOpponent ? `${onlineOpponent.name} (${onlineOpponent.rating})` : `Room ${onlineRoomCode}`) : 'Pass & Play',
         result: resultObj.winner === 'draw' ? '1/2-1/2' : resultObj.winner === 'w' ? '1-0' : '0-1',
         userOutcome:
-          resultObj.winner === 'draw' ? 'draw' : gameMode === 'bot' ? (resultObj.winner === humanColor ? 'win' : 'loss') : resultObj.winner === 'w' ? 'win' : 'loss',
+          resultObj.winner === 'draw' ? 'draw' : (gameMode === 'bot' || gameMode === 'online') ? (resultObj.winner === humanColor ? 'win' : 'loss') : resultObj.winner === 'w' ? 'win' : 'loss',
         reason: resultObj.reason,
         moves: finalHist.length,
         opening: opening ? `${opening.eco} ${opening.name}` : 'Unclassified',
@@ -2972,7 +2998,7 @@ function ChessProvider({ children }) {
       setSelectedBot(bot);
       setTimeControl(tc);
       setHumanColor(resolvedColor);
-      setOrientation(mode === 'bot' ? resolvedColor : 'w');
+      setOrientation((mode === 'bot' || mode === 'online') ? resolvedColor : 'w');
       setPendingMove(null);
       setCoachWarning(null);
       if (mode === 'bot' && color === 'random') {
@@ -2999,6 +3025,8 @@ function ChessProvider({ children }) {
       setRetryState(null);
       setEvalScore(0);
       setMultiPvLines([]);
+      setOnlineDrawOffer(null);
+      setOnlineRematchOffer(null);
       lastLowTimeSecRef.current = null;
       soundEngine.play('gameStart');
     },
@@ -3438,7 +3466,8 @@ function ChessProvider({ children }) {
 
       // Broadcast online move
       if (gameMode === 'online' && !isRemote && channelRef.current) {
-        channelRef.current.postMessage({ type: 'move', from, to, promotion });
+        channelRef.current.send({ type: 'move', from, to, promotion, whiteMs: whiteTime, blackMs: blackTime });
+        setOnlineDrawOffer(null);
       }
 
       // Pass & Play Auto-Flip
@@ -3754,23 +3783,257 @@ function ChessProvider({ children }) {
     }
   }, [chess, gameStatus, gameMode, humanColor, premoveQueue, viewPly, history.length, makeMove]);
 
-  // Online BroadcastChannel Sync
+  const onlineLatestRef = useRef({});
+  onlineLatestRef.current = {
+    makeMove, startNewGame, humanColor, timeControl, activeVariant, startFen, history,
+    whiteTime, blackTime, gameStatus, onlinePlayerName, ratings, onlineRole, onlineOpponent,
+    recordFinishedGame, chess, showToast, colorChoice,
+  };
+
+  // Online Room Sync (MQTT over WSS + BroadcastChannel)
   useEffect(() => {
-    if (gameMode !== 'online' || typeof BroadcastChannel === 'undefined') return;
-    const ch = new BroadcastChannel(`chess_room_${onlineRoomCode}`);
-    channelRef.current = ch;
-    setOnlineConnected(true);
-    ch.onmessage = (e) => {
-      if (e.data?.type === 'move') {
-        makeMove(e.data.from, e.data.to, e.data.promotion || 'q', { isRemote: true });
-      }
-    };
+    const active = gameMode === 'online' || playSubTab === 'online';
+    if (!active || !onlineRoomCode) {
+      setOnlineStatus('idle');
+      return;
+    }
+    const cleanCode = onlineRoomCode.trim().toUpperCase();
+    if (!cleanCode) return;
+
+    setOnlineOpponent(null);
+    setOnlineDrawOffer(null);
+    setOnlineRematchOffer(null);
+    setOnlineChat([]);
+
+    const session = createRoomSession({
+      roomCode: cleanCode,
+      clientId: clientIdRef.current,
+      onStatus: (st) => {
+        setOnlineStatus(st);
+        if (st === 'connected') {
+          const cur = onlineLatestRef.current;
+          const pool = cur.timeControl?.category || 'rapid';
+          const myRating = cur.ratings?.[pool]?.rating || 1200;
+          session.send({
+            type: 'join',
+            name: cur.onlinePlayerName || 'Player',
+            rating: myRating,
+            isHost: cur.onlineRole === 'host',
+          });
+        }
+      },
+      onMessage: (msg) => {
+        const cur = onlineLatestRef.current;
+        if (msg.type === 'join') {
+          const opp = { clientId: msg.clientId, name: msg.name || 'Opponent', rating: msg.rating || 1200, connected: true };
+          setOnlineOpponent(opp);
+          cur.showToast(`${opp.name} joined room ${cleanCode}`);
+          const pool = cur.timeControl?.category || 'rapid';
+          const myRating = cur.ratings?.[pool]?.rating || 1200;
+          const amHost = cur.onlineRole === 'host' || (!msg.isHost && clientIdRef.current < msg.clientId);
+          if (amHost) {
+            const hColor = cur.history.length > 0
+              ? cur.humanColor
+              : (cur.colorChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : cur.colorChoice);
+            if (cur.history.length === 0) {
+              setHumanColor(hColor);
+              setOrientation(hColor);
+            }
+            session.send({
+              type: 'welcome',
+              name: cur.onlinePlayerName || 'Player',
+              rating: myRating,
+              hostColor: hColor,
+              tc: cur.timeControl,
+              variant: cur.activeVariant,
+              startFen: cur.startFen,
+              moves: cur.history.map((m) => ({ from: m.from, to: m.to, promotion: m.promotion })),
+              whiteTime: cur.whiteTime,
+              blackTime: cur.blackTime,
+            });
+          }
+        } else if (msg.type === 'welcome') {
+          const opp = { clientId: msg.clientId, name: msg.name || 'Opponent', rating: msg.rating || 1200, connected: true };
+          setOnlineOpponent(opp);
+          const guestColor = msg.hostColor === 'w' ? 'b' : 'w';
+          setHumanColor(guestColor);
+          setOrientation(guestColor);
+          if (msg.tc) setTimeControl(msg.tc);
+          if (msg.variant) setActiveVariant(msg.variant);
+          if (Array.isArray(msg.moves) && msg.moves.length > 0 && cur.history.length === 0) {
+            try {
+              const syncChess = new Chess(msg.startFen || undefined);
+              const syncHist = [];
+              for (const mv of msg.moves) {
+                const res = syncChess.move({ from: mv.from, to: mv.to, promotion: mv.promotion || 'q' });
+                if (res) syncHist.push(res);
+              }
+              setStartFen(msg.startFen || new Chess().fen());
+              setChess(syncChess);
+              setHistory(syncHist);
+              setViewPly(syncHist.length);
+            } catch {}
+          }
+          if (msg.whiteTime != null) setWhiteTime(msg.whiteTime);
+          if (msg.blackTime != null) setBlackTime(msg.blackTime);
+        } else if (msg.type === 'move') {
+          cur.makeMove(msg.from, msg.to, msg.promotion || 'q', { isRemote: true });
+          if (msg.whiteMs != null) setWhiteTime(msg.whiteMs);
+          if (msg.blackMs != null) setBlackTime(msg.blackMs);
+        } else if (msg.type === 'resign') {
+          if (cur.gameStatus === 'playing') {
+            const res = { winner: cur.humanColor, reason: `${cur.onlineOpponent?.name || 'Opponent'} resigned` };
+            setGameStatus('finished');
+            setGameResult(res);
+            setShowGameOverModal(true);
+            setPremoveQueue([]);
+            soundEngine.play('gameEnd');
+            cur.recordFinishedGame(res, cur.chess, cur.history);
+          }
+        } else if (msg.type === 'draw_offer') {
+          if (cur.gameStatus === 'playing') {
+            setOnlineDrawOffer('incoming');
+            cur.showToast('Opponent offered a draw');
+          }
+        } else if (msg.type === 'draw_accept') {
+          if (cur.gameStatus === 'playing') {
+            const res = { winner: 'draw', reason: 'Draw by Agreement' };
+            setOnlineDrawOffer(null);
+            setGameStatus('finished');
+            setGameResult(res);
+            setShowGameOverModal(true);
+            soundEngine.play('gameEnd');
+            cur.recordFinishedGame(res, cur.chess, cur.history);
+          }
+        } else if (msg.type === 'draw_decline') {
+          setOnlineDrawOffer(null);
+          cur.showToast('Opponent declined your draw offer');
+        } else if (msg.type === 'rematch_offer') {
+          setOnlineRematchOffer('incoming');
+          cur.showToast('Opponent wants a rematch!');
+        } else if (msg.type === 'rematch_accept') {
+          const nextCol = cur.humanColor === 'w' ? 'b' : 'w';
+          cur.startNewGame({ mode: 'online', color: nextCol, tc: cur.timeControl });
+        } else if (msg.type === 'chat' && msg.text) {
+          setOnlineChat((prev) => [...prev.slice(-29), { id: msg.msgId || Date.now(), sender: msg.name || 'Opponent', text: msg.text, isMe: false }]);
+        } else if (msg.type === 'leave') {
+          setOnlineOpponent((prev) => (prev ? { ...prev, connected: false } : null));
+          cur.showToast('Opponent left the room');
+        }
+      },
+    });
+
+    channelRef.current = session;
     return () => {
-      ch.close();
+      session.close();
       channelRef.current = null;
-      setOnlineConnected(false);
+      setOnlineStatus('idle');
     };
-  }, [gameMode, onlineRoomCode, makeMove]);
+  }, [gameMode, playSubTab, onlineRoomCode]);
+
+  // Public Quick Matchmaking Lobby
+  useEffect(() => {
+    if (!lobbySearching) {
+      setLobbyChallenges([]);
+      return;
+    }
+    const lobby = createLobbySession({
+      clientId: clientIdRef.current,
+      onMessage: (msg) => {
+        if (msg.type === 'seeking' && msg.roomCode) {
+          const cur = onlineLatestRef.current;
+          setLobbyChallenges((prev) => {
+            const now = Date.now();
+            const filtered = prev.filter((c) => c.clientId !== msg.clientId && now - c.ts < 12000);
+            return [{ ...msg, ts: now }, ...filtered].slice(0, 12);
+          });
+          if (msg.tcId === cur.timeControl?.id && !msg.paired) {
+            if (clientIdRef.current < msg.clientId) {
+              const myCode = `VRT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+              lobby.send({ type: 'match', targetId: msg.clientId, roomCode: myCode, hostName: cur.onlinePlayerName || 'Player' });
+              setOnlineRole('host');
+              setOnlineRoomCode(myCode);
+              setLobbySearching(false);
+              cur.startNewGame({ mode: 'online', color: 'w', tc: cur.timeControl });
+              cur.showToast(`Matched with ${msg.name || 'Player'}!`);
+            }
+          }
+        } else if (msg.type === 'match' && msg.targetId === clientIdRef.current && msg.roomCode) {
+          const cur = onlineLatestRef.current;
+          setOnlineRole('guest');
+          setOnlineRoomCode(msg.roomCode);
+          setLobbySearching(false);
+          cur.startNewGame({ mode: 'online', color: 'b', tc: cur.timeControl });
+          cur.showToast(`Matched with ${msg.hostName || 'Player'}!`);
+        }
+      },
+    });
+    lobbyRef.current = lobby;
+    const broadcastSeek = () => {
+      const cur = onlineLatestRef.current;
+      const pool = cur.timeControl?.category || 'rapid';
+      const myRating = cur.ratings?.[pool]?.rating || 1200;
+      lobby.send({
+        type: 'seeking',
+        roomCode: onlineRoomCode,
+        name: cur.onlinePlayerName || 'Player',
+        rating: myRating,
+        tcId: cur.timeControl?.id || '10+0',
+        tcLabel: cur.timeControl?.label || '10 | 0',
+      });
+    };
+    broadcastSeek();
+    const timer = setInterval(broadcastSeek, 2500);
+    return () => {
+      clearInterval(timer);
+      lobby.close();
+      lobbyRef.current = null;
+    };
+  }, [lobbySearching, onlineRoomCode]);
+
+  const acceptLobbyChallenge = useCallback((ch) => {
+    if (!ch) return;
+    lobbyRef.current?.send({ type: 'match', targetId: ch.clientId, roomCode: ch.roomCode, hostName: onlinePlayerName || 'Player' });
+    setOnlineRole('guest');
+    setOnlineRoomCode(ch.roomCode);
+    setLobbySearching(false);
+    startNewGame({ mode: 'online', color: 'b', tc: timeControl });
+    showToast(`Joining ${ch.name || 'Player'}...`);
+  }, [onlinePlayerName, startNewGame, timeControl, showToast]);
+
+  const respondDrawOffer = useCallback((accept) => {
+    setOnlineDrawOffer(null);
+    if (accept) {
+      channelRef.current?.send({ type: 'draw_accept' });
+      const res = { winner: 'draw', reason: 'Draw by Agreement' };
+      setGameStatus('finished');
+      setGameResult(res);
+      setShowGameOverModal(true);
+      soundEngine.play('gameEnd');
+      recordFinishedGame(res, chess, history);
+    } else {
+      channelRef.current?.send({ type: 'draw_decline' });
+    }
+  }, [chess, history, recordFinishedGame]);
+
+  const handleOnlineRematch = useCallback(() => {
+    if (onlineRematchOffer === 'incoming') {
+      channelRef.current?.send({ type: 'rematch_accept' });
+      const nextCol = humanColor === 'w' ? 'b' : 'w';
+      startNewGame({ mode: 'online', color: nextCol, tc: timeControl });
+    } else {
+      channelRef.current?.send({ type: 'rematch_offer' });
+      setOnlineRematchOffer('outgoing');
+      showToast('Rematch offer sent');
+    }
+  }, [onlineRematchOffer, humanColor, timeControl, startNewGame, showToast]);
+
+  const sendOnlineChat = useCallback((text) => {
+    const clean = text.trim();
+    if (!clean || !channelRef.current) return;
+    channelRef.current.send({ type: 'chat', name: onlinePlayerName || 'Player', text: clean });
+    setOnlineChat((prev) => [...prev.slice(-29), { id: Date.now(), sender: onlinePlayerName || 'You', text: clean, isMe: true }]);
+  }, [onlinePlayerName]);
 
   // Game Review Engine (Classifications + Brilliant Sacrifice + Accuracy)
   const runGameReview = useCallback(async () => {
@@ -3942,7 +4205,10 @@ function ChessProvider({ children }) {
 
   const handleResign = useCallback(() => {
     if (gameStatus !== 'playing') return;
-    const winner = gameMode === 'bot' ? (humanColor === 'w' ? 'b' : 'w') : chess.turn() === 'w' ? 'b' : 'w';
+    const winner = (gameMode === 'bot' || gameMode === 'online') ? (humanColor === 'w' ? 'b' : 'w') : chess.turn() === 'w' ? 'b' : 'w';
+    if (gameMode === 'online') {
+      channelRef.current?.send({ type: 'resign' });
+    }
     const res = { winner, reason: 'Resignation' };
     setGameStatus('finished');
     setGameResult(res);
@@ -3972,6 +4238,10 @@ function ChessProvider({ children }) {
           showToast(`${selectedBot.name} declined your draw offer.`);
         }
       }, 1100);
+    } else if (gameMode === 'online') {
+      channelRef.current?.send({ type: 'draw_offer' });
+      setOnlineDrawOffer('outgoing');
+      showToast('Draw offer sent');
     } else {
       const res = { winner: 'draw', reason: 'Draw by Agreement' };
       setGameStatus('finished');
@@ -4222,7 +4492,12 @@ function ChessProvider({ children }) {
         coordHideLabels, setCoordHideLabels, coordFlash,
         startCoordSprint, handleCoordGuess,
         savedPositions, savePositionBookmark, deletePositionBookmark,
-        onlineRoomCode, setOnlineRoomCode, onlineConnected,
+        onlineRoomCode, setOnlineRoomCode, onlineConnected, onlineStatus,
+        onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
+        onlineOpponent, onlineDrawOffer, respondDrawOffer,
+        onlineRematchOffer, handleOnlineRematch,
+        onlineChat, sendOnlineChat,
+        lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
         startNewGame, makeMove, handleTakeback, handleResign, handleOfferDraw,
         requestHint, importPgnOrFen, resetAllData, liveAnnouncement,
       }}
@@ -4943,7 +5218,9 @@ function PlayerBar({ side }) {
     gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused, activeVariant, checkCounts,
   } = useChess();
 
+  const { onlineOpponent, onlinePlayerName, onlineConnected } = useChess();
   const isBotSide = gameMode === 'bot' && side !== humanColor;
+  const isOnlineOpp = gameMode === 'online' && side !== humanColor;
   const isTurn = gameStatus === 'playing' && chess.turn() === side;
   const seconds = side === 'w' ? whiteTime : blackTime;
   const isLow = settings.lowTimeAlert !== false && seconds != null && seconds < 20;
@@ -4956,15 +5233,18 @@ function PlayerBar({ side }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 px-1">
       <div className="flex items-center gap-2.5 min-w-0">
-        <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : userRating} avatar={isBotSide ? selectedBot.avatar : null} name={isBotSide ? selectedBot.name : undefined} />
+        <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : isOnlineOpp ? (onlineOpponent?.rating || 1200) : userRating} avatar={isBotSide ? selectedBot.avatar : null} name={isBotSide ? selectedBot.name : isOnlineOpp ? (onlineOpponent?.name || 'Opponent') : undefined} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[16px] font-bold text-white truncate">
-              {isBotSide ? selectedBot.name : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : 'You'}
+              {isBotSide ? selectedBot.name : isOnlineOpp ? (onlineOpponent?.name || 'Waiting...') : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : (gameMode === 'online' ? onlinePlayerName : 'You')}
             </span>
             <span className="text-[14px] text-[#8F9EB5] tabular-nums">
-              ({isBotSide ? selectedBot.elo : userRating})
+              ({isBotSide ? selectedBot.elo : isOnlineOpp ? (onlineOpponent?.rating || '—') : userRating})
             </span>
+            {isOnlineOpp && (
+              <span className={`w-2 h-2 rounded-full ${onlineOpponent?.connected ? 'bg-white' : onlineConnected ? 'bg-[#8F9EB5] animate-pulse' : 'bg-[#243452]'}`} title={onlineOpponent?.connected ? 'Opponent connected' : 'Waiting for opponent'} />
+            )}
             {activeVariant === '3check' && gameMode !== 'puzzle' && gameMode !== 'analysis' && (
               <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-[#243452] text-white border border-[#2D4063] tabular-nums">
                 {checkCounts[side] || 0}/3
@@ -5162,7 +5442,12 @@ function PlayPanel() {
     customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
     chess, startNewGame, gameMode, gameStatus, handleTakeback,
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
-    settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
+    settings, updateSetting, onlineRoomCode, setOnlineRoomCode, onlineConnected, onlineStatus,
+    onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
+    onlineOpponent, onlineDrawOffer, respondDrawOffer,
+    onlineChat, sendOnlineChat,
+    lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
+    showToast, openingInfo,
     runGameReview, history,
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
@@ -5171,6 +5456,7 @@ function PlayPanel() {
     tournamentTcId, setTournamentTcId, startTournament, playNextTournamentMatch, abandonTournament,
   } = useChess();
   const [botTier, setBotTier] = useState('all');
+  const [chatDraft, setChatDraft] = useState('');
   const [setupExpanded, setSetupExpanded] = useState(true);
   const defeatedBotIds = useMemo(() => {
     const won = new Set();
@@ -5621,26 +5907,177 @@ function PlayPanel() {
         )}
 
         {playSubTab === 'online' && (
-          <div className="bg-[#111928]/60 p-3 rounded-md border border-white/[0.08] space-y-2.5">
-            <div className="text-[15px] font-semibold text-white">Local Tab / Room Sync</div>
-            <p className="text-[13px] text-[#8F9EB5]">Open this app in a second browser tab and join the same room code to play live.</p>
-            <div className="flex gap-1.5">
-              <input
-                type="text"
-                value={onlineRoomCode}
-                onChange={(e) => setOnlineRoomCode(e.target.value.toUpperCase())}
-                className="flex-1 bg-[#111928] border border-[#243452] rounded px-2.5 py-1.5 text-[15px] font-mono text-white"
-              />
-              <TapButton
-                onClick={() => {
-                  navigator.clipboard?.writeText(onlineRoomCode);
-                  showToast('Room code copied');
-                }}
-                className="px-2.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded text-[14px]"
-              >
-                <Copy className="w-[19px] h-[19px]" />
-              </TapButton>
+          <div className="space-y-3">
+            <div className="bg-[#111928]/60 p-3 rounded-md border border-white/[0.08] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold text-white">Online Multiplayer</span>
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#8F9EB5]">
+                  <span className={`w-2 h-2 rounded-full ${onlineConnected ? 'bg-white' : 'bg-[#8F9EB5] animate-pulse'}`} />
+                  {onlineOpponent?.connected
+                    ? `Playing vs ${onlineOpponent.name}`
+                    : onlineConnected
+                    ? 'Connected'
+                    : onlineStatus === 'reconnecting'
+                    ? 'Reconnecting...'
+                    : 'Connecting...'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] text-[#8F9EB5] shrink-0">Your Name</span>
+                <input
+                  type="text"
+                  maxLength={18}
+                  value={onlinePlayerName}
+                  onChange={(e) => setOnlinePlayerName(e.target.value)}
+                  placeholder="Player"
+                  className="flex-1 bg-[#111928] border border-white/[0.1] rounded px-2.5 py-1.5 text-[14px] text-white"
+                />
+              </div>
             </div>
+
+            <div className="bg-[#111928]/60 p-3 rounded-md border border-white/[0.08] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[14px] font-semibold text-white">Quick Match ({timeControl.label})</span>
+                {lobbySearching && (
+                  <span className="text-[12px] text-[#8F9EB5] animate-pulse">Searching...</span>
+                )}
+              </div>
+              <TapButton
+                onClick={() => setLobbySearching((v) => !v)}
+                className={`w-full py-2 rounded-md font-semibold text-[14px] flex items-center justify-center gap-2 border ${
+                  lobbySearching
+                    ? 'bg-[#243452] text-white border-white/30 hover:bg-[#2D4063]'
+                    : 'bg-white text-[#111928] border-white hover:bg-[#E8ECF4]'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                {lobbySearching ? 'Cancel Matchmaking' : 'Find Online Opponent'}
+              </TapButton>
+              {lobbySearching && lobbyChallenges.length > 0 && (
+                <div className="space-y-1 pt-1">
+                  <div className="text-[12px] text-[#8F9EB5]">Open Challenges</div>
+                  {lobbyChallenges.map((ch) => (
+                    <div key={ch.clientId} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#172135] border border-white/[0.08]">
+                      <div className="min-w-0 truncate text-[13px] text-white">
+                        <span className="font-semibold">{ch.name}</span>{' '}
+                        <span className="text-[#8F9EB5]">({ch.rating}) · {ch.tcLabel}</span>
+                      </div>
+                      <TapButton
+                        onClick={() => acceptLobbyChallenge(ch)}
+                        className="px-2.5 py-1 rounded bg-white text-[#111928] text-[12px] font-bold shrink-0"
+                      >
+                        Play
+                      </TapButton>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-[#111928]/60 p-3 rounded-md border border-white/[0.08] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[14px] font-semibold text-white">Play a Friend</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = `VRT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+                    setOnlineRole('host');
+                    setOnlineRoomCode(code);
+                    startNewGame({ mode: 'online', color: colorChoice, tc: timeControl });
+                    showToast(`Created room ${code}`);
+                  }}
+                  className="text-[12px] font-semibold text-white underline underline-offset-2 hover:text-[#E8ECF4]"
+                >
+                  New Code
+                </button>
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={onlineRoomCode}
+                  onChange={(e) => {
+                    setOnlineRole('guest');
+                    setOnlineRoomCode(e.target.value.toUpperCase());
+                  }}
+                  placeholder="VRT-XXXX"
+                  className="flex-1 bg-[#111928] border border-white/[0.1] rounded px-2.5 py-1.5 text-[15px] font-mono text-white"
+                />
+                <TapButton
+                  onClick={() => {
+                    navigator.clipboard?.writeText(onlineRoomCode);
+                    showToast('Room code copied');
+                  }}
+                  title="Copy Room Code"
+                  className="px-2.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded text-[13px]"
+                >
+                  <Copy className="w-4 h-4" />
+                </TapButton>
+                <TapButton
+                  onClick={() => {
+                    const url = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(onlineRoomCode)}`;
+                    navigator.clipboard?.writeText(url);
+                    showToast('Invite link copied!');
+                  }}
+                  title="Copy Invite Link"
+                  className="px-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-semibold rounded text-[13px] flex items-center gap-1"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Invite</span>
+                </TapButton>
+              </div>
+            </div>
+
+            {onlineDrawOffer === 'incoming' && gameStatus === 'playing' && (
+              <div className="p-2.5 rounded-md bg-[#172135] border border-white/40 flex items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold text-white">Opponent offers a draw</span>
+                <div className="flex gap-1.5">
+                  <TapButton onClick={() => respondDrawOffer(true)} className="px-2.5 py-1 rounded bg-white text-[#111928] text-[12px] font-bold">
+                    Accept
+                  </TapButton>
+                  <TapButton onClick={() => respondDrawOffer(false)} className="px-2.5 py-1 rounded bg-[#243452] text-white text-[12px] font-semibold">
+                    Decline
+                  </TapButton>
+                </div>
+              </div>
+            )}
+
+            {onlineOpponent && (
+              <div className="bg-[#111928]/60 p-2.5 rounded-md border border-white/[0.08] space-y-2">
+                <div className="text-[12px] font-semibold text-[#8F9EB5]">Room Chat</div>
+                <div className="max-h-24 overflow-y-auto space-y-1 text-[13px]">
+                  {onlineChat.length === 0 ? (
+                    <div className="text-[#8F9EB5] text-[12px]">Say hello to {onlineOpponent.name}.</div>
+                  ) : (
+                    onlineChat.map((m) => (
+                      <div key={m.id} className="text-white">
+                        <span className="font-semibold text-[#8F9EB5]">{m.isMe ? 'You' : m.sender}: </span>
+                        <span>{m.text}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!chatDraft.trim()) return;
+                    sendOnlineChat(chatDraft);
+                    setChatDraft('');
+                  }}
+                  className="flex gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder="Message..."
+                    className="flex-1 bg-[#111928] border border-white/[0.1] rounded px-2 py-1 text-[13px] text-white"
+                  />
+                  <TapButton type="submit" className="px-2.5 py-1 rounded bg-[#243452] hover:bg-[#2D4063] text-white text-[12px] font-semibold">
+                    Send
+                  </TapButton>
+                </form>
+              </div>
+            )}
           </div>
         )}
 
@@ -8335,24 +8772,35 @@ function GameOverModal() {
     startNewGame, runGameReview, matchSeries, selectedBot, gameMode,
     humanColor, history, openingInfo, ratings, timeControl, settings,
     lastTournamentNotice, setActiveTab, setPlaySubTab,
+    onlineOpponent, onlinePlayerName, onlineRematchOffer, handleOnlineRematch,
   } = useChess();
   if (!showGameOverModal || !gameResult) return null;
 
   const isBot = gameMode === 'bot';
+  const isOnlineGame = gameMode === 'online';
+  const isCompetitive = isBot || isOnlineGame;
   const isDraw = gameResult.winner === 'draw';
-  const userWon = !isDraw && (!isBot || gameResult.winner === humanColor);
-  const userLost = !isDraw && isBot && gameResult.winner !== humanColor;
+  const userWon = !isDraw && (!isCompetitive || gameResult.winner === humanColor);
+  const userLost = !isDraw && isCompetitive && gameResult.winner !== humanColor;
 
   const title = isDraw
     ? 'Game Drawn'
-    : isBot
+    : isCompetitive
     ? userWon ? 'Victory' : 'Defeat'
     : gameResult.winner === 'w' ? 'White Won' : 'Black Won';
 
   const scoreStr = isDraw ? '½ – ½' : gameResult.winner === 'w' ? '1 – 0' : '0 – 1';
-  const accentColor = isDraw ? '#64748B' : userLost ? '#C94A4A' : '#C8A96E';
-  const whiteName = isBot ? (humanColor === 'w' ? 'You' : selectedBot.name) : 'White';
-  const blackName = isBot ? (humanColor === 'b' ? 'You' : selectedBot.name) : 'Black';
+  const accentColor = isDraw ? '#64748B' : userLost ? '#C94A4A' : '#FFFFFF';
+  const whiteName = isBot
+    ? (humanColor === 'w' ? 'You' : selectedBot.name)
+    : isOnlineGame
+    ? (humanColor === 'w' ? (onlinePlayerName || 'You') : (onlineOpponent?.name || 'Opponent'))
+    : 'White';
+  const blackName = isBot
+    ? (humanColor === 'b' ? 'You' : selectedBot.name)
+    : isOnlineGame
+    ? (humanColor === 'b' ? (onlinePlayerName || 'You') : (onlineOpponent?.name || 'Opponent'))
+    : 'Black';
   const cat = timeControl?.category || 'rapid';
   const curRating = ratings?.[cat]?.rating;
   const moveCount = Math.ceil(history.length / 2);
@@ -8460,10 +8908,14 @@ function GameOverModal() {
               </TapButton>
             ) : (
               <TapButton
-                onClick={() => startNewGame()}
+                onClick={() => (isOnlineGame && onlineOpponent ? handleOnlineRematch() : startNewGame())}
                 className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-md text-[15px]"
               >
-                Rematch
+                {isOnlineGame && onlineRematchOffer === 'incoming'
+                  ? 'Accept Rematch'
+                  : isOnlineGame && onlineRematchOffer === 'outgoing'
+                  ? 'Offer Sent...'
+                  : 'Rematch'}
               </TapButton>
             )}
           </div>
