@@ -1533,6 +1533,7 @@ function buildTrackedPieces(startFen, historyMoves) {
   idMap.forEach((val, square) => {
     pieces.push({ ...val, square });
   });
+  pieces.sort((a, b) => (parseInt(a.id.slice(3), 10) || 0) - (parseInt(b.id.slice(3), 10) || 0));
   return { pieces, chessAtPly: c, lastCaptured };
 }
 
