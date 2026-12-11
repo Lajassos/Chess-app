@@ -2223,7 +2223,6 @@ function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
           src={avatar}
           alt={name || 'Bot'}
           className="w-full h-full object-cover"
-          loading="lazy"
           onError={() => setImgError(true)}
         />
       ) : (
@@ -2914,6 +2913,7 @@ function ChessProvider({ children }) {
   const [botThinking, setBotThinking] = useState(false);
   const [botThinkLabel, setBotThinkLabel] = useState('Thinking');
   const botTimerRef = useRef(null);
+  const puzzleModalTimerRef = useRef(null);
   const lastLowTimeSecRef = useRef(null);
 
   // Board Interaction & Annotations
@@ -2991,8 +2991,14 @@ function ChessProvider({ children }) {
   const [onlineChat, setOnlineChat] = useState([]);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   useEffect(() => {
-    if (activeTab === 'play') setUnreadChatCount(0);
-  }, [activeTab]);
+    if (activeTab === 'play') {
+      setUnreadChatCount(0);
+      if (gameMode === 'puzzle' || gameMode === 'lesson') {
+        const targetMode = playSubTab === 'local' ? 'local' : playSubTab === 'online' ? 'online' : 'bot';
+        startNewGame({ mode: targetMode });
+      }
+    }
+  }, [activeTab, gameMode, playSubTab]);
   const [lobbySearching, setLobbySearching] = useState(false);
   const [lobbyChallenges, setLobbyChallenges] = useState([]);
   const channelRef = useRef(null);
@@ -3322,6 +3328,7 @@ function ChessProvider({ children }) {
   // Load a Puzzle
   const loadPuzzle = useCallback((puzzle, isRush = false) => {
     clearTimeout(botTimerRef.current);
+    clearTimeout(puzzleModalTimerRef.current);
     gameSessionRef.current += 1;
     const c = new Chess(puzzle.fen);
     setStartFen(puzzle.fen);
@@ -3412,7 +3419,8 @@ function ChessProvider({ children }) {
                 loadPuzzle(activeList[nextIdx], true);
               }, 480);
             } else {
-              setTimeout(() => setShowPuzzleSolvedModal(true), 320);
+              clearTimeout(puzzleModalTimerRef.current);
+              puzzleModalTimerRef.current = setTimeout(() => setShowPuzzleSolvedModal(true), 150);
               try {
                 const upd = updateGlicko2(ratings?.puzzle, curPuzzle.rating, 80, 1);
                 setPuzzleDelta(upd.delta);
@@ -5710,8 +5718,10 @@ function MoveListAndSanInput() {
         )}
       </div>
 
-      {/* History Scrub Controls */}
-      <div className="flex items-center justify-between bg-[#172135] px-2 py-1.5 border-t border-white/[0.08]">
+      {/* History Scrub Controls (only when board dock is hidden) + Keyboard SAN Move Input */}
+      {(activeTab !== 'play' && activeTab !== 'analyze' || activeTab === 'analyze' || settings.showSanInput) && (
+      <div className="flex items-center justify-between gap-2 bg-[#172135] px-2 py-1.5 border-t border-white/[0.08]">
+        {activeTab !== 'play' && activeTab !== 'analyze' && (
         <div className="flex items-center gap-1">
           <TapButton onClick={() => setViewPly(0)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="First move">
             <ChevronsLeft className="w-[19px] h-[19px]" />
@@ -5726,24 +5736,26 @@ function MoveListAndSanInput() {
             <ChevronsRight className="w-[19px] h-[19px]" />
           </TapButton>
         </div>
+        )}
 
         {/* Keyboard SAN Move Input */}
         {(activeTab === 'analyze' || settings.showSanInput) && (
-        <form onSubmit={submitSan} className="flex items-center gap-1">
+        <form onSubmit={submitSan} className="flex items-center gap-1 flex-1">
           <input
             ref={sanInputRef}
             type="text"
             value={sanValue}
             onChange={(e) => setSanValue(e.target.value)}
-            placeholder="Type move (e.g. Nf3)"
+            placeholder="Move (e.g. Nf3)"
             aria-label="Keyboard algebraic move input"
-            className={`w-[132px] bg-[#111928] text-[14px] text-white placeholder-[#8F9EB5] px-2 py-1 rounded border transition-colors ${
+            className={`w-full bg-[#111928] text-[14px] text-white placeholder-[#8F9EB5] px-2.5 py-1 rounded border transition-colors ${
               sanError ? 'border-[#C94A4A] animate-shake' : isSanValid ? 'border-white' : 'border-white/[0.1]'
             }`}
           />
         </form>
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -8411,8 +8423,8 @@ function SlideOutDrawer() {
         onClick={() => setDrawerOpen(false)}
       />
       <aside
-        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-white/[0.08] flex flex-col transition-transform duration-[380ms] cubic-bezier(0.16, 1, 0.3, 1)"
-        style={{ transform: drawerOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)' }}
+        aria-hidden={!drawerOpen}
+        className={`fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-white/[0.08] flex flex-col transition-transform duration-150 ease-out ${drawerOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'}`}
       >
         <div className="h-14 px-4 flex items-center justify-between border-b border-white/[0.08]">
           <div className="flex items-center gap-2 font-bold text-white">
