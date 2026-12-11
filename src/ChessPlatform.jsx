@@ -1161,7 +1161,12 @@ const OPENING_INDEX = (() => {
     const c = new Chess();
     let ok = true;
     for (const san of entry.moves) {
-      if (!c.move(san)) {
+      try {
+        if (!c.move(san)) {
+          ok = false;
+          break;
+        }
+      } catch {
         ok = false;
         break;
       }
@@ -1173,12 +1178,21 @@ const OPENING_INDEX = (() => {
   return map;
 })();
 
-function detectOpeningFromHistory(history) {
+const STANDARD_START_FEN4 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+
+function detectOpeningFromHistory(history, startFen) {
+  if (!Array.isArray(history) || history.length === 0) return null;
+  if (startFen && normalizeFen4(startFen) !== STANDARD_START_FEN4) return null;
   const c = new Chess();
   let found = null;
   for (const m of history) {
-    const san = typeof m === 'string' ? m : m.san;
-    if (!c.move(san)) break;
+    const san = typeof m === 'string' ? m : m?.san;
+    if (!san) break;
+    try {
+      if (!c.move(san)) break;
+    } catch {
+      break;
+    }
     const hit = OPENING_INDEX.get(normalizeFen4(c.fen()));
     if (hit) found = { eco: hit.eco, name: hit.name };
   }
@@ -2090,7 +2104,12 @@ function createStockfishHybridWorker(onBackendChange) {
 // DETERMINISTIC PERSISTENT-ID PIECE TRACKING (GUARANTEED 60FPS GLIDE)
 // ============================================================================
 function buildTrackedPieces(startFen, historyMoves) {
-  const c = new Chess(startFen || undefined);
+  let c;
+  try {
+    c = new Chess(startFen || undefined);
+  } catch {
+    c = new Chess();
+  }
   const idMap = new Map();
   let nextUid = 1;
   const initBoard = c.board();
@@ -2107,7 +2126,12 @@ function buildTrackedPieces(startFen, historyMoves) {
   let lastCaptured = null;
   for (let i = 0; i < historyMoves.length; i++) {
     const mvInput = historyMoves[i];
-    const mv = c.move(typeof mvInput === 'string' ? mvInput : { from: mvInput.from, to: mvInput.to, promotion: mvInput.promotion });
+    let mv = null;
+    try {
+      mv = c.move(typeof mvInput === 'string' ? mvInput : { from: mvInput.from, to: mvInput.to, promotion: mvInput.promotion });
+    } catch {
+      break;
+    }
     if (!mv) break;
     const moving = idMap.get(mv.from) || { id: `pc_${nextUid++}`, type: mv.piece, color: mv.color };
     idMap.delete(mv.from);
@@ -3009,7 +3033,7 @@ function ChessProvider({ children }) {
     return { from: history[viewPly - 1].from, to: history[viewPly - 1].to };
   }, [history, viewPly]);
 
-  const openingInfo = useMemo(() => detectOpeningFromHistory(viewedHistory), [viewedHistory]);
+  const openingInfo = useMemo(() => detectOpeningFromHistory(viewedHistory, startFen), [viewedHistory, startFen]);
 
   const materialBalance = useMemo(() => {
     const b = chessAtPly.board();
@@ -3078,7 +3102,7 @@ function ChessProvider({ children }) {
         setLastRatingDelta(null);
       }
 
-      const opening = detectOpeningFromHistory(finalHist);
+      const opening = detectOpeningFromHistory(finalHist, startFen);
       const entry = {
         id: `g_${Date.now()}`,
         date: new Date().toLocaleDateString(),
@@ -4209,7 +4233,7 @@ function ChessProvider({ children }) {
       channelRef.current?.send({ type: 'takeback_accept', targetPly });
       const nextHist = history.slice(0, targetPly);
       const fresh = new Chess(startFen || undefined);
-      nextHist.forEach((m) => fresh.move(m.san));
+      for (const m of nextHist) { try { fresh.move(m.san); } catch { break; } }
       setChess(fresh);
       setHistory(nextHist);
       setViewPly(nextHist.length);
@@ -4288,7 +4312,7 @@ function ChessProvider({ children }) {
     for (let i = 0; i < history.length; i++) {
       const mv = history[i];
       const beforeMat = c.board().flat().reduce((s, p) => s + (p ? (p.color === mv.color ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type]) : 0), 0);
-      c.move(mv.san);
+      try { c.move(mv.san); } catch { break; }
       const afterMat = c.board().flat().reduce((s, p) => s + (p ? (p.color === mv.color ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type]) : 0), 0);
       const res = await evalPos(c.fen());
       const curEval = res.scoreWhite || 0;
@@ -4419,7 +4443,7 @@ function ChessProvider({ children }) {
     const popCount = gameMode === 'bot' && chess.turn() === humanColor && history.length >= 2 ? 2 : 1;
     const nextHist = history.slice(0, Math.max(0, history.length - popCount));
     const fresh = new Chess(startFen);
-    nextHist.forEach((m) => fresh.move(m.san));
+    for (const m of nextHist) { try { fresh.move(m.san); } catch { break; } }
     setChess(fresh);
     setHistory(nextHist);
     setViewPly(nextHist.length);
@@ -7572,16 +7596,20 @@ function AnalyzePanel() {
                         key={cand.san}
                         type="button"
                         onMouseEnter={() => {
-                          const tmp = new Chess(chessAtPly.fen());
-                          const m = tmp.move(cand.san);
-                          if (m) setExplorerHoverArrow({ from: m.from, to: m.to });
+                          try {
+                            const tmp = new Chess(chessAtPly.fen());
+                            const m = tmp.move(cand.san);
+                            if (m) setExplorerHoverArrow({ from: m.from, to: m.to });
+                          } catch {}
                         }}
                         onMouseLeave={() => setExplorerHoverArrow(null)}
                         onClick={() => {
                           setExplorerHoverArrow(null);
-                          const tmp = new Chess(chessAtPly.fen());
-                          const m = tmp.move(cand.san);
-                          if (m) makeMove(m.from, m.to, m.promotion || 'q');
+                          try {
+                            const tmp = new Chess(chessAtPly.fen());
+                            const m = tmp.move(cand.san);
+                            if (m) makeMove(m.from, m.to, m.promotion || 'q');
+                          } catch {}
                         }}
                         className="w-full px-2.5 py-2 hover:bg-[#243452] flex items-center gap-2 text-left transition-colors"
                       >
