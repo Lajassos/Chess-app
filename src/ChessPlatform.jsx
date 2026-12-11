@@ -2433,6 +2433,12 @@ function ChessProvider({ children }) {
   });
 
   // Navigation & Shell UI
+  const initialJoinCode = useMemo(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('join');
+      return q ? q.trim().toUpperCase().slice(0, 16) : '';
+    } catch { return ''; }
+  }, []);
   const [activeTab, setActiveTab] = useState('play'); // play | puzzles | analyze | history
   const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | tournament
   const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
@@ -2717,12 +2723,6 @@ function ChessProvider({ children }) {
   const [justDroppedId, setJustDroppedId] = useState(null);
   const [captureGhost, setCaptureGhost] = useState(null);
 
-  const initialJoinCode = useMemo(() => {
-    try {
-      const q = new URLSearchParams(window.location.search).get('join');
-      return q ? q.trim().toUpperCase().slice(0, 16) : '';
-    } catch { return ''; }
-  }, []);
   const [gameMode, setGameMode] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | puzzle | analysis
   const [selectedBot, setSelectedBot] = useState(BOTS[2]);
   const [timeControl, setTimeControl] = useState(TIME_CONTROLS[4]); // 3|2
