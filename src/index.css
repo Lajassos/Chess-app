@@ -73,3 +73,17 @@ html, body, #root {
   background-color: #B4372E !important;
   color: #FFFFFF !important;
 }
+
+@keyframes veritasPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-page-enter {
+  animation: veritasPageEnter 160ms ease-out;
+}

@@ -2201,6 +2201,25 @@ function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
 // ============================================================================
 // TACTILE TAP BUTTON & MATTE CONTROLS (ZERO AI LOOK)
 // ============================================================================
+function PageLink({ to, href, onClick, className = '', ariaLabel, title, children }) {
+  const targetHref = href || TAB_ROUTES[to] || '/';
+  return (
+    <a
+      href={targetHref}
+      title={title}
+      aria-label={ariaLabel}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onClick?.(e);
+      }}
+      className={`cursor-pointer select-none transition-transform duration-100 active:scale-[0.98] ${className}`}
+    >
+      {children}
+    </a>
+  );
+}
+
 function TapButton({ children, onClick, className = '', disabled = false, title, ariaLabel, type = 'button', style }) {
   const [ripples, setRipples] = useState([]);
   const handleClick = (e) => {
@@ -2302,16 +2321,37 @@ const TAB_TITLES = {
   stats: 'VERITAS · Stats',
 };
 
-function getTabFromLocation() {
+function parseLocation() {
   try {
     const q = new URLSearchParams(window.location.search).get('join');
-    if (q && q.trim()) return 'play';
+    if (q && q.trim()) return { tab: 'play', playSub: 'online' };
     const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
-    const match = Object.entries(TAB_ROUTES).find(([, route]) => route === path);
-    return match ? match[0] : 'home';
+    const parts = path.split('/').filter(Boolean);
+    const root = parts[0] || '';
+    const sub = parts[1] || '';
+    if (!root) return { tab: 'home' };
+    if (root === 'play') {
+      const validPlay = ['bot', 'local', 'online', 'tournament'];
+      return { tab: 'play', playSub: validPlay.includes(sub) ? sub : undefined };
+    }
+    if (root === 'puzzles') {
+      const validPuzzles = ['standard', 'rush', 'coords', 'solo', 'endgame'];
+      return { tab: 'puzzles', puzzleSub: validPuzzles.includes(sub) ? sub : undefined };
+    }
+    if (root === 'analyze') {
+      const validAnalyze = ['analysis', 'review', 'editor', 'openings'];
+      return { tab: 'analyze', analyzeSub: validAnalyze.includes(sub) ? sub : undefined };
+    }
+    if (root === 'history') return { tab: 'history' };
+    if (root === 'stats') return { tab: 'stats' };
+    return { tab: 'home' };
   } catch {
-    return 'home';
+    return { tab: 'home' };
   }
+}
+
+function getTabFromLocation() {
+  return parseLocation().tab;
 }
 
 function ChessProvider({ children }) {
@@ -2477,13 +2517,21 @@ function ChessProvider({ children }) {
       return new URLSearchParams(window.location.search).get('watch') === '1';
     } catch { return false; }
   }, []);
-  const [activeTab, setActiveTab] = useState(() => getTabFromLocation()); // home | play | puzzles | analyze | history | stats
+  const [activeTab, setActiveTab] = useState(() => parseLocation().tab); // home | play | puzzles | analyze | history | stats
+  const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : parseLocation().playSub || 'bot')); // bot | local | online | tournament
+  const [analyzeSubTab, setAnalyzeSubTab] = useState(() => parseLocation().analyzeSub || 'analysis'); // analysis | review | editor | openings
+  const [puzzleSubTab, setPuzzleSubTab] = useState(() => parseLocation().puzzleSub || 'standard'); // standard | rush | coords | solo | endgame
   const isPopNavRef = useRef(false);
+  const prevTabRef = useRef(activeTab);
 
   useEffect(() => {
     const onPopState = () => {
       isPopNavRef.current = true;
-      setActiveTab(getTabFromLocation());
+      const loc = parseLocation();
+      setActiveTab(loc.tab);
+      if (loc.playSub) setPlaySubTab(loc.playSub);
+      if (loc.puzzleSub) setPuzzleSubTab(loc.puzzleSub);
+      if (loc.analyzeSub) setAnalyzeSubTab(loc.analyzeSub);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -2491,7 +2539,18 @@ function ChessProvider({ children }) {
 
   useEffect(() => {
     document.title = TAB_TITLES[activeTab] || 'VERITAS';
-    const targetPath = TAB_ROUTES[activeTab] || '/';
+    if (prevTabRef.current !== activeTab) {
+      prevTabRef.current = activeTab;
+      try {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } catch {
+        try { window.scrollTo(0, 0); } catch {}
+      }
+    }
+    let targetPath = TAB_ROUTES[activeTab] || '/';
+    if (activeTab === 'play' && playSubTab !== 'bot') targetPath = `/play/${playSubTab}`;
+    else if (activeTab === 'puzzles' && puzzleSubTab !== 'standard') targetPath = `/puzzles/${puzzleSubTab}`;
+    else if (activeTab === 'analyze' && analyzeSubTab !== 'analysis') targetPath = `/analyze/${analyzeSubTab}`;
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
       return;
@@ -2503,10 +2562,7 @@ function ChessProvider({ children }) {
         window.history.pushState({ tab: activeTab }, '', `${targetPath}${search}`);
       }
     } catch {}
-  }, [activeTab]); // play | puzzles | analyze | history
-  const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | tournament
-  const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
-  const [puzzleSubTab, setPuzzleSubTab] = useState('standard'); // standard | rush | coords | solo | endgame
+  }, [activeTab, playSubTab, puzzleSubTab, analyzeSubTab]);
   const [libraryMode, setLibraryMode] = useState('openings'); // openings | masters | lessons
   const [activeLessonId, setActiveLessonId] = useState(LESSONS[0].id);
   const [lessonStepIdx, setLessonStepIdx] = useState(0);
@@ -8214,8 +8270,9 @@ function SlideOutDrawer() {
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <TapButton
+                  <PageLink
                     key={item.id}
+                    to={item.id}
                     onClick={() => { setActiveTab(item.id); setDrawerOpen(false); }}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold ${
                       activeTab === item.id ? 'bg-[#243452] text-white' : 'text-white/90 hover:bg-[#111928]'
@@ -8223,44 +8280,49 @@ function SlideOutDrawer() {
                   >
                     <Icon className="w-4 h-4 text-white" />
                     {item.label}
-                  </TapButton>
+                  </PageLink>
                 );
               })}
-              <TapButton
+              <PageLink
+                href="/play/tournament"
                 onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <Trophy className="w-[19px] h-[19px] text-white" />
                 Tournaments
-              </TapButton>
-              <TapButton
+              </PageLink>
+              <PageLink
+                href="/analyze/openings"
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <BookOpen className="w-[19px] h-[19px] text-white" />
                 Interactive Lessons
-              </TapButton>
-              <TapButton
+              </PageLink>
+              <PageLink
+                href="/puzzles/solo"
                 onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <Award className="w-[19px] h-[19px] text-white" />
                 Solo Chess
-              </TapButton>
-              <TapButton
+              </PageLink>
+              <PageLink
+                href="/puzzles/coords"
                 onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <Crosshair className="w-[19px] h-[19px] text-white" />
                 Coordinate Vision
-              </TapButton>
-              <TapButton
+              </PageLink>
+              <PageLink
+                href="/analyze/editor"
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <Edit3 className="w-[19px] h-[19px] text-white" />
                 Board Editor
-              </TapButton>
+              </PageLink>
               <TapButton
                 onClick={() => updateSetting('uiTheme', settings.uiTheme === 'light' ? 'dark' : 'light')}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-md text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
@@ -8926,27 +8988,27 @@ function TopNavbar() {
           <span className={`w-5 h-[2px] bg-white transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
         </TapButton>
 
-        <button
-          type="button"
+        <PageLink
+          to="home"
           onClick={() => setActiveTab('home')}
-          aria-label="Go to VERITAS Home"
-          className="flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0 cursor-pointer hover:opacity-85 transition-opacity text-left"
+          ariaLabel="Go to VERITAS Home"
+          className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 hover:opacity-85 transition-opacity text-left"
         >
           <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0" />
           <span className="font-semibold text-[18px] tracking-tight text-white truncate">VERITAS</span>
-        </button>
+        </PageLink>
 
         {/* Desktop Tabs */}
         <nav className="hidden md:flex items-center h-14 ml-4 gap-1">
           {navItems.map((item) => (
-            <button
+            <PageLink
               key={item.id}
-              type="button"
+              to={item.id}
               onClick={() => {
                 setActiveTab(item.id);
                 if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
               }}
-              className={`relative h-full px-3.5 text-[16px] font-semibold transition-colors ${
+              className={`relative h-full px-3.5 flex items-center text-[16px] font-semibold transition-colors ${
                 activeTab === item.id ? 'text-white' : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
@@ -8959,7 +9021,7 @@ function TopNavbar() {
                 )}
               </span>
               {activeTab === item.id && <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-white" />}
-            </button>
+            </PageLink>
           ))}
         </nav>
       </div>
@@ -9040,9 +9102,9 @@ function MobileBottomNav() {
         const Icon = item.icon;
         const active = activeTab === item.id;
         return (
-          <button
+          <PageLink
             key={item.id}
-            type="button"
+            to={item.id}
             onClick={() => {
               setActiveTab(item.id);
               if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
@@ -9060,7 +9122,7 @@ function MobileBottomNav() {
               )}
             </div>
             <span>{item.label}</span>
-          </button>
+          </PageLink>
         );
       })}
     </nav>
@@ -9343,6 +9405,7 @@ function HomePage() {
   const quickModes = [
     {
       id: 'bot',
+      href: '/play',
       title: 'Play vs Bot',
       subtitle: `${selectedBot.name} (${selectedBot.elo}) · 6 personalities`,
       icon: Monitor,
@@ -9350,6 +9413,7 @@ function HomePage() {
     },
     {
       id: 'online',
+      href: '/play/online',
       title: 'Online & Play a Friend',
       subtitle: 'Quick Match lobby or share an invite link',
       icon: Users,
@@ -9357,6 +9421,7 @@ function HomePage() {
     },
     {
       id: 'puzzles',
+      href: '/puzzles',
       title: 'Puzzles & Battle',
       subtitle: 'Rated tactics, Rush & 3-Min Puzzle Battle',
       icon: Target,
@@ -9364,6 +9429,7 @@ function HomePage() {
     },
     {
       id: 'analyze',
+      href: '/analyze',
       title: 'Analyze & Review',
       subtitle: 'Stockfish 10 lines, Game Review & Openings',
       icon: Search,
@@ -9424,12 +9490,13 @@ function HomePage() {
               · {Math.ceil(history.length / 2)} moves played
             </div>
           </div>
-          <TapButton
+          <PageLink
+            to="play"
             onClick={() => setActiveTab('play')}
             className="px-4 py-2 rounded-md bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[14px] shrink-0"
           >
             Resume
-          </TapButton>
+          </PageLink>
         </div>
       )}
 
@@ -9438,8 +9505,9 @@ function HomePage() {
         {quickModes.map((m) => {
           const Icon = m.icon;
           return (
-            <TapButton
+            <PageLink
               key={m.id}
+              href={m.href}
               onClick={m.action}
               className="bg-[#172135] hover:bg-[#1E2B44] border border-white/[0.08] hover:border-white/30 rounded-lg p-4 text-left flex items-start gap-3.5 transition-colors"
             >
@@ -9450,7 +9518,7 @@ function HomePage() {
                 <div className="text-[16px] font-bold text-white">{m.title}</div>
                 <div className="text-[13px] text-[#8F9EB5] mt-0.5">{m.subtitle}</div>
               </div>
-            </TapButton>
+            </PageLink>
           );
         })}
       </div>
@@ -9473,29 +9541,30 @@ function HomePage() {
               {dailyPuzzle.theme} · Rating {dailyPuzzle.rating}
             </div>
           </div>
-          <TapButton
+          <PageLink
+            to="puzzles"
             onClick={launchDailyPuzzle}
-            className={`w-full py-2 rounded-md font-bold text-[14px] ${
+            className={`w-full py-2 rounded-md font-bold text-[14px] text-center block ${
               dailySolvedToday
                 ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
                 : 'bg-white hover:bg-[#E8ECF4] text-[#111928]'
             }`}
           >
             {dailySolvedToday ? 'Solved Today · View Again' : 'Solve Today’s Puzzle'}
-          </TapButton>
+          </PageLink>
         </div>
 
         {/* Recent Games */}
         <div className="bg-[#172135] border border-white/[0.08] rounded-lg p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-[#8F9EB5]">Recent Games</span>
-            <button
-              type="button"
+            <PageLink
+              to="history"
               onClick={() => setActiveTab('history')}
               className="text-[12px] font-semibold text-white hover:underline"
             >
               View All
-            </button>
+            </PageLink>
           </div>
           {savedGames.length === 0 ? (
             <div className="text-[13px] text-[#8F9EB5] py-3">
@@ -9535,7 +9604,7 @@ function ChessPlatformShell() {
       <TopNavbar />
       <SlideOutDrawer />
 
-      <main className="flex-1 w-full max-w-[1120px] mx-auto px-3 sm:px-5 pt-4 pb-24 md:pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5 lg:gap-6">
+      <main key={activeTab} className="animate-page-enter flex-1 w-full max-w-[1120px] mx-auto px-3 sm:px-5 pt-4 pb-24 md:pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5 lg:gap-6">
         {activeTab === 'home' ? (
           <HomePage />
         ) : activeTab === 'stats' ? (
