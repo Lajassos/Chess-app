@@ -228,9 +228,9 @@ const BOARD_THEMES = {
 
 const ANIM_SPEEDS = {
   instant: { id: 'instant', label: 'Off', ms: 0 },
-  fast: { id: 'fast', label: 'Fast', ms: 130 },
-  normal: { id: 'normal', label: 'Smooth', ms: 210 },
-  slow: { id: 'slow', label: 'Classic', ms: 310 },
+  fast: { id: 'fast', label: 'Fast', ms: 180 },
+  normal: { id: 'normal', label: 'Smooth', ms: 340 },
+  slow: { id: 'slow', label: 'Classic', ms: 480 },
 };
 
 const DEFAULT_SETTINGS = {
@@ -1641,10 +1641,10 @@ function MatteToggle({ label, checked, onChange }) {
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${checked ? 'bg-[#C8A96E]' : 'bg-[#464440]'}`}
+        className={`relative w-10 h-5 rounded-full transition-colors duration-300 ${checked ? 'bg-[#C8A96E]' : 'bg-[#464440]'}`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#f2f1ed] transition-transform duration-200 ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#f2f1ed] transition-transform duration-300 ease-out ${checked ? 'translate-x-5' : 'translate-x-0'}`}
         />
       </button>
     </div>
@@ -1661,10 +1661,10 @@ function DrawerAccordion({ title, defaultOpen = false, children }) {
         className="w-full flex items-center justify-between py-3 px-1 text-left text-[13px] font-semibold text-[#F3F1E7] hover:text-white transition-colors"
       >
         <span>{title}</span>
-        <ChevronDown className={`w-4 h-4 text-[#8F9EB5] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-[#8F9EB5] transition-transform duration-300 ease-out ${open ? 'rotate-180' : ''}`} />
       </button>
       <div
-        className="grid transition-[grid-template-rows] duration-200 ease-out"
+        className="grid transition-[grid-template-rows] duration-300 ease-out"
         style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
       >
         <div className="overflow-hidden">
@@ -2983,7 +2983,7 @@ function ChessBoard() {
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
   const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
   const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
-  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 210;
+  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 340;
 
   // Editor Board Pieces
   const editorPieces = useMemo(() => {
@@ -3464,7 +3464,7 @@ function ChessBoard() {
               className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[0.4%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
-                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease-out` : 'none',
+                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out` : 'none',
                 opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
                 willChange: 'transform, opacity',
@@ -3526,7 +3526,7 @@ function EvalBar() {
   return (
     <div className="w-6 shrink-0 rounded-[3px] overflow-hidden bg-[#121B2C] border border-[#3a3834] flex flex-col relative select-none">
       <div
-        className="w-full transition-all duration-500 ease-out"
+        className="w-full transition-all duration-700 ease-out"
         style={{
           height: `${topIsWhite ? whitePct : 100 - whitePct}%`,
           backgroundColor: topIsWhite ? '#eceae4' : '#3a3835',
@@ -5345,11 +5345,11 @@ function SlideOutDrawer() {
   return (
     <>
       <div
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ${drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 ${drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setDrawerOpen(false)}
       />
       <aside
-        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-[#3a3834] flex flex-col shadow-2xl transition-transform duration-250 ease-out"
+        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-[#3a3834] flex flex-col shadow-2xl transition-transform duration-[380ms] cubic-bezier(0.16, 1, 0.3, 1)"
         style={{ transform: drawerOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)' }}
       >
         <div className="h-14 px-4 flex items-center justify-between border-b border-[#26354F]">
@@ -5817,14 +5817,14 @@ export default function App() {
           100% { transform: scale(3.2); opacity: 0; }
         }
         .animate-tap-ripple {
-          animation: tapRipple 400ms ease-out forwards;
+          animation: tapRipple 560ms ease-out forwards;
         }
         @keyframes captureFade {
-          0% { opacity: 0.9; transform: scale(1); }
-          100% { opacity: 0; transform: scale(0.75); }
+          0% { opacity: 0.92; transform: scale3d(1, 1, 1); }
+          100% { opacity: 0; transform: scale3d(0.72, 0.72, 1); }
         }
         .animate-capture-fade {
-          animation: captureFade 220ms ease-out forwards;
+          animation: captureFade 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes shake {
           0%, 100% { transform: translate3d(0, 0, 0); }
@@ -5832,50 +5832,50 @@ export default function App() {
           75% { transform: translate3d(4px, 0, 0); }
         }
         .animate-shake {
-          animation: shake 260ms ease-in-out;
+          animation: shake 320ms ease-in-out;
         }
         @keyframes pieceLand {
-          0% { transform: scale3d(1.08, 1.08, 1); }
-          55% { transform: scale3d(0.97, 0.97, 1); }
+          0% { transform: scale3d(1.07, 1.07, 1); }
+          60% { transform: scale3d(0.985, 0.985, 1); }
           100% { transform: scale3d(1, 1, 1); }
         }
         .animate-piece-land {
-          animation: pieceLand 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: pieceLand 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes tabPlay {
-          0% { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(0.985, 0.985, 1); }
+          0% { opacity: 0; transform: translate3d(0, 18px, 0) scale3d(0.982, 0.982, 1); }
           100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
         }
         .animate-tab-play {
-          animation: tabPlay 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: tabPlay 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes tabPuzzles {
-          0% { opacity: 0; transform: translate3d(12px, 0, 0) scale3d(0.96, 0.96, 1); }
+          0% { opacity: 0; transform: translate3d(16px, 0, 0) scale3d(0.96, 0.96, 1); }
           100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
         }
         .animate-tab-puzzles {
-          animation: tabPuzzles 280ms cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+          animation: tabPuzzles 460ms cubic-bezier(0.22, 1.22, 0.36, 1) forwards;
         }
         @keyframes tabAnalyze {
-          0% { opacity: 0; transform: perspective(900px) rotateX(4deg) translate3d(0, -10px, 0); }
+          0% { opacity: 0; transform: perspective(900px) rotateX(4.5deg) translate3d(0, -14px, 0); }
           100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0); }
         }
         .animate-tab-analyze {
-          animation: tabAnalyze 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: tabAnalyze 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes tabHistory {
-          0% { opacity: 0; transform: translate3d(-14px, 0, 0); }
+          0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
           100% { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .animate-tab-history {
-          animation: tabHistory 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: tabHistory 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes subtabFade {
-          0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+          0% { opacity: 0; transform: translate3d(0, 9px, 0); }
           100% { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .animate-subtab-fade {
-          animation: subtabFade 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: subtabFade 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @media (prefers-reduced-motion: reduce) {
           .animate-piece-land, .animate-tab-play, .animate-tab-puzzles, .animate-tab-analyze, .animate-tab-history, .animate-subtab-fade {
