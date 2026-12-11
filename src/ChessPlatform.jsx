@@ -2442,6 +2442,11 @@ function ChessProvider({ children }) {
       return q ? q.trim().toUpperCase().slice(0, 16) : '';
     } catch { return ''; }
   }, []);
+  const initialWatchMode = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('watch') === '1';
+    } catch { return false; }
+  }, []);
   const [activeTab, setActiveTab] = useState('play'); // play | puzzles | analyze | history
   const [playSubTab, setPlaySubTab] = useState(() => (initialJoinCode ? 'online' : 'bot')); // bot | local | online | tournament
   const [analyzeSubTab, setAnalyzeSubTab] = useState('analysis'); // analysis | review | editor
@@ -2825,7 +2830,10 @@ function ChessProvider({ children }) {
   const [onlineRoomCode, setOnlineRoomCode] = useState(() => initialJoinCode || `VRT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
   const [onlineStatus, setOnlineStatus] = useState('idle'); // idle | connecting | connected | reconnecting
   const onlineConnected = onlineStatus === 'connected';
-  const [onlineRole, setOnlineRole] = useState(() => (initialJoinCode ? 'guest' : 'host')); // host | guest
+  const [onlineRole, setOnlineRole] = useState(() => (initialJoinCode ? (initialWatchMode ? 'spectator' : 'guest') : 'host')); // host | guest | spectator
+  const [onlineTakebackOffer, setOnlineTakebackOffer] = useState(null); // null | incoming | outgoing
+  const [onlinePlayers, setOnlinePlayers] = useState({ w: null, b: null });
+  const [spectatorCount, setSpectatorCount] = useState(0);
   const [onlineOpponent, setOnlineOpponent] = useState(null); // { clientId, name, rating, connected }
   const [onlineDrawOffer, setOnlineDrawOffer] = useState(null); // null | incoming | outgoing
   const [onlineRematchOffer, setOnlineRematchOffer] = useState(null); // null | incoming | outgoing
@@ -2916,7 +2924,7 @@ function ChessProvider({ children }) {
     (resultObj, finalChess, finalHist) => {
       const pool = timeControl?.category || 'rapid';
       let delta = null;
-      if (gameMode === 'bot' || (gameMode === 'online' && onlineOpponent)) {
+      if (gameMode === 'bot' || (gameMode === 'online' && onlineOpponent && onlineRole !== 'spectator')) {
         const score = resultObj.winner === 'draw' ? 0.5 : resultObj.winner === humanColor ? 1 : 0;
         if (gameMode === 'bot') {
           setMatchSeries((prev) => {
@@ -3033,6 +3041,7 @@ function ChessProvider({ children }) {
       setEvalScore(0);
       setMultiPvLines([]);
       setOnlineDrawOffer(null);
+      setOnlineTakebackOffer(null);
       setOnlineRematchOffer(null);
       lastLowTimeSecRef.current = null;
       soundEngine.play('gameStart');
@@ -3809,6 +3818,9 @@ function ChessProvider({ children }) {
 
     setOnlineOpponent(null);
     setOnlineDrawOffer(null);
+    setOnlineTakebackOffer(null);
+    setOnlinePlayers({ w: null, b: null });
+    setSpectatorCount(0);
     setOnlineRematchOffer(null);
     setOnlineChat([]);
     setUnreadChatCount(0);
@@ -3827,18 +3839,24 @@ function ChessProvider({ children }) {
             name: cur.onlinePlayerName || 'Player',
             rating: myRating,
             isHost: cur.onlineRole === 'host',
+            isSpectator: cur.onlineRole === 'spectator',
           });
         }
       },
       onMessage: (msg) => {
         const cur = onlineLatestRef.current;
         if (msg.type === 'join') {
-          const opp = { clientId: msg.clientId, name: msg.name || 'Opponent', rating: msg.rating || 1200, connected: true };
-          setOnlineOpponent(opp);
-          cur.showToast(`${opp.name} joined room ${cleanCode}`);
+          if (msg.isSpectator || (cur.onlineOpponent && cur.onlineOpponent.clientId !== msg.clientId)) {
+            setSpectatorCount((c) => c + 1);
+            cur.showToast(`${msg.name || 'Spectator'} is watching`);
+          } else {
+            const opp = { clientId: msg.clientId, name: msg.name || 'Opponent', rating: msg.rating || 1200, connected: true };
+            setOnlineOpponent(opp);
+            cur.showToast(`${opp.name} joined room ${cleanCode}`);
+          }
           const pool = cur.timeControl?.category || 'rapid';
           const myRating = cur.ratings?.[pool]?.rating || 1200;
-          const amHost = cur.onlineRole === 'host' || (!msg.isHost && clientIdRef.current < msg.clientId);
+          const amHost = cur.onlineRole === 'host' || (!msg.isHost && !msg.isSpectator && clientIdRef.current < msg.clientId);
           if (amHost) {
             const hColor = cur.history.length > 0
               ? cur.humanColor
@@ -3847,11 +3865,22 @@ function ChessProvider({ children }) {
               setHumanColor(hColor);
               setOrientation(hColor);
             }
+            const meInfo = { name: cur.onlinePlayerName || 'Player', rating: myRating };
+            const oppInfo = (cur.onlineOpponent && cur.onlineOpponent.clientId !== msg.clientId)
+              ? { name: cur.onlineOpponent.name, rating: cur.onlineOpponent.rating }
+              : (!msg.isSpectator ? { name: msg.name || 'Opponent', rating: msg.rating || 1200 } : null);
+            const playersObj = {
+              w: hColor === 'w' ? meInfo : oppInfo,
+              b: hColor === 'b' ? meInfo : oppInfo,
+            };
+            setOnlinePlayers(playersObj);
             session.send({
               type: 'welcome',
               name: cur.onlinePlayerName || 'Player',
               rating: myRating,
               hostColor: hColor,
+              hasGuest: Boolean(cur.onlineOpponent && cur.onlineOpponent.clientId !== msg.clientId),
+              players: playersObj,
               tc: cur.timeControl,
               variant: cur.activeVariant,
               startFen: cur.startFen,
@@ -3863,9 +3892,16 @@ function ChessProvider({ children }) {
         } else if (msg.type === 'welcome') {
           const opp = { clientId: msg.clientId, name: msg.name || 'Opponent', rating: msg.rating || 1200, connected: true };
           setOnlineOpponent(opp);
-          const guestColor = msg.hostColor === 'w' ? 'b' : 'w';
-          setHumanColor(guestColor);
-          setOrientation(guestColor);
+          if (msg.players) setOnlinePlayers(msg.players);
+          if (cur.onlineRole === 'spectator' || msg.hasGuest) {
+            setOnlineRole('spectator');
+            setOrientation('w');
+            cur.showToast(`Spectating room ${cleanCode}`);
+          } else {
+            const guestColor = msg.hostColor === 'w' ? 'b' : 'w';
+            setHumanColor(guestColor);
+            setOrientation(guestColor);
+          }
           if (msg.tc) setTimeControl(msg.tc);
           if (msg.variant) setActiveVariant(msg.variant);
           if (Array.isArray(msg.moves) && msg.moves.length > 0 && cur.history.length === 0) {
@@ -3916,6 +3952,26 @@ function ChessProvider({ children }) {
         } else if (msg.type === 'draw_decline') {
           setOnlineDrawOffer(null);
           cur.showToast('Opponent declined your draw offer');
+        } else if (msg.type === 'takeback_offer') {
+          if (cur.gameStatus === 'playing' && cur.onlineRole !== 'spectator') {
+            setOnlineTakebackOffer('incoming');
+            cur.showToast('Opponent requested a takeback');
+          }
+        } else if (msg.type === 'takeback_accept' && typeof msg.targetPly === 'number') {
+          setOnlineTakebackOffer(null);
+          try {
+            const nextHist = cur.history.slice(0, Math.max(0, msg.targetPly));
+            const fresh = new Chess(cur.startFen || undefined);
+            nextHist.forEach((m) => fresh.move(m.san));
+            setChess(fresh);
+            setHistory(nextHist);
+            setViewPly(nextHist.length);
+            soundEngine.play('move');
+            cur.showToast('Takeback accepted');
+          } catch {}
+        } else if (msg.type === 'takeback_decline') {
+          setOnlineTakebackOffer(null);
+          cur.showToast('Takeback declined');
         } else if (msg.type === 'rematch_offer') {
           setOnlineRematchOffer('incoming');
           cur.showToast('Opponent wants a rematch!');
@@ -3945,7 +4001,7 @@ function ChessProvider({ children }) {
 
   // Public Quick Matchmaking Lobby
   useEffect(() => {
-    if (!lobbySearching) {
+    if (!lobbySearching && playSubTab !== 'online') {
       setLobbyChallenges([]);
       return;
     }
@@ -4001,7 +4057,7 @@ function ChessProvider({ children }) {
       lobby.close();
       lobbyRef.current = null;
     };
-  }, [lobbySearching, onlineRoomCode]);
+  }, [lobbySearching, playSubTab, onlineRoomCode]);
 
   const acceptLobbyChallenge = useCallback((ch) => {
     if (!ch) return;
@@ -4012,6 +4068,23 @@ function ChessProvider({ children }) {
     startNewGame({ mode: 'online', color: 'b', tc: timeControl });
     showToast(`Joining ${ch.name || 'Player'}...`);
   }, [onlinePlayerName, startNewGame, timeControl, showToast]);
+
+  const respondTakebackOffer = useCallback((accept) => {
+    setOnlineTakebackOffer(null);
+    if (accept && history.length > 0) {
+      const targetPly = Math.max(0, history.length - 1);
+      channelRef.current?.send({ type: 'takeback_accept', targetPly });
+      const nextHist = history.slice(0, targetPly);
+      const fresh = new Chess(startFen || undefined);
+      nextHist.forEach((m) => fresh.move(m.san));
+      setChess(fresh);
+      setHistory(nextHist);
+      setViewPly(nextHist.length);
+      soundEngine.play('move');
+    } else {
+      channelRef.current?.send({ type: 'takeback_decline' });
+    }
+  }, [history, startFen]);
 
   const respondDrawOffer = useCallback((accept) => {
     setOnlineDrawOffer(null);
@@ -4200,6 +4273,13 @@ function ChessProvider({ children }) {
   const handleTakeback = useCallback(() => {
     setPendingMove(null);
     setCoachWarning(null);
+    if (gameMode === 'online') {
+      if (onlineRole === 'spectator' || gameStatus !== 'playing' || history.length === 0) return;
+      channelRef.current?.send({ type: 'takeback_offer' });
+      setOnlineTakebackOffer('outgoing');
+      showToast('Takeback request sent');
+      return;
+    }
     if ((gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis') || history.length === 0) return;
     clearTimeout(botTimerRef.current);
     setBotThinking(false);
@@ -4217,7 +4297,7 @@ function ChessProvider({ children }) {
   }, [gameMode, history, chess, humanColor, startFen]);
 
   const handleResign = useCallback(() => {
-    if (gameStatus !== 'playing') return;
+    if (gameStatus !== 'playing' || (gameMode === 'online' && onlineRole === 'spectator')) return;
     const winner = (gameMode === 'bot' || gameMode === 'online') ? (humanColor === 'w' ? 'b' : 'w') : chess.turn() === 'w' ? 'b' : 'w';
     if (gameMode === 'online') {
       channelRef.current?.send({ type: 'resign' });
@@ -4233,7 +4313,7 @@ function ChessProvider({ children }) {
   }, [gameStatus, gameMode, humanColor, chess, history, recordFinishedGame]);
 
   const handleOfferDraw = useCallback(() => {
-    if (gameStatus !== 'playing') return;
+    if (gameStatus !== 'playing' || (gameMode === 'online' && onlineRole === 'spectator')) return;
     if (gameMode === 'bot') {
       setBotThinking(true);
       setBotThinkLabel('Evaluating draw');
@@ -4507,7 +4587,7 @@ function ChessProvider({ children }) {
         savedPositions, savePositionBookmark, deletePositionBookmark,
         onlineRoomCode, setOnlineRoomCode, onlineConnected, onlineStatus,
         onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
-        onlineOpponent, onlineDrawOffer, respondDrawOffer,
+        onlineOpponent, onlineDrawOffer, respondDrawOffer, onlineTakebackOffer, respondTakebackOffer, spectatorCount, onlineTakebackOffer, respondTakebackOffer, onlinePlayers, spectatorCount,
         onlineRematchOffer, handleOnlineRematch,
         onlineChat, sendOnlineChat, unreadChatCount, setUnreadChatCount,
         lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
@@ -4537,7 +4617,7 @@ function ChessBoard() {
     clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows, drawMode, drawColor,
     hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab, puzzleSubTab, coordActive, coordHideLabels, coordFlash, handleCoordGuess,
     soloPieces, makeSoloMove,
-    editorFen, setEditorFen, editorTool, makeMove, retryState, activeVariant,
+    editorFen, setEditorFen, editorTool, makeMove, retryState, activeVariant, onlineRole,
   } = useChess();
 
   const boardRef = useRef(null);
@@ -4665,6 +4745,7 @@ function ChessBoard() {
       if (isSoloMode) {
         return makeSoloMove(from, to);
       }
+      if (gameMode === 'online' && onlineRole === 'spectator') return false;
       const isBotTurnWait = (gameMode === 'bot' || gameMode === 'online') && gameStatus === 'playing' && chess.turn() !== humanColor && viewPly === history.length;
       if (isBotTurnWait) {
         if (settings.allowPremoves === false) return false;
@@ -5231,9 +5312,11 @@ function PlayerBar({ side }) {
     gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused, activeVariant, checkCounts,
   } = useChess();
 
-  const { onlineOpponent, onlinePlayerName, onlineConnected } = useChess();
+  const { onlineOpponent, onlinePlayerName, onlineConnected, onlineRole, onlinePlayers } = useChess();
   const isBotSide = gameMode === 'bot' && side !== humanColor;
-  const isOnlineOpp = gameMode === 'online' && side !== humanColor;
+  const isSpectating = gameMode === 'online' && onlineRole === 'spectator';
+  const isOnlineOpp = gameMode === 'online' && !isSpectating && side !== humanColor;
+  const specPlayer = isSpectating ? onlinePlayers?.[side] : null;
   const isTurn = gameStatus === 'playing' && chess.turn() === side;
   const seconds = side === 'w' ? whiteTime : blackTime;
   const isLow = settings.lowTimeAlert !== false && seconds != null && seconds < 20;
@@ -5250,10 +5333,10 @@ function PlayerBar({ side }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[16px] font-bold text-white truncate">
-              {isBotSide ? selectedBot.name : isOnlineOpp ? (onlineOpponent?.name || 'Waiting...') : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : (gameMode === 'online' ? onlinePlayerName : 'You')}
+              {isBotSide ? selectedBot.name : isSpectating ? (specPlayer?.name || (side === 'w' ? 'White' : 'Black')) : isOnlineOpp ? (onlineOpponent?.name || 'Waiting...') : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : (gameMode === 'online' ? onlinePlayerName : 'You')}
             </span>
             <span className="text-[14px] text-[#8F9EB5] tabular-nums">
-              ({isBotSide ? selectedBot.elo : isOnlineOpp ? (onlineOpponent?.rating || '—') : userRating})
+              ({isBotSide ? selectedBot.elo : isSpectating ? (specPlayer?.rating || '—') : isOnlineOpp ? (onlineOpponent?.rating || '—') : userRating})
             </span>
             {isOnlineOpp && (
               <span className={`w-2 h-2 rounded-full ${onlineOpponent?.connected ? 'bg-white' : onlineConnected ? 'bg-[#8F9EB5] animate-pulse' : 'bg-[#243452]'}`} title={onlineOpponent?.connected ? 'Opponent connected' : 'Waiting for opponent'} />
@@ -5930,8 +6013,10 @@ function PlayPanel() {
                 <span className="text-[14px] font-semibold text-white">Online Multiplayer</span>
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#8F9EB5]">
                   <span className={`w-2 h-2 rounded-full ${onlineConnected ? 'bg-white' : 'bg-[#8F9EB5] animate-pulse'}`} />
-                  {onlineOpponent?.connected
-                    ? `Playing vs ${onlineOpponent.name}`
+                  {onlineRole === 'spectator'
+                    ? `Spectating${spectatorCount > 0 ? ` · ${spectatorCount + 1} watching` : ''}`
+                    : onlineOpponent?.connected
+                    ? `Playing vs ${onlineOpponent.name}${spectatorCount > 0 ? ` · ${spectatorCount} watching` : ''}`
                     : onlineConnected
                     ? 'Connected'
                     : onlineStatus === 'reconnecting'
@@ -5955,9 +6040,13 @@ function PlayPanel() {
             <div className="bg-[#111928]/60 p-3 rounded-md border border-white/[0.08] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[14px] font-semibold text-white">Quick Match ({timeControl.label})</span>
-                {lobbySearching && (
-                  <span className="text-[12px] text-[#8F9EB5] animate-pulse">Searching...</span>
-                )}
+                <span className={`text-[12px] text-[#8F9EB5] ${lobbySearching ? 'animate-pulse' : ''}`}>
+                  {lobbySearching
+                    ? `Searching · ${lobbyChallenges.length} online`
+                    : lobbyChallenges.length > 0
+                    ? `${lobbyChallenges.length} waiting`
+                    : 'Live lobby'}
+                </span>
               </div>
               <TapButton
                 onClick={() => setLobbySearching((v) => !v)}
@@ -6040,6 +6129,17 @@ function PlayPanel() {
                 >
                   <Share2 className="w-4 h-4" />
                   <span>Invite</span>
+                </TapButton>
+                <TapButton
+                  onClick={() => {
+                    const url = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(onlineRoomCode)}&watch=1`;
+                    navigator.clipboard?.writeText(url);
+                    showToast('Spectator link copied!');
+                  }}
+                  title="Copy Spectator Link"
+                  className="px-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded text-[12px]"
+                >
+                  Watch
                 </TapButton>
               </div>
             </div>
@@ -6479,6 +6579,19 @@ function PlayPanel() {
                   Accept
                 </TapButton>
                 <TapButton onClick={() => respondDrawOffer(false)} className="px-2.5 py-1 rounded bg-[#243452] text-white text-[12px] font-semibold">
+                  Decline
+                </TapButton>
+              </div>
+            </div>
+          )}
+          {onlineTakebackOffer === 'incoming' && gameStatus === 'playing' && (
+            <div className="p-2.5 rounded-md bg-[#111928]/80 border border-white/40 flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-white">Opponent requests takeback</span>
+              <div className="flex gap-1.5">
+                <TapButton onClick={() => respondTakebackOffer(true)} className="px-2.5 py-1 rounded bg-white text-[#111928] text-[12px] font-bold">
+                  Accept
+                </TapButton>
+                <TapButton onClick={() => respondTakebackOffer(false)} className="px-2.5 py-1 rounded bg-[#243452] text-white text-[12px] font-semibold">
                   Decline
                 </TapButton>
               </div>
