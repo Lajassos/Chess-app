@@ -5496,7 +5496,7 @@ function PlayerBar({ side }) {
       <div className="flex items-center justify-between gap-2 py-1.5 px-0.5 text-[13px] text-[#8F9EB5]">
         <span className="font-semibold text-white/90 truncate">{label}</span>
         {activeTab === 'puzzles' && !isBottom && activePuzzle?.rating && (
-          <span className="font-mono text-[12px] text-[#8F9EB5] tabular-nums">Rating {activePuzzle.rating}</span>
+          <span className="text-[12px] font-medium text-[#8F9EB5] tabular-nums">Rating {activePuzzle.rating}</span>
         )}
       </div>
     );
@@ -5535,13 +5535,8 @@ function PlayerBar({ side }) {
               </span>
             )}
             {isBotSide && botThinking && (
-              <span className="inline-flex items-center gap-1 text-[13px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded border border-white/[0.08]">
+              <span className="inline-flex items-center text-[12px] font-medium text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded border border-white/[0.08]">
                 {botThinkLabel}
-                <span className="inline-flex gap-0.5 ml-0.5">
-                  <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
-                  <span className="w-1 h-1 rounded-full bg-white animate-pulse" style={{ animationDelay: '150ms' }} />
-                  <span className="w-1 h-1 rounded-full bg-white animate-pulse" style={{ animationDelay: '300ms' }} />
-                </span>
               </span>
             )}
           </div>
@@ -6194,7 +6189,7 @@ function PlayPanel() {
             <div className="bg-[#111928]/70 border border-white/[0.08] rounded-md p-3 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-semibold text-white">Coach Feedback</span>
-                <span className="text-[11px] font-mono text-[#8F9EB5] capitalize">{coachLevel}</span>
+                <span className="text-[12px] font-medium text-[#8F9EB5] capitalize">{coachLevel}</span>
               </div>
               <p className="text-[13px] text-[#D3CEBE] leading-snug">{coachFeedback}</p>
             </div>
@@ -9564,83 +9559,93 @@ function HomePage() {
     { label: 'Puzzles', val: ratings?.puzzle?.rating || 1200 },
   ];
 
+  const featuredIsGame = dailySolvedToday && Boolean(lastGame);
+  const featuredFen = featuredIsGame
+    ? (lastGame.finalFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')
+    : dailyPuzzle.fen;
+
   return (
-    <div className="w-full max-w-[960px] mx-auto space-y-4 py-1">
+    <div className="w-full max-w-[960px] mx-auto space-y-5 py-1">
       {/* Compact Player Header */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded bg-[#172135] border border-white/[0.1] flex items-center justify-center text-[14px] font-bold text-white shrink-0">
+      <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded bg-[#172135] border border-white/[0.12] flex items-center justify-center font-display text-[15px] font-bold text-white shrink-0">
             {(onlinePlayerName || 'P').slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <div className="text-[15px] font-bold text-white truncate">{onlinePlayerName || 'Player'}</div>
-            <div className="text-[12px] text-[#8F9EB5] font-mono tabular-nums">
-              Blitz {ratings?.blitz?.rating || 1200} · Rapid {ratings?.rapid?.rating || 1200}
+            <div className="font-display text-[16px] font-bold text-white truncate">{onlinePlayerName || 'Player'}</div>
+            <div className="flex items-center gap-3 text-[12px] text-[#8F9EB5] tabular-nums">
+              <span>Blitz {ratings?.blitz?.rating || 1200}</span>
+              <span>Rapid {ratings?.rapid?.rating || 1200}</span>
             </div>
           </div>
         </div>
         {dailyPuzzleState.streak > 0 && (
-          <div className="flex items-center gap-1.5 text-[13px] font-bold text-white font-mono tabular-nums">
+          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-white tabular-nums">
             <Flame className="w-4 h-4 text-white" />
-            <span>{dailyPuzzleState.streak}</span>
+            <span>{dailyPuzzleState.streak} day streak</span>
           </div>
         )}
       </div>
 
-      {/* Active Game Resume Bar */}
-      {history.length > 0 && gameStatus === 'playing' && (
-        <div className="bg-[#172135] border border-white/25 rounded-md px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[14px] font-semibold text-white flex items-center gap-2">
-              <span>Game in Progress</span>
-              {unreadChatCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-white text-[#111928] text-[11px] font-bold tabular-nums">
-                  {unreadChatCount} new
-                </span>
-              )}
-            </div>
-            <div className="text-[12px] text-[#8F9EB5] truncate">
-              {gameMode === 'bot'
-                ? `vs ${selectedBot.name} (${selectedBot.elo})`
-                : gameMode === 'online'
-                ? `Online vs ${onlineOpponent?.name || 'Opponent'}`
-                : 'Pass & Play'}{' '}
-              · {Math.ceil(history.length / 2)} moves played
-            </div>
-          </div>
-          <PageLink
-            to="play"
-            onClick={() => setActiveTab('play')}
-            className="px-3.5 py-1.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[13px] shrink-0"
-          >
-            Resume
-          </PageLink>
-        </div>
-      )}
-
-      {/* Top Grid: Quick Start + Direct Mode Launchers */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-        <div className="md:col-span-7 bg-[#172135] border border-white/[0.08] rounded-md p-4 flex flex-col justify-between gap-3.5">
-          <div className="flex items-center justify-between">
-            <span className="font-display text-[16px] font-bold text-white">Quick Play</span>
-            <span className="text-[12px] text-[#8F9EB5]">vs {selectedBot.name} ({selectedBot.elo})</span>
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {quickTimePresets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setHomeTcId(preset.id)}
-                className={`py-2 rounded text-[13px] font-semibold border transition-colors ${
-                  homeTcId === preset.id
-                    ? 'bg-[#243452] border-white/40 text-white'
-                    : 'bg-[#111928]/60 border-white/[0.08] text-[#8F9EB5] hover:text-white'
-                }`}
+      {/* Unified Match & Position Stage */}
+      <div className="bg-[#172135] border border-white/[0.1] rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+        {/* Left: Quick Match Launcher (+ Active Game Resume if playing) */}
+        <div className="md:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-4">
+          {history.length > 0 && gameStatus === 'playing' && (
+            <div className="bg-[#111928]/80 border border-white/20 rounded-md px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-white flex items-center gap-2">
+                  <span>Active Game</span>
+                  {unreadChatCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-white text-[#111928] text-[11px] font-bold tabular-nums">
+                      {unreadChatCount} new
+                    </span>
+                  )}
+                </div>
+                <div className="text-[12px] text-[#8F9EB5] truncate">
+                  {gameMode === 'bot'
+                    ? `vs ${selectedBot.name} (${selectedBot.elo})`
+                    : gameMode === 'online'
+                    ? `Online vs ${onlineOpponent?.name || 'Opponent'}`
+                    : 'Pass & Play'}{' '}
+                  ({Math.ceil(history.length / 2)} moves)
+                </div>
+              </div>
+              <PageLink
+                to="play"
+                onClick={() => setActiveTab('play')}
+                className="px-3 py-1.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[12px] shrink-0"
               >
-                {preset.label}
-              </button>
-            ))}
+                Resume
+              </PageLink>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <h1 className="font-display text-[20px] font-bold tracking-tight text-white">Play Chess</h1>
+              <span className="text-[13px] text-[#8F9EB5]">vs {selectedBot.name} ({selectedBot.elo})</span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {quickTimePresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setHomeTcId(preset.id)}
+                  className={`py-2 rounded text-[13px] font-semibold border transition-colors ${
+                    homeTcId === preset.id
+                      ? 'bg-[#243452] border-white/45 text-white'
+                      : 'bg-[#111928]/60 border-white/[0.08] text-[#8F9EB5] hover:text-white'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
+
           <TapButton
             onClick={launchQuickPlay}
             className="w-full py-2.5 rounded bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[15px]"
@@ -9649,121 +9654,97 @@ function HomePage() {
           </TapButton>
         </div>
 
-        {/* 4 Direct Launch Rows */}
-        <div className="md:col-span-5 bg-[#172135] border border-white/[0.08] rounded-md divide-y divide-white/[0.08]">
-          {[
-            { href: '/play/online', label: 'Play Online', sub: 'Quick Match & Friend Link', icon: Share2, fn: () => { setActiveTab('play'); setPlaySubTab('online'); } },
-            { href: '/play', label: 'Play Bots', sub: '6 calibrated personalities', icon: Monitor, fn: () => { setActiveTab('play'); setPlaySubTab('bot'); } },
-            { href: '/play/coach', label: 'Play Coach', sub: 'Live move feedback & hints', icon: BookOpen, fn: () => { setActiveTab('play'); setPlaySubTab('coach'); } },
-            { href: '/puzzles', label: 'Puzzles & Rush', sub: `Rated ${ratings?.puzzle?.rating || 1200} · 3-Min Battle`, icon: Target, fn: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); } },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <PageLink
-                key={item.label}
-                href={item.href}
-                onClick={item.fn}
-                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#1E2B44]/60 transition-colors first:rounded-t-md last:rounded-b-md"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Icon className="w-4 h-4 text-white shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
-                    <div className="text-[12px] text-[#8F9EB5] truncate">{item.sub}</div>
-                  </div>
-                </div>
-                <span className="text-[#8F9EB5] text-[14px] shrink-0" aria-hidden="true">→</span>
-              </PageLink>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Visual Mini-Board Spotlight Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Daily Puzzle with Mini Board */}
-        <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
-          <MiniBoardPreview fen={dailyPuzzle.fen} size={86} />
-          <div className="min-w-0 flex-1 space-y-2">
+        {/* Right: Featured Live Board Spotlight */}
+        <div className="md:col-span-5 p-4 sm:p-5 bg-[#111928]/35 flex items-center gap-4">
+          <MiniBoardPreview fen={featuredFen} size={96} />
+          <div className="min-w-0 flex-1 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-[#8F9EB5]">Daily Puzzle</span>
-              <span className="font-mono text-[12px] text-white tabular-nums">{ratings?.puzzle?.rating || 1200}</span>
+              <span className="text-[12px] font-medium text-[#8F9EB5]">
+                {featuredIsGame ? 'Last Game' : 'Daily Puzzle'}
+              </span>
+              <span className="text-[12px] font-semibold text-white tabular-nums">
+                {featuredIsGame
+                  ? (lastGame.userOutcome === 'win' ? 'Win' : lastGame.userOutcome === 'loss' ? 'Loss' : 'Draw')
+                  : (ratings?.puzzle?.rating || 1200)}
+              </span>
             </div>
-            <div className="font-display text-[15px] font-bold text-white truncate">{dailyPuzzle.title}</div>
-            <PageLink
-              to="puzzles"
-              onClick={launchDailyPuzzle}
-              className={`w-full py-1.5 rounded font-bold text-[13px] text-center block ${
-                dailySolvedToday
-                  ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
-                  : 'bg-white hover:bg-[#E8ECF4] text-[#111928]'
-              }`}
-            >
-              {dailySolvedToday ? 'Solved · View Again' : 'Solve Puzzle'}
-            </PageLink>
-          </div>
-        </div>
-
-        {/* Last Game Review or Interactive Lesson with Mini Board */}
-        {lastGame ? (
-          <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
-            <MiniBoardPreview fen={lastGame.finalFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'} size={86} />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-[#8F9EB5]">Last Game</span>
-                <span className="font-mono text-[12px] font-bold text-white">
-                  {lastGame.userOutcome === 'win' ? 'Win' : lastGame.userOutcome === 'loss' ? 'Loss' : 'Draw'}
-                </span>
-              </div>
-              <div className="font-display text-[15px] font-bold text-white truncate">vs {lastGame.opponent}</div>
+            <div className="font-display text-[15px] font-bold text-white leading-snug truncate">
+              {featuredIsGame ? `vs ${lastGame.opponent}` : dailyPuzzle.title}
+            </div>
+            {featuredIsGame ? (
               <PageLink
                 to="history"
                 onClick={() => setActiveTab('history')}
-                className="w-full py-1.5 rounded bg-[#243452] hover:bg-[#2D4063] text-white font-bold text-[13px] text-center block"
+                className="w-full py-1.5 rounded bg-[#243452] hover:bg-[#2D4063] text-white font-semibold text-[13px] text-center block"
               >
-                Review Games
+                Review Game
               </PageLink>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-[#172135] border border-white/[0.08] rounded-md p-4 flex items-center gap-4">
-            <MiniBoardPreview fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" size={86} />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="text-[12px] font-semibold text-[#8F9EB5]">Interactive Lessons</div>
-              <div className="font-display text-[15px] font-bold text-white truncate">Opening Principles</div>
+            ) : (
               <PageLink
-                href="/analyze/openings"
-                onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
-                className="w-full py-1.5 rounded bg-[#243452] hover:bg-[#2D4063] text-white font-bold text-[13px] text-center block"
+                to="puzzles"
+                onClick={launchDailyPuzzle}
+                className={`w-full py-1.5 rounded font-bold text-[13px] text-center block ${
+                  dailySolvedToday
+                    ? 'bg-[#243452] hover:bg-[#2D4063] text-white'
+                    : 'bg-white hover:bg-[#E8ECF4] text-[#111928]'
+                }`}
               >
-                Start Lesson
+                {dailySolvedToday ? 'View Puzzle' : 'Solve Puzzle'}
               </PageLink>
-            </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Bottom Grid: Recent Games & 2x2 Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <div className="md:col-span-7 bg-[#172135] border border-white/[0.08] rounded-md p-4">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
-            <span className="text-[13px] font-semibold text-[#8F9EB5]">Game History</span>
-            <PageLink to="history" onClick={() => setActiveTab('history')} className="text-[12px] font-semibold text-white hover:underline">
+      {/* Unified Mode Rail (No separate card boxes, no trailing arrows) */}
+      <div className="bg-[#172135] border border-white/[0.08] rounded-lg grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+        {[
+          { href: '/play/online', label: 'Play Online', sub: 'Quick match or friend link', icon: Share2, fn: () => { setActiveTab('play'); setPlaySubTab('online'); } },
+          { href: '/play', label: 'Play Bots', sub: 'Six calibrated opponents', icon: Monitor, fn: () => { setActiveTab('play'); setPlaySubTab('bot'); } },
+          { href: '/play/coach', label: 'Play Coach', sub: 'Live hints and move feedback', icon: BookOpen, fn: () => { setActiveTab('play'); setPlaySubTab('coach'); } },
+          { href: '/puzzles', label: 'Puzzles', sub: 'Rated tactics and 3-min rush', icon: Target, fn: () => { setActiveTab('puzzles'); loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false); } },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <PageLink
+              key={item.label}
+              href={item.href}
+              onClick={item.fn}
+              className="p-3.5 flex items-start gap-3 hover:bg-[#1E2B44]/60 transition-colors"
+            >
+              <Icon className="w-4 h-4 text-white shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
+                <div className="text-[12px] text-[#8F9EB5] leading-snug mt-0.5">{item.sub}</div>
+              </div>
+            </PageLink>
+          );
+        })}
+      </div>
+
+      {/* Editorial Bottom Ledger: Recent Games + Ratings Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-1">
+        <div className="md:col-span-7">
+          <div className="flex items-center justify-between pb-2 border-b border-white/[0.1]">
+            <h2 className="font-display text-[14px] font-bold text-white">Recent Games</h2>
+            <PageLink to="history" onClick={() => setActiveTab('history')} className="text-[12px] font-medium text-[#8F9EB5] hover:text-white">
               View All
             </PageLink>
           </div>
           {savedGames.length === 0 ? (
-            <div className="text-[13px] text-[#8F9EB5] pt-3">No completed games yet.</div>
+            <div className="py-4 text-[13px] text-[#8F9EB5]">
+              No completed games yet. Start a match above to record your first game.
+            </div>
           ) : (
-            <div className="divide-y divide-white/[0.08]">
+            <div className="divide-y divide-white/[0.06]">
               {savedGames.slice(0, 4).map((g) => (
-                <div key={g.id} className="py-2 flex items-center justify-between gap-3 text-[13px]">
-                  <div className="min-w-0 truncate">
-                    <span className="font-semibold text-white">{g.opponent}</span>
-                    <span className="text-[#8F9EB5]"> · {g.timeControl}</span>
+                <div key={g.id} className="py-2.5 flex items-center justify-between gap-3 text-[13px]">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <span className="font-semibold text-white truncate">{g.opponent}</span>
+                    <span className="text-[#8F9EB5] shrink-0">{g.timeControl}</span>
                   </div>
-                  <span className={`w-6 h-6 rounded flex items-center justify-center font-mono text-[12px] font-bold shrink-0 ${
-                    g.userOutcome === 'win' ? 'bg-white text-[#111928]' : 'bg-[#111928]/70 text-[#8F9EB5] border border-white/[0.08]'
+                  <span className={`w-6 h-6 rounded flex items-center justify-center text-[12px] font-bold tabular-nums shrink-0 ${
+                    g.userOutcome === 'win' ? 'bg-white text-[#111928]' : 'bg-[#172135] text-[#8F9EB5] border border-white/[0.08]'
                   }`}>
                     {g.userOutcome === 'win' ? '+' : g.userOutcome === 'loss' ? '−' : '='}
                   </span>
@@ -9773,18 +9754,18 @@ function HomePage() {
           )}
         </div>
 
-        <div className="md:col-span-5 bg-[#172135] border border-white/[0.08] rounded-md p-4">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
-            <span className="text-[13px] font-semibold text-[#8F9EB5]">Stats</span>
-            <PageLink to="stats" onClick={() => setActiveTab('stats')} className="text-[12px] font-semibold text-white hover:underline">
-              Details
+        <div className="md:col-span-5">
+          <div className="flex items-center justify-between pb-2 border-b border-white/[0.1]">
+            <h2 className="font-display text-[14px] font-bold text-white">Ratings</h2>
+            <PageLink to="stats" onClick={() => setActiveTab('stats')} className="text-[12px] font-medium text-[#8F9EB5] hover:text-white">
+              Full Stats
             </PageLink>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 pt-3">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3">
             {ratingRows.map((r) => (
-              <div key={r.label} className="bg-[#111928]/60 border border-white/[0.08] rounded px-3 py-2">
+              <div key={r.label} className="border-l-2 border-white/[0.15] pl-3 py-0.5">
                 <div className="text-[12px] text-[#8F9EB5]">{r.label}</div>
-                <div className="font-mono text-[16px] font-bold text-white tabular-nums mt-0.5">{r.val}</div>
+                <div className="text-[18px] font-bold text-white tabular-nums mt-0.5">{r.val}</div>
               </div>
             ))}
           </div>
@@ -9795,7 +9776,13 @@ function HomePage() {
 }
 
 function ChessPlatformShell() {
-  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove, coachWarning, setCoachWarning, setHintArrow, handleTakeback, drawMode, setDrawMode, drawColor, setDrawColor, userArrows, userHighlights, clearAnnotations } = useChess();
+  const {
+    activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove,
+    coachWarning, setCoachWarning, setHintArrow, handleTakeback, drawMode, setDrawMode, drawColor, setDrawColor,
+    userArrows, userHighlights, clearAnnotations,
+    viewPly, setViewPly, history, flipBoard, requestHint, gameMode, gameStatus,
+    handleResign, confirmResign, setConfirmResign,
+  } = useChess();
   const topSide = orientation === 'w' ? 'b' : 'w';
   const bottomSide = orientation === 'w' ? 'w' : 'b';
 
@@ -9821,6 +9808,96 @@ function ChessPlatformShell() {
             </div>
           </div>
           <PlayerBar side={bottomSide} />
+          {!zenMode && (activeTab === 'play' || activeTab === 'analyze') && (
+            <div className="mt-1.5 px-2 py-1.5 rounded-md bg-[#172135] border border-white/[0.08] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <TapButton
+                  onClick={flipBoard}
+                  title="Flip Board"
+                  ariaLabel="Flip board"
+                  className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white transition-colors"
+                >
+                  <FlipVertical2 className="w-4 h-4" />
+                </TapButton>
+                {activeTab === 'play' && gameStatus === 'playing' && (
+                  <>
+                    <TapButton
+                      onClick={requestHint}
+                      title="Hint"
+                      ariaLabel="Show hint"
+                      className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white transition-colors"
+                    >
+                      <Lightbulb className="w-4 h-4" />
+                    </TapButton>
+                    {gameMode !== 'online' && (
+                      <TapButton
+                        onClick={handleTakeback}
+                        title="Takeback"
+                        ariaLabel="Takeback move"
+                        className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white transition-colors"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </TapButton>
+                    )}
+                    {confirmResign ? (
+                      <TapButton
+                        onClick={() => { handleResign(); setConfirmResign(false); }}
+                        className="px-2 py-1 rounded bg-[#8f2d26] text-white text-[12px] font-semibold"
+                      >
+                        Confirm Resign
+                      </TapButton>
+                    ) : (
+                      <TapButton
+                        onClick={() => setConfirmResign(true)}
+                        title="Resign"
+                        ariaLabel="Resign game"
+                        className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white transition-colors"
+                      >
+                        <Flag className="w-4 h-4" />
+                      </TapButton>
+                    )}
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-0.5">
+                <TapButton
+                  onClick={() => setViewPly(0)}
+                  disabled={viewPly === 0}
+                  ariaLabel="First move"
+                  className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white disabled:opacity-30"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </TapButton>
+                <TapButton
+                  onClick={() => setViewPly((p) => Math.max(0, p - 1))}
+                  disabled={viewPly === 0}
+                  ariaLabel="Previous move"
+                  className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white disabled:opacity-30"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </TapButton>
+                <span className="px-1.5 text-[12px] font-medium text-[#8F9EB5] tabular-nums min-w-[44px] text-center">
+                  {viewPly}/{history.length}
+                </span>
+                <TapButton
+                  onClick={() => setViewPly((p) => Math.min(history.length, p + 1))}
+                  disabled={viewPly >= history.length}
+                  ariaLabel="Next move"
+                  className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white disabled:opacity-30"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </TapButton>
+                <TapButton
+                  onClick={() => setViewPly(history.length)}
+                  disabled={viewPly >= history.length}
+                  ariaLabel="Last move"
+                  className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white disabled:opacity-30"
+                >
+                  <ChevronsRight className="w-4 h-4" />
+                </TapButton>
+              </div>
+            </div>
+          )}
           {(drawMode || userArrows.length > 0 || userHighlights.length > 0) && (
             <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-[#172135] border border-white/[0.08] flex items-center justify-between gap-2">
               {drawMode ? (
@@ -9845,7 +9922,7 @@ function ChessPlatformShell() {
                 </div>
               ) : (
                 <span className="text-[13px] text-[#8F9EB5]">
-                  {userArrows.length} arrow{userArrows.length === 1 ? '' : 's'} · {userHighlights.length} highlight{userHighlights.length === 1 ? '' : 's'}
+                  {userArrows.length} arrow{userArrows.length === 1 ? '' : 's'}, {userHighlights.length} highlight{userHighlights.length === 1 ? '' : 's'}
                 </span>
               )}
               <div className="flex items-center gap-1.5">
