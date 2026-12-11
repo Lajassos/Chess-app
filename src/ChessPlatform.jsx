@@ -46,6 +46,8 @@ import {
   Shuffle,
   Sliders,
   EyeOff,
+  Crosshair,
+  Shield,
 } from 'lucide-react';
 
 // ============================================================================
@@ -244,6 +246,57 @@ const DEFAULT_SETTINGS = {
   confirmMoves: false,
   blindfoldMode: false,
 };
+
+const ENDGAME_DRILLS = [
+  {
+    id: 'kq_k',
+    title: 'Queen + King vs King',
+    level: 'Basic',
+    goal: 'Win',
+    fen: '4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1',
+    tip: 'Drive the enemy king to the edge with your king and queen, avoiding stalemate.',
+  },
+  {
+    id: 'kr_k',
+    title: 'Rook + King vs King',
+    level: 'Basic',
+    goal: 'Win',
+    fen: '4k3/8/8/8/8/8/4R3/4K3 w - - 0 1',
+    tip: 'Cut off the king along a rank or file and use opposition to force mate.',
+  },
+  {
+    id: 'kbb_k',
+    title: 'Two Bishops Mate',
+    level: 'Intermediate',
+    goal: 'Win',
+    fen: '4k3/8/8/8/8/8/2BB4/4K3 w - - 0 1',
+    tip: 'Keep your bishops on adjacent diagonals to herd the king into a corner.',
+  },
+  {
+    id: 'kp_k',
+    title: 'King + Pawn Opposition',
+    level: 'Essential',
+    goal: 'Win',
+    fen: '4k3/8/4P3/4K3/8/8/8/8 w - - 0 1',
+    tip: 'Keep your king ahead of the pawn and seize frontal opposition.',
+  },
+  {
+    id: 'lucena',
+    title: 'Lucena Position (Bridge)',
+    level: 'Master',
+    goal: 'Win',
+    fen: '1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1',
+    tip: 'Step your king out and shield against rear checks with your rook on the 4th rank.',
+  },
+  {
+    id: 'philidor',
+    title: 'Philidor Defense',
+    level: 'Master',
+    goal: 'Hold Draw',
+    fen: '4k3/8/4p3/4P3/8/8/1r6/4R1K1 b - - 0 1',
+    tip: 'Hold the 6th rank until the pawn advances, then check from behind.',
+  },
+];
 
 const BOTS = [
   { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.jpg', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
@@ -1669,6 +1722,22 @@ function ChessProvider({ children }) {
     }
   });
 
+  const [coordActive, setCoordActive] = useState(false);
+  const [coordFinished, setCoordFinished] = useState(false);
+  const [coordTime, setCoordTime] = useState(30);
+  const [coordTarget, setCoordTarget] = useState('e4');
+  const [coordScore, setCoordScore] = useState(0);
+  const [coordAttempts, setCoordAttempts] = useState(0);
+  const [coordStreak, setCoordStreak] = useState(0);
+  const [coordHideLabels, setCoordHideLabels] = useState(false);
+  const [coordFlash, setCoordFlash] = useState(null);
+  const [coordBest, setCoordBest] = useState(() => {
+    try {
+      return parseInt(localStorage.getItem('chess_coord_best_v1') || '0', 10) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const [rushBests, setRushBests] = useState(() => {
     try {
       const saved = localStorage.getItem('chess_rush_bests_v5');
@@ -2674,6 +2743,69 @@ function ChessProvider({ children }) {
     [startNewGame, showToast]
   );
 
+  const pickNextCoordSquare = useCallback((prevSq) => {
+    const files = 'abcdefgh';
+    let sq = prevSq;
+    while (sq === prevSq) {
+      sq = files[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8));
+    }
+    return sq;
+  }, []);
+
+  const startCoordSprint = useCallback((side = 'w') => {
+    setOrientation(side);
+    setCoordScore(0);
+    setCoordAttempts(0);
+    setCoordStreak(0);
+    setCoordTime(30);
+    setCoordFinished(false);
+    setCoordFlash(null);
+    setCoordTarget(pickNextCoordSquare(''));
+    setCoordActive(true);
+    soundEngine.play('gameStart');
+  }, [pickNextCoordSquare]);
+
+  const handleCoordGuess = useCallback((sq) => {
+    if (!coordActive) return;
+    const ok = sq === coordTarget;
+    setCoordAttempts((a) => a + 1);
+    setCoordFlash({ sq, ok, id: Date.now() });
+    setTimeout(() => setCoordFlash(null), 260);
+    if (ok) {
+      setCoordScore((s) => s + 1);
+      setCoordStreak((st) => st + 1);
+      setCoordTarget((prev) => pickNextCoordSquare(prev));
+      soundEngine.play('move');
+    } else {
+      setCoordStreak(0);
+      soundEngine.play('illegal');
+    }
+  }, [coordActive, coordTarget, pickNextCoordSquare]);
+
+  useEffect(() => {
+    if (!coordActive) return;
+    const id = setInterval(() => {
+      setCoordTime((prev) => {
+        if (prev <= 1) {
+          setCoordActive(false);
+          setCoordFinished(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [coordActive]);
+
+  useEffect(() => {
+    if (coordFinished && coordScore > coordBest) {
+      setCoordBest(coordScore);
+      try {
+        localStorage.setItem('chess_coord_best_v1', String(coordScore));
+      } catch {}
+    }
+  }, [coordFinished, coordScore, coordBest]);
+
   const resetAllData = useCallback(() => {
     try {
       localStorage.removeItem('chess_settings_v5');
@@ -2719,6 +2851,10 @@ function ChessProvider({ children }) {
         rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
         rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
         rushFinished, setRushFinished,
+        coordActive, setCoordActive, coordFinished, coordTime, coordTarget,
+        coordScore, coordAttempts, coordStreak, coordBest,
+        coordHideLabels, setCoordHideLabels, coordFlash,
+        startCoordSprint, handleCoordGuess,
         onlineRoomCode, setOnlineRoomCode, onlineConnected,
         startNewGame, makeMove, handleTakeback, handleResign, handleOfferDraw,
         requestHint, importPgnOrFen, resetAllData, liveAnnouncement,
@@ -2744,7 +2880,7 @@ function ChessBoard() {
     gameStatus, viewPly, history, selectedSquare, setSelectedSquare,
     pendingPromotion, setPendingPromotion, pendingMove, setPendingMove, premoveQueue, enqueuePremove,
     clearPremoveQueue, userHighlights, setUserHighlights, userArrows, setUserArrows,
-    hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab,
+    hintArrow, explorerHoverArrow, multiPvLines, activeTab, analyzeSubTab, puzzleSubTab, coordActive, coordHideLabels, coordFlash, handleCoordGuess,
     editorFen, setEditorFen, editorTool, makeMove, retryState,
   } = useChess();
 
@@ -2753,6 +2889,7 @@ function ChessBoard() {
   const [rightDragFrom, setRightDragFrom] = useState(null);
 
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
+  const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
   const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
   const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 210;
 
@@ -2893,6 +3030,10 @@ function ChessBoard() {
     const sq = getSquareFromClient(e.clientX, e.clientY, false);
     if (!sq) return;
 
+    if (isCoordMode) {
+      handleCoordGuess(sq);
+      return;
+    }
     if (isEditor) {
       if (editorTool.mode === 'erase') editBoardSquare(sq, null);
       else if (editorTool.mode === 'place') {
@@ -3144,6 +3285,9 @@ function ChessBoard() {
               {isSelected && <div className="absolute inset-0 bg-[#f6f669]/55" />}
               {isUserHl && <div className="absolute inset-0" style={{ backgroundColor: theme.highlight }} />}
               {pmIdx !== -1 && <div className="absolute inset-0 bg-[#b83227]/55" />}
+              {coordFlash && coordFlash.sq === sq && (
+                <div className={`absolute inset-0 pointer-events-none z-20 ${coordFlash.ok ? 'bg-emerald-500/70' : 'bg-rose-500/75'}`} />
+              )}
               {isPendingSq && (
                 <div className="absolute inset-0 pointer-events-none z-10 ring-2 ring-inset ring-[#C8A96E] bg-[#C8A96E]/25" />
               )}
@@ -3155,7 +3299,7 @@ function ChessBoard() {
               )}
 
               {/* Embedded Coordinates */}
-              {settings.showCoordinates && col === 0 && (
+              {settings.showCoordinates && !(isCoordMode && coordHideLabels) && col === 0 && (
                 <span
                   className="absolute top-[2px] left-[3px] text-[10px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
@@ -3163,7 +3307,7 @@ function ChessBoard() {
                   {sq[1]}
                 </span>
               )}
-              {settings.showCoordinates && row === 7 && (
+              {settings.showCoordinates && !(isCoordMode && coordHideLabels) && row === 7 && (
                 <span
                   className="absolute bottom-[2px] right-[3px] text-[10px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
@@ -3952,6 +4096,10 @@ function PuzzlesPanel() {
     rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
     rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
     rushFinished, setRushFinished, rushBests, startNewGame, setActiveTab, setAnalyzeSubTab,
+    orientation, setOrientation,
+    coordActive, setCoordActive, coordFinished, coordTime, coordTarget,
+    coordScore, coordAttempts, coordStreak, coordBest,
+    coordHideLabels, setCoordHideLabels, startCoordSprint,
   } = useChess();
 
   const curPuzzle = filteredPuzzles[puzzleIdx % filteredPuzzles.length] || PUZZLES[0];
@@ -3971,27 +4119,156 @@ function PuzzlesPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="grid grid-cols-2 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
+      <div className="grid grid-cols-4 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         <TapButton
-          onClick={() => { setPuzzleSubTab('standard'); setRushActive(false); loadPuzzle(curPuzzle, false); }}
-          className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5 ${
+          onClick={() => { setPuzzleSubTab('standard'); setRushActive(false); setCoordActive(false); loadPuzzle(curPuzzle, false); }}
+          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'standard' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Target className="w-3.5 h-3.5" /> Standard
+          <Target className="w-3.5 h-3.5" /> Tactics
         </TapButton>
         <TapButton
-          onClick={() => setPuzzleSubTab('rush')}
-          className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5 ${
+          onClick={() => { setPuzzleSubTab('rush'); setCoordActive(false); }}
+          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'rush' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Flame className="w-3.5 h-3.5" /> Puzzle Rush
+          <Flame className="w-3.5 h-3.5" /> Rush
+        </TapButton>
+        <TapButton
+          onClick={() => { setPuzzleSubTab('coords'); setRushActive(false); }}
+          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+            puzzleSubTab === 'coords' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+          }`}
+        >
+          <Crosshair className="w-3.5 h-3.5" /> Coords
+        </TapButton>
+        <TapButton
+          onClick={() => { setPuzzleSubTab('endgame'); setRushActive(false); setCoordActive(false); }}
+          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+            puzzleSubTab === 'endgame' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+          }`}
+        >
+          <Shield className="w-3.5 h-3.5" /> Endgames
         </TapButton>
       </div>
 
       <div className="p-3 space-y-3 overflow-y-auto flex-1">
-        {puzzleSubTab === 'standard' ? (
+        {puzzleSubTab === 'coords' ? (
+          <div className="space-y-3">
+            <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] flex items-center justify-between">
+              <div>
+                <div className="text-[11px] uppercase font-semibold text-[#8F9EB5]">Coordinate Trainer</div>
+                <div className="text-[12px] text-[#D3CEBE]">Tap the target square on the board</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] uppercase text-[#8F9EB5]">Best (30s)</div>
+                <div className="text-[18px] font-bold text-[#C8A96E] tabular-nums">{coordBest}</div>
+              </div>
+            </div>
+
+            {coordActive ? (
+              <div className="bg-[#121B2C] p-4 rounded-[5px] border border-[#C8A96E] text-center space-y-3">
+                <div className="flex items-center justify-between text-[12px] text-[#8F9EB5] font-semibold">
+                  <span>Time: <strong className="text-white tabular-nums">{coordTime}s</strong></span>
+                  <span>Score: <strong className="text-emerald-400 tabular-nums">{coordScore}</strong></span>
+                  <span>Streak: <strong className="text-[#C8A96E] tabular-nums">{coordStreak}</strong></span>
+                </div>
+                <div className="py-3">
+                  <div className="text-[11px] uppercase tracking-widest text-[#8F9EB5] mb-1">Tap Square</div>
+                  <div className="text-[44px] font-mono font-extrabold text-[#F3F1E7] leading-none tracking-wider">
+                    {coordTarget}
+                  </div>
+                </div>
+                <TapButton
+                  onClick={() => setCoordActive(false)}
+                  className="w-full py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[12px] font-semibold"
+                >
+                  Stop Sprint
+                </TapButton>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {coordFinished && (
+                  <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#C8A96E] text-center space-y-1">
+                    <div className="text-[12px] font-semibold text-[#C8A96E]">Sprint Complete!</div>
+                    <div className="text-[22px] font-bold text-white tabular-nums">
+                      {coordScore} squares
+                    </div>
+                    <div className="text-[11px] text-[#8F9EB5]">
+                      Accuracy: {coordAttempts > 0 ? Math.round((coordScore / coordAttempts) * 100) : 0}% ({coordScore}/{coordAttempts})
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] text-[#D3CEBE] font-semibold">Board Perspective</span>
+                    <div className="grid grid-cols-2 gap-1 bg-[#172135] p-0.5 rounded-[3px]">
+                      {['w', 'b'].map((s) => (
+                        <TapButton
+                          key={s}
+                          onClick={() => setOrientation(s)}
+                          className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold ${
+                            orientation === s ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
+                          }`}
+                        >
+                          {s === 'w' ? 'White' : 'Black'}
+                        </TapButton>
+                      ))}
+                    </div>
+                  </div>
+                  <MatteToggle
+                    label="Hide Board Coordinates (Hard)"
+                    checked={coordHideLabels}
+                    onChange={setCoordHideLabels}
+                  />
+                </div>
+
+                <TapButton
+                  onClick={() => startCoordSprint(orientation)}
+                  className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[14px] flex items-center justify-center gap-2"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  Start 30s Sprint
+                </TapButton>
+              </div>
+            )}
+          </div>
+        ) : puzzleSubTab === 'endgame' ? (
+          <div className="space-y-2">
+            <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
+              <div className="text-[11px] uppercase font-semibold text-[#8F9EB5]">Endgame Drills</div>
+              <div className="text-[12px] text-[#D3CEBE]">Practice essential checkmates and theoretical draws against Viktor (2000).</div>
+            </div>
+            {ENDGAME_DRILLS.map((drill) => (
+              <div key={drill.id} className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[13px] font-bold text-[#F3F1E7]">{drill.title}</div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#8F9EB5] text-[10px] font-semibold">{drill.level}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#C8A96E]/20 text-[#C8A96E] text-[10px] font-bold">{drill.goal}</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#8F9EB5] leading-snug">{drill.tip}</p>
+                <TapButton
+                  onClick={() => {
+                    const sideToMove = drill.fen.split(' ')[1] || 'w';
+                    const viktor = BOTS.find((b) => b.id === 'viktor') || BOTS[4];
+                    const unlim = TIME_CONTROLS.find((t) => t.id === 'unlimited') || TIME_CONTROLS[TIME_CONTROLS.length - 1];
+                    startNewGame({ mode: 'bot', bot: viktor, tc: unlim, color: sideToMove, customFen: drill.fen });
+                    setActiveTab('play');
+                  }}
+                  className="w-full py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[11px] font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3 h-3 fill-current text-[#C8A96E]" />
+                  Practice Drill
+                </TapButton>
+              </div>
+            ))}
+          </div>
+        ) : puzzleSubTab === 'standard' ? (
           <>
             <div className="flex items-center justify-between bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
               <div>
