@@ -228,9 +228,9 @@ const BOARD_THEMES = {
 
 const ANIM_SPEEDS = {
   instant: { id: 'instant', label: 'Off', ms: 0 },
-  fast: { id: 'fast', label: 'Fast', ms: 180 },
-  normal: { id: 'normal', label: 'Smooth', ms: 340 },
-  slow: { id: 'slow', label: 'Classic', ms: 480 },
+  fast: { id: 'fast', label: 'Fast', ms: 240 },
+  normal: { id: 'normal', label: 'Smooth', ms: 480 },
+  slow: { id: 'slow', label: 'Classic', ms: 680 },
 };
 
 const DEFAULT_SETTINGS = {
@@ -2983,7 +2983,7 @@ function ChessBoard() {
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
   const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
   const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
-  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 340;
+  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 480;
 
   // Editor Board Pieces
   const editorPieces = useMemo(() => {
@@ -3464,7 +3464,7 @@ function ChessBoard() {
               className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[0.4%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
-                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out` : 'none',
+                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.28, 0.78, 0.28, 1), opacity 220ms ease-out` : 'none',
                 opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
                 willChange: 'transform, opacity',
@@ -5824,7 +5824,7 @@ export default function App() {
           100% { opacity: 0; transform: scale3d(0.72, 0.72, 1); }
         }
         .animate-capture-fade {
-          animation: captureFade 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: captureFade 440ms cubic-bezier(0.28, 0.78, 0.28, 1) forwards;
         }
         @keyframes shake {
           0%, 100% { transform: translate3d(0, 0, 0); }
@@ -5840,7 +5840,7 @@ export default function App() {
           100% { transform: scale3d(1, 1, 1); }
         }
         .animate-piece-land {
-          animation: pieceLand 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: pieceLand 420ms cubic-bezier(0.28, 0.78, 0.28, 1) forwards;
         }
         @keyframes tabPlay {
           0% { opacity: 0; transform: translate3d(0, 18px, 0) scale3d(0.982, 0.982, 1); }
