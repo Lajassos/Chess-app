@@ -4827,7 +4827,7 @@ function PlayPanel() {
     chess, startNewGame, gameMode, gameStatus, handleTakeback,
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
-    runGameReview, history, settings, gameStatus, gameMode,
+    runGameReview, history,
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     savedGames,
