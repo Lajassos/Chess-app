@@ -57,7 +57,7 @@ import {
   PenTool,
   Calendar,
   TrendingUp,
-} from 'lucide-react';
+} from './Icons';
 
 // ============================================================================
 // CHESS.JS V0.10 / V1.X COMPATIBILITY & EDGE-CASE RULE HELPERS
@@ -591,12 +591,12 @@ function canCaptureSolo(piece, toSq, pieces) {
 }
 
 const BOTS = [
-  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.jpg', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
-  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.jpg', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
-  { id: 'david', name: 'David', elo: 1200, piece: 'b', avatar: '/bots/david.jpg', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
-  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', avatar: '/bots/elena.jpg', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
-  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', avatar: '/bots/viktor.jpg', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
-  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.jpg', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
+  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.svg', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
+  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.svg', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
+  { id: 'david', name: 'David', elo: 1200, piece: 'b', avatar: '/bots/david.svg', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
+  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', avatar: '/bots/elena.svg', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
+  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', avatar: '/bots/viktor.svg', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
+  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.svg', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
 ];
 
 const TOURNAMENT_PRESETS = [
@@ -1940,8 +1940,7 @@ function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
   useEffect(() => {
     setImgError(false);
   }, [avatar]);
-  const bg =
-    elo >= 2400 ? '#5c4b27' : elo >= 1900 ? '#4d3a4b' : elo >= 1500 ? '#2f4b43' : elo >= 1100 ? '#2e4457' : '#243452';
+  const bg = '#172135';
   return (
     <div
       className="w-9 h-9 rounded-[4px] overflow-hidden flex items-center justify-center border border-[#2D4063] shrink-0"
@@ -2775,7 +2774,7 @@ function ChessProvider({ children }) {
       } else {
         botPool = [
           ...BOTS,
-          { id: 'club_ace', name: 'Soren', elo: 1400, botId: 'david', avatar: '/bots/david.jpg', style: 'Solid' },
+          { id: 'club_ace', name: 'Soren', elo: 1400, botId: 'david', avatar: '/bots/david.svg', style: 'Solid' },
         ];
       }
       const botPlayers = botPool.map((b) => ({

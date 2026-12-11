@@ -1,17 +1,17 @@
-const CACHE_NAME = 'veritas-chess-v2';
+const CACHE_NAME = 'veritas-chess-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json?v=2',
-  '/icons/logo.svg?v=2',
-  '/icons/icon-192.png?v=2',
-  '/icons/icon-512.png?v=2',
-  '/bots/leo.jpg',
-  '/bots/maya.jpg',
-  '/bots/david.jpg',
-  '/bots/elena.jpg',
-  '/bots/viktor.jpg',
-  '/bots/magnus.jpg',
+  '/manifest.json?v=3',
+  '/icons/logo.svg?v=3',
+  '/icons/icon-192.png?v=3',
+  '/icons/icon-512.png?v=3',
+  '/bots/leo.svg',
+  '/bots/maya.svg',
+  '/bots/david.svg',
+  '/bots/elena.svg',
+  '/bots/viktor.svg',
+  '/bots/magnus.svg',
 ];
 
 self.addEventListener('install', (event) => {
