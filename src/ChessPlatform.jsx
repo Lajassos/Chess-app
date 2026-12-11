@@ -245,7 +245,7 @@ const DEFAULT_SETTINGS = {
   touchDragOffset: true,
   botPacing: 'human',
   soundEnabled: true,
-  soundVolume: 0.75,
+  soundVolume: 0.85,
   soundTheme: 'wood',
   uiTapSound: false,
   showMultiPvArrows: true,
@@ -873,7 +873,7 @@ class SoundEngine {
     osc.frequency.setValueAtTime(f * 1.4, time);
     osc.frequency.exponentialRampToValueAtTime(f * 0.58, time + decay);
     oscGain.gain.setValueAtTime(0.001, time);
-    oscGain.gain.linearRampToValueAtTime(g * 0.65, time + 0.004);
+    oscGain.gain.linearRampToValueAtTime(Math.min(1, g * 0.92), time + 0.003);
     oscGain.gain.exponentialRampToValueAtTime(0.0008, time + decay);
     osc.connect(oscGain).connect(this.compressor);
     osc.start(time);
@@ -900,7 +900,7 @@ class SoundEngine {
     bp2.Q.value = 1.9;
 
     const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(g * 0.85, time);
+    nGain.gain.setValueAtTime(Math.min(1, g * 1.15), time);
     nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
 
     noise.connect(bp1).connect(nGain);
@@ -909,9 +909,26 @@ class SoundEngine {
     noise.start(time);
   }
 
+  unlock() {
+    const ctx = this.ensureCtx();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
   play(type) {
     if (!this.enabled || this.volume <= 0.01) return;
     const ctx = this.ensureCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(() => this._trigger(type)).catch(() => {});
+      return;
+    }
+    this._trigger(type);
+  }
+
+  _trigger(type) {
+    const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
 
@@ -979,7 +996,7 @@ class SoundEngine {
       });
     } else if (type === 'uiTap') {
       this.woodTap(t, 520, 0.14, 0.025);
-    } else if (type === 'error') {
+    } else if (type === 'error' || type === 'illegal') {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sawtooth';
@@ -1700,6 +1717,17 @@ function ChessProvider({ children }) {
       } catch {}
       return next;
     });
+  }, []);
+
+  // Unlock Web Audio on first user gesture (required for mobile browsers)
+  useEffect(() => {
+    const onGesture = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
   }, []);
 
   useEffect(() => {
