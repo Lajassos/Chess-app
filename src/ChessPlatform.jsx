@@ -2004,7 +2004,7 @@ function TapButton({ children, onClick, className = '', disabled = false, title,
 function MatteToggle({ label, checked, onChange }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      <span className="text-[13px] text-white/90">{label}</span>
+      <span className="text-[15px] text-white/90">{label}</span>
       <button
         type="button"
         role="switch"
@@ -2027,7 +2027,7 @@ function DrawerAccordion({ title, defaultOpen = false, children }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between py-3 px-1 text-left text-[13px] font-semibold text-white hover:text-white transition-colors"
+        className="w-full flex items-center justify-between py-3 px-1 text-left text-[15px] font-semibold text-white hover:text-white transition-colors"
       >
         <span>{title}</span>
         <ChevronDown className={`w-4 h-4 text-[#8F9EB5] transition-transform duration-300 ease-out ${open ? 'rotate-180' : ''}`} />
@@ -4422,7 +4422,7 @@ function ChessBoard() {
               {/* Embedded Coordinates */}
               {coordPos === 'inside' && !(isCoordMode && coordHideLabels) && col === 0 && (
                 <span
-                  className="absolute top-[2px] left-[3px] text-[10px] font-bold leading-none pointer-events-none"
+                  className="absolute top-[2px] left-[3px] text-[12px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
                 >
                   {sq[1]}
@@ -4430,7 +4430,7 @@ function ChessBoard() {
               )}
               {coordPos === 'inside' && !(isCoordMode && coordHideLabels) && row === 7 && (
                 <span
-                  className="absolute bottom-[2px] right-[3px] text-[10px] font-bold leading-none pointer-events-none"
+                  className="absolute bottom-[2px] right-[3px] text-[12px] font-bold leading-none pointer-events-none"
                   style={{ color: isLight ? theme.dark : theme.light }}
                 >
                   {sq[0]}
@@ -4461,7 +4461,7 @@ function ChessBoard() {
               {/* Multi-Premove Queue Badge */}
               {premoveQueue.length >= 2 && premoveQueue.map((pm, i) =>
                 pm.to === sq ? (
-                  <span key={i} className="absolute top-0.5 right-0.5 z-20 w-4 h-4 rounded-full bg-[#b83227] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span key={i} className="absolute top-0.5 right-0.5 z-20 w-4 h-4 rounded-full bg-[#b83227] text-white text-[12px] font-bold flex items-center justify-center">
                     {i + 1}
                   </span>
                 ) : null
@@ -4546,14 +4546,14 @@ function ChessBoard() {
     return (
       <div className="w-full select-none">
         <div className="flex items-stretch gap-1">
-          <div className="flex flex-col justify-around items-center w-3.5 shrink-0 text-[10px] font-bold text-[#8F9EB5] tabular-nums">
+          <div className="flex flex-col justify-around items-center w-3.5 shrink-0 text-[12px] font-bold text-[#8F9EB5] tabular-nums">
             {rankLabels.map((r) => (
               <span key={r}>{r}</span>
             ))}
           </div>
           <div className="flex-1 min-w-0">{boardCore}</div>
         </div>
-        <div className="flex items-center pl-4.5 pt-1 text-[10px] font-bold text-[#8F9EB5]" style={{ paddingLeft: '18px' }}>
+        <div className="flex items-center pl-4.5 pt-1 text-[12px] font-bold text-[#8F9EB5]" style={{ paddingLeft: '18px' }}>
           {fileLabels.map((f) => (
             <span key={f} className="flex-1 text-center">{f}</span>
           ))}
@@ -4592,7 +4592,7 @@ function EvalBar() {
         style={{ backgroundColor: topIsWhite ? '#3a3835' : '#eceae4' }}
       />
       <span
-        className={`absolute left-0 right-0 text-center text-[9px] font-bold tabular-nums leading-none px-0.5 ${
+        className={`absolute left-0 right-0 text-center text-[10.5px] font-bold tabular-nums leading-none px-0.5 ${
           (evalScore >= 0) === topIsWhite ? 'top-1.5 text-[#172135]' : 'bottom-1.5 text-[#172135]'
         }`}
         style={{
@@ -4627,14 +4627,14 @@ function PlayerBar({ side }) {
         <PieceCrestAvatar piece={isBotSide ? selectedBot.piece : 'k'} elo={isBotSide ? selectedBot.elo : userRating} avatar={isBotSide ? selectedBot.avatar : null} name={isBotSide ? selectedBot.name : undefined} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[14px] font-bold text-white truncate">
+            <span className="text-[16px] font-bold text-white truncate">
               {isBotSide ? selectedBot.name : gameMode === 'local' ? (side === 'w' ? 'White' : 'Black') : 'You'}
             </span>
-            <span className="text-[12px] text-[#8F9EB5] tabular-nums">
+            <span className="text-[14px] text-[#8F9EB5] tabular-nums">
               ({isBotSide ? selectedBot.elo : userRating})
             </span>
             {isBotSide && botThinking && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded-[3px] border border-[#26354F]">
+              <span className="inline-flex items-center gap-1 text-[13px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded-[3px] border border-[#26354F]">
                 {botThinkLabel}
                 <span className="inline-flex gap-0.5 ml-0.5">
                   <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
@@ -4651,7 +4651,7 @@ function PlayerBar({ side }) {
                   <ChessPieceSvg type={t} color={side === 'w' ? 'b' : 'w'} />
                 </div>
               ))}
-              {adv > 0 && <span className="text-[11px] font-semibold text-[#8F9EB5] ml-1 tabular-nums">+{adv}</span>}
+              {adv > 0 && <span className="text-[13px] font-semibold text-[#8F9EB5] ml-1 tabular-nums">+{adv}</span>}
             </div>
           )}
         </div>
@@ -4735,24 +4735,24 @@ function MoveListAndSanInput() {
       missed: { s: '×', c: 'text-white' },
     };
     const m = map[item.badge];
-    return m ? <span className={`ml-1 text-[10px] font-bold ${m.c}`}>{m.s}</span> : null;
+    return m ? <span className={`ml-1 text-[12px] font-bold ${m.c}`}>{m.s}</span> : null;
   };
 
   return (
     <div className="flex flex-col border-t border-[#26354F]">
       {liveOpening && (activeTab === 'analyze' || settings.showOpeningStrip) && (
-        <div className="px-2.5 py-1.5 bg-[#172135] border-b border-[#26354F] flex items-center justify-between gap-2 text-[11px]">
+        <div className="px-2.5 py-1.5 bg-[#172135] border-b border-[#26354F] flex items-center justify-between gap-2 text-[13px]">
           <span className="text-white font-semibold truncate">{liveOpening.name}</span>
           <span className="text-white font-mono tabular-nums shrink-0">{liveOpening.eco}</span>
         </div>
       )}
-      <div className="max-h-[190px] overflow-y-auto bg-[#121B2C] px-2 py-1.5 text-[13px] font-medium">
+      <div className="max-h-[190px] overflow-y-auto bg-[#121B2C] px-2 py-1.5 text-[15px] font-medium">
         {pairs.length === 0 ? (
-          <div className="py-6 text-center text-[#8F9EB5] text-[12px]">Moves will appear here</div>
+          <div className="py-6 text-center text-[#8F9EB5] text-[14px]">Moves will appear here</div>
         ) : (
           pairs.map((row) => (
             <div key={row.num} className="grid grid-cols-[32px_1fr_1fr] items-center py-0.5 rounded hover:bg-[#1B273D]">
-              <span className="text-[#8F9EB5] text-[12px] tabular-nums pl-1">{row.num}.</span>
+              <span className="text-[#8F9EB5] text-[14px] tabular-nums pl-1">{row.num}.</span>
               <button
                 type="button"
                 onClick={() => setViewPly(row.wPly)}
@@ -4782,16 +4782,16 @@ function MoveListAndSanInput() {
       <div className="flex items-center justify-between bg-[#172135] px-2 py-1.5 border-t border-[#26354F]">
         <div className="flex items-center gap-1">
           <TapButton onClick={() => setViewPly(0)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="First move">
-            <ChevronsLeft className="w-4 h-4" />
+            <ChevronsLeft className="w-[19px] h-[19px]" />
           </TapButton>
           <TapButton onClick={() => setViewPly((p) => Math.max(0, p - 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Previous move">
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-[19px] h-[19px]" />
           </TapButton>
           <TapButton onClick={() => setViewPly((p) => Math.min(history.length, p + 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Next move">
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-[19px] h-[19px]" />
           </TapButton>
           <TapButton onClick={() => setViewPly(history.length)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Latest move">
-            <ChevronsRight className="w-4 h-4" />
+            <ChevronsRight className="w-[19px] h-[19px]" />
           </TapButton>
         </div>
 
@@ -4805,7 +4805,7 @@ function MoveListAndSanInput() {
             onChange={(e) => setSanValue(e.target.value)}
             placeholder="Type move (e.g. Nf3)"
             aria-label="Keyboard algebraic move input"
-            className={`w-[132px] bg-[#111928] text-[12px] text-white placeholder-[#8F9EB5] px-2 py-1 rounded-[3px] border transition-colors ${
+            className={`w-[132px] bg-[#111928] text-[14px] text-white placeholder-[#8F9EB5] px-2 py-1 rounded-[3px] border transition-colors ${
               sanError ? 'border-[#C94A4A] animate-shake' : isSanValid ? 'border-white' : 'border-[#243452]'
             }`}
           />
@@ -4897,12 +4897,12 @@ function PlayPanel() {
       {/* Compact Active Match Header when Setup is collapsed */}
       {!showSetupSections && (
         <div className="px-3 py-2 bg-[#121B2C] border-b border-[#26354F] flex items-center justify-between gap-2">
-          <div className="text-[12px] font-semibold text-white truncate">
+          <div className="text-[14px] font-semibold text-white truncate">
             {gameMode === 'bot' ? `Playing vs ${selectedBot.name} (${selectedBot.elo})` : gameMode === 'local' ? 'Pass & Play' : 'Room Match'}
           </div>
           <TapButton
             onClick={() => setSetupExpanded(true)}
-            className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[11px] font-semibold shrink-0"
+            className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[13px] font-semibold shrink-0"
           >
             New / Setup
           </TapButton>
@@ -4923,7 +4923,7 @@ function PlayPanel() {
             <TapButton
               key={t.id}
               onClick={() => setPlaySubTab(t.id)}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-[4px] text-[12px] font-semibold transition-colors ${
+              className={`flex items-center justify-center gap-1.5 py-2 rounded-[4px] text-[14px] font-semibold transition-colors ${
                 playSubTab === t.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
@@ -4937,8 +4937,8 @@ function PlayPanel() {
 
       {/* Opening Strip */}
       {settings.showOpeningStrip && openingInfo && (
-        <div className="px-3 py-1.5 bg-[#121B2C] border-b border-[#26354F] flex items-center gap-2 text-[12px]">
-          <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-bold text-[10px]">{openingInfo.eco}</span>
+        <div className="px-3 py-1.5 bg-[#121B2C] border-b border-[#26354F] flex items-center gap-2 text-[14px]">
+          <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-bold text-[12px]">{openingInfo.eco}</span>
           <span className="text-white/90 truncate">{openingInfo.name}</span>
         </div>
       )}
@@ -4951,9 +4951,9 @@ function PlayPanel() {
           <>
             {/* Gauntlet Milestone Track */}
             <div className="px-2.5 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F]">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
+              <div className="flex items-center justify-between text-[13px] mb-1.5">
                 <span className="font-bold text-white flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-white" />
+                  <Trophy className="w-[17px] h-[17px] text-white" />
                   Bot Gauntlet
                 </span>
                 <span className="text-white font-bold tabular-nums">{defeatedBotIds.size} / {BOTS.length} Defeated</span>
@@ -4967,7 +4967,7 @@ function PlayPanel() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">
+              <div className="flex items-center justify-between text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">
                 <span>Select Opponent</span>
                 <div className="flex items-center gap-1">
                   {[
@@ -4980,7 +4980,7 @@ function PlayPanel() {
                       key={id}
                       type="button"
                       onClick={() => setBotTier(id)}
-                      className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold normal-case ${
+                      className={`px-1.5 py-0.5 rounded-[3px] text-[12px] font-bold normal-case ${
                         botTier === id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-white'
                       }`}
                     >
@@ -5006,16 +5006,16 @@ function PlayPanel() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <PieceCrestAvatar piece={bot.piece} elo={bot.elo} avatar={bot.avatar} name={bot.name} />
                         <div className="min-w-0">
-                          <div className="text-[13px] font-bold text-white flex items-center gap-1.5">
+                          <div className="text-[15px] font-bold text-white flex items-center gap-1.5">
                             {bot.name}
-                            <span className="text-[11px] font-normal text-[#8F9EB5] tabular-nums">{bot.elo}</span>
+                            <span className="text-[13px] font-normal text-[#8F9EB5] tabular-nums">{bot.elo}</span>
                             {isDefeated && (
-                              <span className="px-1 py-0.2 rounded bg-white/15 border border-white/40 text-white text-[9px] font-bold">
+                              <span className="px-1 py-0.2 rounded bg-white/15 border border-white/40 text-white text-[10.5px] font-bold">
                                 ✓
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#8F9EB5] truncate">{tierLabel} · {bot.style}</div>
+                          <div className="text-[13px] text-[#8F9EB5] truncate">{tierLabel} · {bot.style}</div>
                         </div>
                       </div>
                     </TapButton>
@@ -5027,7 +5027,7 @@ function PlayPanel() {
             {/* Play As & Bot Pacing */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">Play As</div>
+                <div className="text-[13px] text-[#8F9EB5] font-semibold mb-1">Play As</div>
                 <div className="grid grid-cols-3 gap-0.5 bg-[#121B2C] p-1 rounded-[4px]">
                   {[
                     { id: 'w', label: 'White' },
@@ -5037,7 +5037,7 @@ function PlayPanel() {
                     <TapButton
                       key={c.id}
                       onClick={() => setColorChoice(c.id)}
-                      className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                      className={`py-1.5 rounded-[3px] text-[13px] font-semibold ${
                         colorChoice === c.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                       }`}
                     >
@@ -5047,13 +5047,13 @@ function PlayPanel() {
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">Bot Pacing</div>
+                <div className="text-[13px] text-[#8F9EB5] font-semibold mb-1">Bot Pacing</div>
                 <div className="grid grid-cols-3 gap-0.5 bg-[#121B2C] p-1 rounded-[4px]">
                   {['human', 'brisk', 'instant'].map((p) => (
                     <TapButton
                       key={p}
                       onClick={() => updateSetting('botPacing', p)}
-                      className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
+                      className={`py-1.5 rounded-[3px] text-[13px] font-semibold capitalize ${
                         settings.botPacing === p ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                       }`}
                     >
@@ -5066,15 +5066,15 @@ function PlayPanel() {
 
             <div className="px-2.5 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lightbulb className="w-3.5 h-3.5 text-white" />
+                <Lightbulb className="w-[17px] h-[17px] text-white" />
                 <div>
-                  <div className="text-[12px] font-semibold text-white">Play Coach</div>
-                  <div className="text-[10px] text-[#8F9EB5]">Warn on blunders with 1-tap takeback</div>
+                  <div className="text-[14px] font-semibold text-white">Play Coach</div>
+                  <div className="text-[12px] text-[#8F9EB5]">Warn on blunders with 1-tap takeback</div>
                 </div>
               </div>
               <TapButton
                 onClick={() => updateSetting('coachMode', !settings.coachMode)}
-                className={`px-2.5 py-1 rounded-[3px] text-[11px] font-bold ${
+                className={`px-2.5 py-1 rounded-[3px] text-[13px] font-bold ${
                   settings.coachMode ? 'bg-white text-[#111928]' : 'bg-[#243452] text-[#8F9EB5]'
                 }`}
               >
@@ -5090,11 +5090,11 @@ function PlayPanel() {
               <>
                 <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                      <Trophy className="w-3.5 h-3.5" />
+                    <span className="text-[14px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                      <Trophy className="w-[17px] h-[17px]" />
                       Single-Player Tournaments
                     </span>
-                    <span className="text-[10px] text-[#8F9EB5]">Local · Offline Ready</span>
+                    <span className="text-[12px] text-[#8F9EB5]">Local · Offline Ready</span>
                   </div>
                   <div className="space-y-1.5">
                     {TOURNAMENT_PRESETS.map((p) => (
@@ -5108,17 +5108,17 @@ function PlayPanel() {
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[13px] font-bold">{p.name}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#121B2C] text-white uppercase font-bold">
+                          <span className="text-[15px] font-bold">{p.name}</span>
+                          <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#121B2C] text-white uppercase font-bold">
                             {p.format}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#8F9EB5] mt-0.5">{p.description}</div>
+                        <div className="text-[13px] text-[#8F9EB5] mt-0.5">{p.description}</div>
                       </TapButton>
                     ))}
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase font-semibold text-[#8F9EB5] mb-1">Time Control</div>
+                    <div className="text-[12px] uppercase font-semibold text-[#8F9EB5] mb-1">Time Control</div>
                     <div className="grid grid-cols-4 gap-1">
                       {['3+0', '5+0', '10+0', '15+10'].map((id) => {
                         const tc = TIME_CONTROLS.find((t) => t.id === id);
@@ -5126,7 +5126,7 @@ function PlayPanel() {
                           <TapButton
                             key={id}
                             onClick={() => setTournamentTcId(id)}
-                            className={`py-1.5 rounded-[3px] text-[11px] font-semibold border ${
+                            className={`py-1.5 rounded-[3px] text-[13px] font-semibold border ${
                               tournamentTcId === id
                                 ? 'bg-[#243452] border-white text-white'
                                 : 'bg-[#172135] border-[#26354F] text-white/90'
@@ -5140,19 +5140,19 @@ function PlayPanel() {
                   </div>
                   <TapButton
                     onClick={() => startTournament(tournamentPresetId, tournamentTcId)}
-                    className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[13px] flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[15px] flex items-center justify-center gap-1.5"
                   >
-                    <Trophy className="w-4 h-4" />
+                    <Trophy className="w-[19px] h-[19px]" />
                     Start Tournament
                   </TapButton>
                 </div>
 
                 {tournamentTrophies.length > 0 && (
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-1.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5]">Trophy Case ({tournamentTrophies.length})</div>
+                    <div className="text-[13px] font-bold uppercase tracking-wider text-[#8F9EB5]">Trophy Case ({tournamentTrophies.length})</div>
                     <div className="space-y-1 max-h-[120px] overflow-y-auto">
                       {tournamentTrophies.map((t) => (
-                        <div key={t.id} className="flex items-center justify-between text-[11px] px-2 py-1.5 rounded bg-[#172135] border border-[#26354F]">
+                        <div key={t.id} className="flex items-center justify-between text-[13px] px-2 py-1.5 rounded bg-[#172135] border border-[#26354F]">
                           <span className="font-semibold text-white truncate">{t.name}</span>
                           <span className="text-white font-bold shrink-0">#{t.rank} · {t.date}</span>
                         </div>
@@ -5166,14 +5166,14 @@ function PlayPanel() {
                 <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F]">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-[13px] font-bold text-white">{tournament.name}</div>
-                      <div className="text-[11px] text-[#8F9EB5]">
+                      <div className="text-[15px] font-bold text-white">{tournament.name}</div>
+                      <div className="text-[13px] text-[#8F9EB5]">
                         Round {tournament.currentRound} of {tournament.totalRounds} · {tournament.tcLabel} · <span className="capitalize">{tournament.format}</span>
                       </div>
                     </div>
                     <TapButton
                       onClick={abandonTournament}
-                      className="px-2 py-1 rounded-[3px] bg-[#172135] hover:bg-[#243452] border border-[#26354F] text-[11px] text-[#8F9EB5] hover:text-white"
+                      className="px-2 py-1 rounded-[3px] bg-[#172135] hover:bg-[#243452] border border-[#26354F] text-[13px] text-[#8F9EB5] hover:text-white"
                     >
                       {tournament.status === 'completed' ? 'New' : 'Abandon'}
                     </TapButton>
@@ -5189,7 +5189,7 @@ function PlayPanel() {
                   const opp = tournament.players.find((p) => p.id === oppId);
                   return (
                     <div className="bg-[#121B2C] p-3 rounded-[4px] border border-white/60 space-y-2">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-[13px]">
                         <span className="font-bold uppercase tracking-wider text-white">
                           Round {tournament.currentRound} Pairing{nextMatch.tiebreak ? ` · Tiebreak #${nextMatch.tiebreak}` : ''}
                         </span>
@@ -5199,13 +5199,13 @@ function PlayPanel() {
                         <div className="flex items-center gap-2 min-w-0">
                           {opp?.avatar && <img src={opp.avatar} alt={opp.name} className="w-8 h-8 rounded-[4px] object-cover border border-[#26354F]" />}
                           <div className="min-w-0">
-                            <div className="text-[13px] font-bold text-white truncate">vs {opp?.name}</div>
-                            <div className="text-[11px] text-[#8F9EB5] tabular-nums">Rating {opp?.elo} · Score {opp?.score}</div>
+                            <div className="text-[15px] font-bold text-white truncate">vs {opp?.name}</div>
+                            <div className="text-[13px] text-[#8F9EB5] tabular-nums">Rating {opp?.elo} · Score {opp?.score}</div>
                           </div>
                         </div>
                         <TapButton
                           onClick={playNextTournamentMatch}
-                          className="px-3 py-2 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[12px] shrink-0"
+                          className="px-3 py-2 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[14px] shrink-0"
                         >
                           Play Match
                         </TapButton>
@@ -5214,15 +5214,15 @@ function PlayPanel() {
                   );
                 })() : (
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-white text-center space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-white">Tournament Complete</div>
-                    <div className="text-[15px] font-bold text-white">
+                    <div className="text-[13px] font-bold uppercase tracking-wider text-white">Tournament Complete</div>
+                    <div className="text-[17px] font-bold text-white">
                       {tournament.userRank === 1
                         ? 'You Won the Championship!'
                         : `Finished #${tournament.userRank} · Champion: ${tournament.players.find((p) => p.id === tournament.championId)?.name || 'Bot'}`}
                     </div>
                     <TapButton
                       onClick={abandonTournament}
-                      className="px-4 py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[12px]"
+                      className="px-4 py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[14px]"
                     >
                       Start Another Tournament
                     </TapButton>
@@ -5231,7 +5231,7 @@ function PlayPanel() {
 
                 {tournament.format === 'swiss' ? (
                   <div className="bg-[#121B2C] rounded-[4px] border border-[#26354F] overflow-hidden">
-                    <div className="px-2.5 py-1.5 border-b border-[#26354F] text-[10px] font-bold uppercase tracking-wider text-[#8F9EB5] grid grid-cols-12">
+                    <div className="px-2.5 py-1.5 border-b border-[#26354F] text-[12px] font-bold uppercase tracking-wider text-[#8F9EB5] grid grid-cols-12">
                       <span className="col-span-1">#</span>
                       <span className="col-span-6">Player</span>
                       <span className="col-span-2 text-right">Pts</span>
@@ -5241,9 +5241,9 @@ function PlayPanel() {
                       {[...tournament.players]
                         .sort((a, b) => (b.score - a.score) || (b.buchholz - a.buchholz) || (b.elo - a.elo))
                         .map((p, idx) => (
-                          <div key={p.id} className={`px-2.5 py-1.5 text-[11px] grid grid-cols-12 items-center ${p.id === 'you' ? 'bg-[#243452]/50 font-bold text-white' : 'text-white/90'}`}>
+                          <div key={p.id} className={`px-2.5 py-1.5 text-[13px] grid grid-cols-12 items-center ${p.id === 'you' ? 'bg-[#243452]/50 font-bold text-white' : 'text-white/90'}`}>
                             <span className="col-span-1 text-[#8F9EB5] tabular-nums">{idx + 1}</span>
-                            <span className="col-span-6 truncate">{p.name} <span className="text-[10px] text-[#8F9EB5]">({p.elo})</span></span>
+                            <span className="col-span-6 truncate">{p.name} <span className="text-[12px] text-[#8F9EB5]">({p.elo})</span></span>
                             <span className="col-span-2 text-right font-bold tabular-nums text-white">{p.score}</span>
                             <span className="col-span-3 text-right tabular-nums text-[#8F9EB5]">{p.buchholz.toFixed(1)}</span>
                           </div>
@@ -5254,18 +5254,18 @@ function PlayPanel() {
                   <div className="space-y-2">
                     {tournament.roundsData.map((rd) => (
                       <div key={rd.round} className="bg-[#121B2C] p-2 rounded-[4px] border border-[#26354F] space-y-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#8F9EB5]">
+                        <div className="text-[12px] font-bold uppercase tracking-wider text-[#8F9EB5]">
                           {rd.round === tournament.totalRounds ? 'Final' : rd.round === tournament.totalRounds - 1 ? 'Semifinals' : `Round ${rd.round}`}
                         </div>
                         {rd.matches.map((m) => {
                           const wP = tournament.players.find((p) => p.id === m.whiteId);
                           const bP = tournament.players.find((p) => p.id === m.blackId);
                           return (
-                            <div key={m.id} className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-[#172135] border border-[#26354F]">
+                            <div key={m.id} className="flex items-center justify-between text-[13px] px-2 py-1 rounded bg-[#172135] border border-[#26354F]">
                               <span className={`truncate flex-1 ${m.result === '1-0' ? 'text-white font-bold' : 'text-white/90'}`}>
                                 {wP?.name}
                               </span>
-                              <span className="px-2 text-[10px] font-mono text-[#8F9EB5] shrink-0">
+                              <span className="px-2 text-[12px] font-mono text-[#8F9EB5] shrink-0">
                                 {m.result || 'vs'}
                               </span>
                               <span className={`truncate flex-1 text-right ${m.result === '0-1' ? 'text-white font-bold' : 'text-white/90'}`}>
@@ -5285,23 +5285,23 @@ function PlayPanel() {
 
         {playSubTab === 'online' && (
           <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
-            <div className="text-[13px] font-semibold text-white">Local Tab / Room Sync</div>
-            <p className="text-[11px] text-[#8F9EB5]">Open this app in a second browser tab and join the same room code to play live.</p>
+            <div className="text-[15px] font-semibold text-white">Local Tab / Room Sync</div>
+            <p className="text-[13px] text-[#8F9EB5]">Open this app in a second browser tab and join the same room code to play live.</p>
             <div className="flex gap-1.5">
               <input
                 type="text"
                 value={onlineRoomCode}
                 onChange={(e) => setOnlineRoomCode(e.target.value.toUpperCase())}
-                className="flex-1 bg-[#111928] border border-[#243452] rounded-[3px] px-2.5 py-1.5 text-[13px] font-mono text-white"
+                className="flex-1 bg-[#111928] border border-[#243452] rounded-[3px] px-2.5 py-1.5 text-[15px] font-mono text-white"
               />
               <TapButton
                 onClick={() => {
                   navigator.clipboard?.writeText(onlineRoomCode);
                   showToast('Room code copied');
                 }}
-                className="px-2.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[12px]"
+                className="px-2.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[14px]"
               >
-                <Copy className="w-4 h-4" />
+                <Copy className="w-[19px] h-[19px]" />
               </TapButton>
             </div>
           </div>
@@ -5310,7 +5310,7 @@ function PlayPanel() {
         {/* Game Variant & Setup */}
         {playSubTab !== 'online' && playSubTab !== 'tournament' && (
           <div>
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
+            <div className="flex items-center justify-between text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
               <span>Variant & Setup</span>
               {gameVariant !== 'standard' && (
                 <span className="text-white capitalize">{gameVariant === 'chess960' ? 'Fischer 960' : gameVariant}</span>
@@ -5329,7 +5329,7 @@ function PlayPanel() {
                     setGameVariant(v.id);
                     if (v.id === 'chess960') setChess960Info(generateChess960Fen());
                   }}
-                  className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                  className={`py-1.5 rounded-[3px] text-[13px] font-semibold ${
                     gameVariant === v.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-white'
                   }`}
                 >
@@ -5341,18 +5341,18 @@ function PlayPanel() {
             {gameVariant === 'chess960' && (
               <div className="mt-1.5 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-mono tracking-widest text-white font-bold">
+                  <div className="text-[13px] font-mono tracking-widest text-white font-bold">
                     {chess960Info.backRank.split('').join(' ')}
                   </div>
-                  <div className="text-[10px] text-[#8F9EB5]">
+                  <div className="text-[12px] text-[#8F9EB5]">
                     {chess960Info.isStandard ? 'Standard back-rank (castling enabled)' : 'Custom 960 layout (castling disabled)'}
                   </div>
                 </div>
                 <TapButton
                   onClick={() => setChess960Info(generateChess960Fen())}
-                  className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[11px] font-semibold flex items-center gap-1 shrink-0"
+                  className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[13px] font-semibold flex items-center gap-1 shrink-0"
                 >
-                  <Shuffle className="w-3 h-3 text-white" />
+                  <Shuffle className="w-4 h-4 text-white" />
                   Shuffle
                 </TapButton>
               </div>
@@ -5361,13 +5361,13 @@ function PlayPanel() {
             {gameVariant === 'odds' && (
               <div className="mt-1.5 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#8F9EB5] font-semibold">Side Without Piece</span>
+                  <span className="text-[13px] text-[#8F9EB5] font-semibold">Side Without Piece</span>
                   <div className="grid grid-cols-2 gap-1 bg-[#172135] p-0.5 rounded-[3px]">
                     {['w', 'b'].map((s) => (
                       <TapButton
                         key={s}
                         onClick={() => setOddsConfig((prev) => ({ ...prev, side: s }))}
-                        className={`px-2 py-0.5 rounded-[2px] text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-[2px] text-[13px] font-semibold ${
                           oddsConfig.side === s ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                         }`}
                       >
@@ -5386,7 +5386,7 @@ function PlayPanel() {
                     <TapButton
                       key={op.id}
                       onClick={() => setOddsConfig((prev) => ({ ...prev, piece: op.id }))}
-                      className={`py-1 rounded-[3px] text-[11px] font-semibold border ${
+                      className={`py-1 rounded-[3px] text-[13px] font-semibold border ${
                         oddsConfig.piece === op.id
                           ? 'bg-[#26354F] border-white text-white'
                           : 'bg-[#172135] border-[#1E2B44] text-[#8F9EB5]'
@@ -5407,17 +5407,17 @@ function PlayPanel() {
                     value={customVariantFen}
                     onChange={(e) => setCustomVariantFen(e.target.value)}
                     placeholder="Paste starting FEN..."
-                    className="flex-1 min-w-0 bg-[#111928] border border-[#26354F] rounded-[3px] px-2 py-1 text-[11px] font-mono text-white placeholder-[#6B7A93]"
+                    className="flex-1 min-w-0 bg-[#111928] border border-[#26354F] rounded-[3px] px-2 py-1 text-[13px] font-mono text-white placeholder-[#6B7A93]"
                   />
                   <TapButton
                     onClick={() => setCustomVariantFen(chess.fen())}
-                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[10px] font-semibold shrink-0"
+                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[12px] font-semibold shrink-0"
                   >
                     Use Board
                   </TapButton>
                 </div>
                 {customVariantFen.trim() && (
-                  <div className={`text-[10px] font-semibold ${isCustomFenValid ? 'text-white' : 'text-white'}`}>
+                  <div className={`text-[12px] font-semibold ${isCustomFenValid ? 'text-white' : 'text-white'}`}>
                     {isCustomFenValid ? 'Valid FEN ready to play' : 'Invalid FEN string'}
                   </div>
                 )}
@@ -5428,7 +5428,7 @@ function PlayPanel() {
 
         {/* Time Control Grid */}
         <div>
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
+          <div className="flex items-center justify-between text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5] mb-1.5">
             <span>Time Control</span>
             <button
               type="button"
@@ -5437,13 +5437,13 @@ function PlayPanel() {
                 setCustomTcOpen(next);
                 if (next) applyCustomTc(customTcMins, customTcInc);
               }}
-              className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded ${
+              className={`flex items-center gap-1 text-[12px] px-1.5 py-0.5 rounded ${
                 customTcOpen || timeControl.id === 'custom'
                   ? 'bg-[#26354F] text-white'
                   : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
-              <Sliders className="w-3 h-3" />
+              <Sliders className="w-4 h-4" />
               Custom
             </button>
           </div>
@@ -5452,7 +5452,7 @@ function PlayPanel() {
               <TapButton
                 key={tc.id}
                 onClick={() => { setTimeControl(tc); setCustomTcOpen(false); }}
-                className={`py-1.5 px-2 rounded-[4px] text-[12px] font-semibold border transition-colors ${
+                className={`py-1.5 px-2 rounded-[4px] text-[14px] font-semibold border transition-colors ${
                   timeControl.id === tc.id
                     ? 'bg-[#26354F] border-white text-white'
                     : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5] hover:bg-[#1B273D]'
@@ -5464,10 +5464,10 @@ function PlayPanel() {
           </div>
           {customTcOpen && (
             <div className="mt-1.5 p-2.5 rounded-[4px] bg-[#121B2C] border border-[#26354F] space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="text-[#8F9EB5] font-semibold">Minutes: <strong className="text-white">{customTcMins}</strong></span>
                 <span className="text-[#8F9EB5] font-semibold">Inc: <strong className="text-white">{customTcInc}s</strong></span>
-                <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white text-[10px] font-bold uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white text-[12px] font-bold uppercase">
                   {categorizeTimeControl(customTcMins * 60, customTcInc)}
                 </span>
               </div>
@@ -5506,8 +5506,8 @@ function PlayPanel() {
         {/* Match Series Selector (Bot mode) */}
         {playSubTab === 'bot' && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1">
-              <Trophy className="w-3 h-3 text-white" /> Format
+            <span className="text-[13px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1">
+              <Trophy className="w-4 h-4 text-white" /> Format
             </span>
             <div className="grid grid-cols-3 gap-1 w-44">
               {[
@@ -5518,7 +5518,7 @@ function PlayPanel() {
                 <TapButton
                   key={opt.len}
                   onClick={() => setSeriesLength(opt.len)}
-                  className={`py-1 rounded-[4px] text-[11px] font-semibold border ${
+                  className={`py-1 rounded-[4px] text-[13px] font-semibold border ${
                     seriesLength === opt.len
                       ? 'bg-[#26354F] border-white text-white'
                       : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5]'
@@ -5533,7 +5533,7 @@ function PlayPanel() {
 
         {/* Active Match Series Scoreboard */}
         {matchSeries.active && gameMode === 'bot' && (
-          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-[4px] bg-[#121B2C] border border-white/50 text-[12px]">
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-[4px] bg-[#121B2C] border border-white/50 text-[14px]">
             <span className="text-white font-bold">
               Bo{matchSeries.length} · Game {matchSeries.gameNum}
             </span>
@@ -5547,9 +5547,9 @@ function PlayPanel() {
         {playSubTab !== 'tournament' && (
           <TapButton
             onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen(), seriesLen: seriesLength })}
-            className="w-full py-2.5 rounded-[5px] bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#9FB0C9] active:translate-y-[1px] flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-[5px] bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[17px] shadow-[0_3px_0_#9FB0C9] active:translate-y-[1px] flex items-center justify-center gap-2"
           >
-            <Play className="w-4 h-4 fill-current" />
+            <Play className="w-[19px] h-[19px] fill-current" />
             New {playSubTab === 'bot' ? `vs ${selectedBot.name}` : playSubTab === 'local' ? 'Pass & Play' : 'Room Game'}
           </TapButton>
         )}
@@ -5565,19 +5565,19 @@ function PlayPanel() {
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className={`w-7 h-7 rounded-[4px] flex items-center justify-center shrink-0 ${dailySolvedToday ? 'bg-white/15 text-white' : 'bg-white/15 text-white'}`}>
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-[17px] h-[17px]" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-bold text-white truncate">
+                <div className="text-[13px] font-bold text-white truncate">
                   Daily Puzzle · {dailyPuzzle.title}
                 </div>
-                <div className="text-[10px] text-[#8F9EB5]">
+                <div className="text-[12px] text-[#8F9EB5]">
                   {dailyPuzzle.theme} · {dailyPuzzle.rating}
                   {dailyPuzzleState.streak > 0 ? ` · ${dailyPuzzleState.streak}d streak` : ''}
                 </div>
               </div>
             </div>
-            <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+            <span className={`px-2 py-0.5 rounded text-[12px] font-bold shrink-0 ${
               dailySolvedToday
                 ? 'bg-white/15 text-white'
                 : 'bg-white text-[#111928]'
@@ -5591,16 +5591,16 @@ function PlayPanel() {
         <div className={`grid gap-1.5 pt-1 ${settings.showCoachHelpers ? 'grid-cols-4' : 'grid-cols-2'}`}>
           {settings.showCoachHelpers && (
             <>
-              <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1">
-                <Lightbulb className="w-3.5 h-3.5" />
+              <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[13px] font-semibold flex flex-col items-center gap-1">
+                <Lightbulb className="w-[17px] h-[17px]" />
                 Hint
               </TapButton>
               <TapButton
                 onClick={handleTakeback}
                 disabled={history.length === 0 || (gameMode !== 'bot' && gameMode !== 'local' && gameMode !== 'analysis')}
-                className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+                className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[13px] font-semibold flex flex-col items-center gap-1"
               >
-                <Undo2 className="w-3.5 h-3.5" />
+                <Undo2 className="w-[17px] h-[17px]" />
                 Takeback
               </TapButton>
             </>
@@ -5608,23 +5608,23 @@ function PlayPanel() {
           <TapButton
             onClick={handleOfferDraw}
             disabled={gameStatus !== 'playing'}
-            className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+            className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[13px] font-semibold flex flex-col items-center gap-1"
           >
-            <Handshake className="w-3.5 h-3.5" />
+            <Handshake className="w-[17px] h-[17px]" />
             Draw
           </TapButton>
           {confirmResign ? (
-            <TapButton onClick={handleResign} className="py-2 bg-[#b83227] hover:bg-[#ca392d] text-white rounded-[4px] text-[11px] font-bold flex flex-col items-center gap-1">
-              <Flag className="w-3.5 h-3.5" />
+            <TapButton onClick={handleResign} className="py-2 bg-[#b83227] hover:bg-[#ca392d] text-white rounded-[4px] text-[13px] font-bold flex flex-col items-center gap-1">
+              <Flag className="w-[17px] h-[17px]" />
               Confirm
             </TapButton>
           ) : (
             <TapButton
               onClick={() => setConfirmResign(true)}
               disabled={gameStatus !== 'playing'}
-              className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[11px] font-semibold flex flex-col items-center gap-1"
+              className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white/90 rounded-[4px] text-[13px] font-semibold flex flex-col items-center gap-1"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-[17px] h-[17px]" />
               Resign
             </TapButton>
           )}
@@ -5634,20 +5634,20 @@ function PlayPanel() {
           <div className="grid grid-cols-2 gap-1.5">
             <TapButton
               onClick={toggleClockPause}
-              className={`py-1.5 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1.5 border ${
+              className={`py-1.5 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1.5 border ${
                 clockPaused
                   ? 'bg-white text-[#111928] border-white'
                   : 'bg-[#1E2B44] hover:bg-[#243452] text-white/90 border-[#26354F]'
               }`}
             >
-              {clockPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+              {clockPaused ? <Play className="w-[17px] h-[17px] fill-current" /> : <Pause className="w-[17px] h-[17px]" />}
               {clockPaused ? 'Resume Clock' : 'Pause Clock'}
             </TapButton>
             <TapButton
               onClick={() => addBonusTime(15)}
-              className="py-1.5 rounded-[4px] text-[11px] font-semibold bg-[#1E2B44] hover:bg-[#243452] text-white/90 border border-[#26354F] flex items-center justify-center gap-1"
+              className="py-1.5 rounded-[4px] text-[13px] font-semibold bg-[#1E2B44] hover:bg-[#243452] text-white/90 border border-[#26354F] flex items-center justify-center gap-1"
             >
-              <Plus className="w-3.5 h-3.5 text-white" />
+              <Plus className="w-[17px] h-[17px] text-white" />
               +15s Time
             </TapButton>
           </div>
@@ -5656,9 +5656,9 @@ function PlayPanel() {
         {history.length >= 4 && (
           <TapButton
             onClick={runGameReview}
-            className="w-full py-2 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] border border-[#2B3C59] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] border border-[#2B3C59] text-white text-[14px] font-semibold flex items-center justify-center gap-1.5"
           >
-            <Search className="w-3.5 h-3.5 text-white" />
+            <Search className="w-[17px] h-[17px] text-white" />
             Game Review
           </TapButton>
         )}
@@ -5704,43 +5704,43 @@ function PuzzlesPanel() {
       <div className="grid grid-cols-5 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         <TapButton
           onClick={() => { setPuzzleSubTab('standard'); setRushActive(false); setCoordActive(false); loadPuzzle(curPuzzle, false); }}
-          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+          className={`py-2 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'standard' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Target className="w-3.5 h-3.5" /> Tactics
+          <Target className="w-[17px] h-[17px]" /> Tactics
         </TapButton>
         <TapButton
           onClick={() => { setPuzzleSubTab('rush'); setCoordActive(false); }}
-          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+          className={`py-2 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'rush' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Flame className="w-3.5 h-3.5" /> Rush
+          <Flame className="w-[17px] h-[17px]" /> Rush
         </TapButton>
         <TapButton
           onClick={() => { setPuzzleSubTab('coords'); setRushActive(false); }}
-          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+          className={`py-2 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'coords' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Crosshair className="w-3.5 h-3.5" /> Coords
+          <Crosshair className="w-[17px] h-[17px]" /> Coords
         </TapButton>
         <TapButton
           onClick={() => { setPuzzleSubTab('solo'); setRushActive(false); setCoordActive(false); }}
-          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+          className={`py-2 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'solo' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Award className="w-3.5 h-3.5" /> Solo
+          <Award className="w-[17px] h-[17px]" /> Solo
         </TapButton>
         <TapButton
           onClick={() => { setPuzzleSubTab('endgame'); setRushActive(false); setCoordActive(false); }}
-          className={`py-2 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1 ${
+          className={`py-2 rounded-[4px] text-[13px] font-semibold flex items-center justify-center gap-1 ${
             puzzleSubTab === 'endgame' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
           }`}
         >
-          <Shield className="w-3.5 h-3.5" /> Endgames
+          <Shield className="w-[17px] h-[17px]" /> Endgames
         </TapButton>
       </div>
 
@@ -5750,31 +5750,31 @@ function PuzzlesPanel() {
             <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] uppercase font-bold text-white">Solo Chess</div>
-                  <div className="text-[13px] font-bold text-white">{SOLO_PUZZLES[soloIdx].title} · {SOLO_PUZZLES[soloIdx].level}</div>
+                  <div className="text-[13px] uppercase font-bold text-white">Solo Chess</div>
+                  <div className="text-[15px] font-bold text-white">{SOLO_PUZZLES[soloIdx].title} · {SOLO_PUZZLES[soloIdx].level}</div>
                 </div>
-                <span className="text-[11px] font-bold text-[#8F9EB5] tabular-nums">
+                <span className="text-[13px] font-bold text-[#8F9EB5] tabular-nums">
                   {soloSolvedIds.length}/{SOLO_PUZZLES.length} Solved
                 </span>
               </div>
-              <p className="text-[11px] text-[#8F9EB5]">
+              <p className="text-[13px] text-[#8F9EB5]">
                 Every move must capture a piece. Each piece can capture at most 2 times. Finish with 1 piece left.
               </p>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[12px] font-semibold text-white tabular-nums">
+                <span className="text-[14px] font-semibold text-white tabular-nums">
                   Remaining: {soloPieces.length} {soloPieces.length === 1 ? 'piece (Solved ✓)' : 'pieces'}
                 </span>
                 <div className="flex gap-1.5">
                   <TapButton
                     onClick={undoSoloMove}
                     disabled={soloHistory.length === 0}
-                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-white/90 text-[11px] font-semibold disabled:opacity-40"
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-white/90 text-[13px] font-semibold disabled:opacity-40"
                   >
                     Undo
                   </TapButton>
                   <TapButton
                     onClick={() => loadSoloPuzzle(soloIdx)}
-                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-white/90 text-[11px] font-semibold"
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] text-white/90 text-[13px] font-semibold"
                   >
                     Reset
                   </TapButton>
@@ -5791,11 +5791,11 @@ function PuzzlesPanel() {
                   }`}
                 >
                   <div>
-                    <div className="text-[12px] font-bold text-white">{i + 1}. {sp.title}</div>
-                    <div className="text-[10px] text-[#8F9EB5]">{sp.level} · {sp.pieces.length} pieces</div>
+                    <div className="text-[14px] font-bold text-white">{i + 1}. {sp.title}</div>
+                    <div className="text-[12px] text-[#8F9EB5]">{sp.level} · {sp.pieces.length} pieces</div>
                   </div>
                   {soloSolvedIds.includes(sp.id) && (
-                    <span className="text-[10px] font-bold text-white">Solved ✓</span>
+                    <span className="text-[12px] font-bold text-white">Solved ✓</span>
                   )}
                 </TapButton>
               ))}
@@ -5805,31 +5805,31 @@ function PuzzlesPanel() {
           <div className="space-y-3">
             <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] flex items-center justify-between">
               <div>
-                <div className="text-[11px] uppercase font-semibold text-[#8F9EB5]">Coordinate Trainer</div>
-                <div className="text-[12px] text-white/90">Tap the target square on the board</div>
+                <div className="text-[13px] uppercase font-semibold text-[#8F9EB5]">Coordinate Trainer</div>
+                <div className="text-[14px] text-white/90">Tap the target square on the board</div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] uppercase text-[#8F9EB5]">Best (30s)</div>
+                <div className="text-[12px] uppercase text-[#8F9EB5]">Best (30s)</div>
                 <div className="text-[18px] font-bold text-white tabular-nums">{coordBest}</div>
               </div>
             </div>
 
             {coordActive ? (
               <div className="bg-[#121B2C] p-4 rounded-[5px] border border-white text-center space-y-3">
-                <div className="flex items-center justify-between text-[12px] text-[#8F9EB5] font-semibold">
+                <div className="flex items-center justify-between text-[14px] text-[#8F9EB5] font-semibold">
                   <span>Time: <strong className="text-white tabular-nums">{coordTime}s</strong></span>
                   <span>Score: <strong className="text-white tabular-nums">{coordScore}</strong></span>
                   <span>Streak: <strong className="text-white tabular-nums">{coordStreak}</strong></span>
                 </div>
                 <div className="py-3">
-                  <div className="text-[11px] uppercase tracking-widest text-[#8F9EB5] mb-1">Tap Square</div>
+                  <div className="text-[13px] uppercase tracking-widest text-[#8F9EB5] mb-1">Tap Square</div>
                   <div className="text-[44px] font-mono font-extrabold text-white leading-none tracking-wider">
                     {coordTarget}
                   </div>
                 </div>
                 <TapButton
                   onClick={() => setCoordActive(false)}
-                  className="w-full py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[12px] font-semibold"
+                  className="w-full py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[14px] font-semibold"
                 >
                   Stop Sprint
                 </TapButton>
@@ -5838,11 +5838,11 @@ function PuzzlesPanel() {
               <div className="space-y-2.5">
                 {coordFinished && (
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-white text-center space-y-1">
-                    <div className="text-[12px] font-semibold text-white">Sprint Complete!</div>
+                    <div className="text-[14px] font-semibold text-white">Sprint Complete!</div>
                     <div className="text-[22px] font-bold text-white tabular-nums">
                       {coordScore} squares
                     </div>
-                    <div className="text-[11px] text-[#8F9EB5]">
+                    <div className="text-[13px] text-[#8F9EB5]">
                       Accuracy: {coordAttempts > 0 ? Math.round((coordScore / coordAttempts) * 100) : 0}% ({coordScore}/{coordAttempts})
                     </div>
                   </div>
@@ -5850,13 +5850,13 @@ function PuzzlesPanel() {
 
                 <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-white/90 font-semibold">Board Perspective</span>
+                    <span className="text-[14px] text-white/90 font-semibold">Board Perspective</span>
                     <div className="grid grid-cols-2 gap-1 bg-[#172135] p-0.5 rounded-[3px]">
                       {['w', 'b'].map((s) => (
                         <TapButton
                           key={s}
                           onClick={() => setOrientation(s)}
-                          className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold ${
+                          className={`px-2.5 py-1 rounded-[2px] text-[13px] font-semibold ${
                             orientation === s ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                           }`}
                         >
@@ -5874,9 +5874,9 @@ function PuzzlesPanel() {
 
                 <TapButton
                   onClick={() => startCoordSprint(orientation)}
-                  className="w-full py-2.5 rounded-[5px] bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[14px] flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-[5px] bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold text-[16px] flex items-center justify-center gap-2"
                 >
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-[19px] h-[19px] fill-current" />
                   Start 30s Sprint
                 </TapButton>
               </div>
@@ -5885,19 +5885,19 @@ function PuzzlesPanel() {
         ) : puzzleSubTab === 'endgame' ? (
           <div className="space-y-2">
             <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
-              <div className="text-[11px] uppercase font-semibold text-[#8F9EB5]">Endgame Drills</div>
-              <div className="text-[12px] text-white/90">Practice essential checkmates and theoretical draws against Viktor (2000).</div>
+              <div className="text-[13px] uppercase font-semibold text-[#8F9EB5]">Endgame Drills</div>
+              <div className="text-[14px] text-white/90">Practice essential checkmates and theoretical draws against Viktor (2000).</div>
             </div>
             {ENDGAME_DRILLS.map((drill) => (
               <div key={drill.id} className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[13px] font-bold text-white">{drill.title}</div>
+                  <div className="text-[15px] font-bold text-white">{drill.title}</div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#8F9EB5] text-[10px] font-semibold">{drill.level}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10px] font-bold">{drill.goal}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#8F9EB5] text-[12px] font-semibold">{drill.level}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[12px] font-bold">{drill.goal}</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#8F9EB5] leading-snug">{drill.tip}</p>
+                <p className="text-[13px] text-[#8F9EB5] leading-snug">{drill.tip}</p>
                 <TapButton
                   onClick={() => {
                     const sideToMove = drill.fen.split(' ')[1] || 'w';
@@ -5906,9 +5906,9 @@ function PuzzlesPanel() {
                     startNewGame({ mode: 'bot', bot: viktor, tc: unlim, color: sideToMove, customFen: drill.fen });
                     setActiveTab('play');
                   }}
-                  className="w-full py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[11px] font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-1.5 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[13px] font-semibold flex items-center justify-center gap-1.5"
                 >
-                  <Play className="w-3 h-3 fill-current text-white" />
+                  <Play className="w-4 h-4 fill-current text-white" />
                   Practice Drill
                 </TapButton>
               </div>
@@ -5923,8 +5923,8 @@ function PuzzlesPanel() {
                 : 'bg-[#162136] border-white/60'
             }`}>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                  <Calendar className="w-3 h-3" />
+                <div className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-white">
+                  <Calendar className="w-4 h-4" />
                   <span>Daily Puzzle</span>
                   {dailyPuzzleState.streak > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white normal-case">
@@ -5937,17 +5937,17 @@ function PuzzlesPanel() {
                     </span>
                   )}
                 </div>
-                <div className="text-[13px] font-bold text-white truncate mt-0.5">
+                <div className="text-[15px] font-bold text-white truncate mt-0.5">
                   {dailyPuzzle.title}
                 </div>
-                <div className="text-[11px] text-[#8F9EB5]">
+                <div className="text-[13px] text-[#8F9EB5]">
                   {dailyPuzzle.theme} · {dailyPuzzle.rating}
                   {dailyPuzzleState.bestStreak > 1 ? ` · Best ${dailyPuzzleState.bestStreak}d` : ''}
                 </div>
               </div>
               <TapButton
                 onClick={launchDailyPuzzle}
-                className={`px-3 py-1.5 rounded-[4px] text-[11px] font-bold shrink-0 ${
+                className={`px-3 py-1.5 rounded-[4px] text-[13px] font-bold shrink-0 ${
                   curPuzzle.id === dailyPuzzle.id
                     ? 'bg-[#243452] text-[#8F9EB5]'
                     : dailySolvedToday
@@ -5961,19 +5961,19 @@ function PuzzlesPanel() {
 
             <div className="flex items-center justify-between bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
               <div>
-                <div className="text-[11px] text-[#8F9EB5] uppercase font-semibold">Puzzle Rating</div>
+                <div className="text-[13px] text-[#8F9EB5] uppercase font-semibold">Puzzle Rating</div>
                 <div className="text-[22px] font-bold text-white tabular-nums flex items-center gap-2">
                   {ratings.puzzle.rating}
                   {puzzleDelta != null && (
-                    <span className={`text-[12px] font-bold ${puzzleDelta >= 0 ? 'text-white' : 'text-white'}`}>
+                    <span className={`text-[14px] font-bold ${puzzleDelta >= 0 ? 'text-white' : 'text-white'}`}>
                       {puzzleDelta >= 0 ? `+${puzzleDelta}` : puzzleDelta}
                     </span>
                   )}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[12px] font-bold text-white">{curPuzzle.title}</div>
-                <div className="text-[11px] text-[#8F9EB5]">{curPuzzle.theme} · {curPuzzle.rating}</div>
+                <div className="text-[14px] font-bold text-white">{curPuzzle.title}</div>
+                <div className="text-[13px] text-[#8F9EB5]">{curPuzzle.theme} · {curPuzzle.rating}</div>
               </div>
             </div>
 
@@ -5988,7 +5988,7 @@ function PuzzlesPanel() {
                     setPuzzleIdx(0);
                     if (nextList[0]) loadPuzzle(nextList[0], false);
                   }}
-                  className={`px-2 py-1 rounded-[3px] text-[11px] font-semibold ${
+                  className={`px-2 py-1 rounded-[3px] text-[13px] font-semibold ${
                     puzzleFilter === th ? 'bg-white text-[#111928]' : 'bg-[#121B2C] text-[#8F9EB5] hover:bg-[#1E2B44]'
                   }`}
                 >
@@ -5997,13 +5997,13 @@ function PuzzlesPanel() {
               ))}
             </div>
 
-            <div className="p-3 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[13px] text-white font-medium">
+            <div className="p-3 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[15px] text-white font-medium">
               {puzzleFeedback}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5">
-                <HelpCircle className="w-4 h-4" /> Hint
+              <TapButton onClick={requestHint} className="py-2 bg-[#1E2B44] hover:bg-[#243452] text-white rounded-[4px] text-[14px] font-semibold flex items-center justify-center gap-1.5">
+                <HelpCircle className="w-[19px] h-[19px]" /> Hint
               </TapButton>
               <TapButton
                 onClick={() => {
@@ -6011,7 +6011,7 @@ function PuzzlesPanel() {
                   setPuzzleIdx(next);
                   loadPuzzle(filteredPuzzles[next], false);
                 }}
-                className="py-2 bg-white hover:bg-[#E8ECF4] text-[#111928] rounded-[4px] text-[12px] font-bold"
+                className="py-2 bg-white hover:bg-[#E8ECF4] text-[#111928] rounded-[4px] text-[14px] font-bold"
               >
                 Next Puzzle
               </TapButton>
@@ -6023,11 +6023,11 @@ function PuzzlesPanel() {
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[11px] text-[#8F9EB5]">3-Min Best</div>
+                    <div className="text-[13px] text-[#8F9EB5]">3-Min Best</div>
                     <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.timed || 0}</div>
                   </div>
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[11px] text-[#8F9EB5]">Survival Best</div>
+                    <div className="text-[13px] text-[#8F9EB5]">Survival Best</div>
                     <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.survival || 0}</div>
                   </div>
                 </div>
@@ -6044,7 +6044,7 @@ function PuzzlesPanel() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
                   <div>
-                    <div className="text-[11px] text-[#8F9EB5]">SCORE</div>
+                    <div className="text-[13px] text-[#8F9EB5]">SCORE</div>
                     <div className="text-[26px] font-bold text-white tabular-nums">{rushScore}</div>
                   </div>
                   {rushMode === 'timed' && (
@@ -6052,7 +6052,7 @@ function PuzzlesPanel() {
                   )}
                   <div className="flex gap-1">
                     {[0, 1, 2].map((i) => (
-                      <div key={i} className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-bold text-[12px] ${i < rushStrikes ? 'bg-[#C94A4A] text-white' : 'bg-[#1E2B44] text-[#8F9EB5]'}`}>
+                      <div key={i} className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-bold text-[14px] ${i < rushStrikes ? 'bg-[#C94A4A] text-white' : 'bg-[#1E2B44] text-[#8F9EB5]'}`}>
                         ×
                       </div>
                     ))}
@@ -6060,7 +6060,7 @@ function PuzzlesPanel() {
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {rushLog.map((item, i) => (
-                    <span key={i} className={`w-5 h-5 rounded-[3px] text-[10px] font-bold flex items-center justify-center ${item.solved ? 'bg-white text-[#111928]' : 'bg-[#C94A4A] text-white'}`}>
+                    <span key={i} className={`w-5 h-5 rounded-[3px] text-[12px] font-bold flex items-center justify-center ${item.solved ? 'bg-white text-[#111928]' : 'bg-[#C94A4A] text-white'}`}>
                       {item.solved ? '✓' : '×'}
                     </span>
                   ))}
@@ -6071,12 +6071,12 @@ function PuzzlesPanel() {
             {rushFinished && (
               <div className="space-y-3">
                 <div className="bg-[#121B2C] p-4 rounded-[4px] border border-[#26354F] text-center">
-                  <div className="text-[12px] text-[#8F9EB5] uppercase">Run Complete</div>
+                  <div className="text-[14px] text-[#8F9EB5] uppercase">Run Complete</div>
                   <div className="text-[32px] font-bold text-white tabular-nums">{rushScore} Solved</div>
                 </div>
                 {rushLog.filter((x) => !x.solved).length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-[11px] font-semibold uppercase text-[#8F9EB5]">Review Missed Puzzles</div>
+                    <div className="text-[13px] font-semibold uppercase text-[#8F9EB5]">Review Missed Puzzles</div>
                     {rushLog.filter((x) => !x.solved).map((m, i) => (
                       <TapButton
                         key={i}
@@ -6085,7 +6085,7 @@ function PuzzlesPanel() {
                           setActiveTab('analyze');
                           setAnalyzeSubTab('analysis');
                         }}
-                        className="w-full flex items-center justify-between p-2 rounded bg-[#121B2C] hover:bg-[#1E2B44] text-[12px] text-white"
+                        className="w-full flex items-center justify-between p-2 rounded bg-[#121B2C] hover:bg-[#1E2B44] text-[14px] text-white"
                       >
                         <span>{m.title} ({m.rating})</span>
                         <span className="text-white font-semibold">Analyze</span>
@@ -6152,7 +6152,7 @@ function AnalyzePanel() {
                 setAnalyzeSubTab(t.id);
                 if (t.id === 'analysis') startNewGame({ mode: 'analysis', customFen: chessAtPly.fen() });
               }}
-              className={`py-2 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1 ${
+              className={`py-2 rounded-[4px] text-[14px] font-semibold flex items-center justify-center gap-1 ${
                 analyzeSubTab === t.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
               }`}
             >
@@ -6167,7 +6167,7 @@ function AnalyzePanel() {
           <>
             {/* What-If Variation Banner */}
             {savedMainLine && (
-              <div className="flex items-center justify-between bg-[#1B273D] border border-white/60 px-2.5 py-1.5 rounded-[4px] text-[12px]">
+              <div className="flex items-center justify-between bg-[#1B273D] border border-white/60 px-2.5 py-1.5 rounded-[4px] text-[14px]">
                 <span className="text-white font-semibold">What-If Variation</span>
                 <TapButton
                   onClick={() => {
@@ -6175,7 +6175,7 @@ function AnalyzePanel() {
                     setViewPly(savedMainLine.length);
                     setSavedMainLine(null);
                   }}
-                  className="px-2 py-0.5 bg-[#243452] text-white rounded text-[11px]"
+                  className="px-2 py-0.5 bg-[#243452] text-white rounded text-[13px]"
                 >
                   Restore Main Line
                 </TapButton>
@@ -6185,18 +6185,18 @@ function AnalyzePanel() {
             {/* Multi-PV Top 3 Lines */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Engine Lines (Multi-PV)</span>
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Engine Lines (Multi-PV)</span>
                 <button
                   type="button"
                   onClick={() => updateSetting('showMultiPvArrows', !settings.showMultiPvArrows)}
-                  className="text-[11px] text-white hover:underline"
+                  className="text-[13px] text-white hover:underline"
                 >
                   Arrows: {settings.showMultiPvArrows ? 'On' : 'Off'}
                 </button>
               </div>
               <div className="space-y-1">
                 {multiPvLines.length === 0 ? (
-                  <div className="text-[12px] text-[#8F9EB5] bg-[#121B2C] p-2 rounded">Calculating lines...</div>
+                  <div className="text-[14px] text-[#8F9EB5] bg-[#121B2C] p-2 rounded">Calculating lines...</div>
                 ) : (
                   multiPvLines.map((ln) => (
                     <TapButton
@@ -6207,10 +6207,10 @@ function AnalyzePanel() {
                       }}
                       className="w-full flex items-center gap-2 bg-[#121B2C] hover:bg-[#243452] px-2.5 py-1.5 rounded-[4px] border border-[#1E2B44] text-left"
                     >
-                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums shrink-0 ${ln.scoreWhite >= 0 ? 'bg-white text-[#121B2C]' : 'bg-[#243452] text-white'}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[13px] font-mono font-bold tabular-nums shrink-0 ${ln.scoreWhite >= 0 ? 'bg-white text-[#121B2C]' : 'bg-[#243452] text-white'}`}>
                         {ln.scoreWhite >= 0 ? `+${(ln.scoreWhite / 100).toFixed(1)}` : (ln.scoreWhite / 100).toFixed(1)}
                       </span>
-                      <span className="text-[12px] text-white/90 truncate font-mono">{ln.sans.join(' ')}</span>
+                      <span className="text-[14px] text-white/90 truncate font-mono">{ln.sans.join(' ')}</span>
                     </TapButton>
                   ))
                 )}
@@ -6220,13 +6220,13 @@ function AnalyzePanel() {
             {/* Opening Explorer */}
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Opening Explorer</span>
-                {bookEntry && <span className="text-[11px] text-[#8F9EB5] tabular-nums">{bookEntry.total.toLocaleString()} games</span>}
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Opening Explorer</span>
+                {bookEntry && <span className="text-[13px] text-[#8F9EB5] tabular-nums">{bookEntry.total.toLocaleString()} games</span>}
               </div>
               {bookEntry ? (
                 <div className="bg-[#121B2C] rounded-[4px] border border-[#26354F] overflow-hidden">
-                  <div className="px-2.5 py-1.5 border-b border-[#1E2B44] text-[12px] font-semibold text-white flex items-center gap-1.5">
-                    <span className="px-1 py-0.5 rounded bg-[#243452] text-[10px]">{bookEntry.eco}</span>
+                  <div className="px-2.5 py-1.5 border-b border-[#1E2B44] text-[14px] font-semibold text-white flex items-center gap-1.5">
+                    <span className="px-1 py-0.5 rounded bg-[#243452] text-[12px]">{bookEntry.eco}</span>
                     <span className="truncate">{bookEntry.name}</span>
                   </div>
                   <div className="divide-y divide-[#1B273D]">
@@ -6248,9 +6248,9 @@ function AnalyzePanel() {
                         }}
                         className="w-full px-2.5 py-2 hover:bg-[#243452] flex items-center gap-2 text-left transition-colors"
                       >
-                        <span className="w-11 text-[13px] font-bold text-white">{cand.san}</span>
-                        <span className="w-14 text-[11px] text-[#8F9EB5] tabular-nums">{Math.round(cand.games / 1000)}k</span>
-                        <div className="flex-1 h-3.5 rounded-[2px] overflow-hidden flex text-[9px] font-bold leading-none">
+                        <span className="w-11 text-[15px] font-bold text-white">{cand.san}</span>
+                        <span className="w-14 text-[13px] text-[#8F9EB5] tabular-nums">{Math.round(cand.games / 1000)}k</span>
+                        <div className="flex-1 h-3.5 rounded-[2px] overflow-hidden flex text-[10.5px] font-bold leading-none">
                           <div style={{ width: `${cand.w}%` }} className="bg-white text-[#121B2C] flex items-center justify-center">{cand.w}%</div>
                           <div style={{ width: `${cand.d}%` }} className="bg-[#7b7873] text-white flex items-center justify-center">{cand.d}%</div>
                           <div style={{ width: `${cand.b}%` }} className="bg-[#3d3a37] text-white flex items-center justify-center">{cand.b}%</div>
@@ -6260,7 +6260,7 @@ function AnalyzePanel() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-[12px] text-[#8F9EB5]">
+                <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-[14px] text-[#8F9EB5]">
                   Out of built-in master book. Use the Multi-PV engine lines above.
                 </div>
               )}
@@ -6272,15 +6272,15 @@ function AnalyzePanel() {
                   startNewGame({ mode: 'bot', customFen: chessAtPly.fen() });
                   setActiveTab('play');
                 }}
-                className="py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[12px] font-semibold"
+                className="py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[14px] font-semibold"
               >
                 Play vs. Bot Here
               </TapButton>
               <TapButton
                 onClick={() => savePositionBookmark()}
-                className="py-2 bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5"
+                className="py-2 bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white rounded-[4px] text-[14px] font-semibold flex items-center justify-center gap-1.5"
               >
-                <Bookmark className="w-3.5 h-3.5" />
+                <Bookmark className="w-[17px] h-[17px]" />
                 Save Position
               </TapButton>
             </div>
@@ -6290,13 +6290,13 @@ function AnalyzePanel() {
         {analyzeSubTab === 'review' && (
           <div className="space-y-3">
             {isReviewing ? (
-              <div className="p-6 text-center text-[13px] text-white/90 bg-[#121B2C] rounded-[4px]">
+              <div className="p-6 text-center text-[15px] text-white/90 bg-[#121B2C] rounded-[4px]">
                 Analyzing game move-by-move...
               </div>
             ) : !reviewData ? (
               <div className="p-4 text-center space-y-2.5 bg-[#121B2C] rounded-[4px] border border-[#26354F]">
-                <p className="text-[12px] text-[#8F9EB5]">Run full accuracy and blunder detection on the current game.</p>
-                <TapButton onClick={runGameReview} className="px-4 py-2 bg-white text-[#111928] font-bold rounded-[4px] text-[13px]">
+                <p className="text-[14px] text-[#8F9EB5]">Run full accuracy and blunder detection on the current game.</p>
+                <TapButton onClick={runGameReview} className="px-4 py-2 bg-white text-[#111928] font-bold rounded-[4px] text-[15px]">
                   Start Game Review
                 </TapButton>
               </div>
@@ -6304,11 +6304,11 @@ function AnalyzePanel() {
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[11px] text-[#8F9EB5]">White Accuracy</div>
+                    <div className="text-[13px] text-[#8F9EB5]">White Accuracy</div>
                     <div className="text-[22px] font-bold text-white tabular-nums">{reviewData.whiteAcc}%</div>
                   </div>
                   <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[11px] text-[#8F9EB5]">Black Accuracy</div>
+                    <div className="text-[13px] text-[#8F9EB5]">Black Accuracy</div>
                     <div className="text-[22px] font-bold text-white tabular-nums">{reviewData.blackAcc}%</div>
                   </div>
                 </div>
@@ -6337,7 +6337,7 @@ function AnalyzePanel() {
                   };
                   return (
                     <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-semibold">
+                      <div className="flex items-center justify-between text-[12px] font-semibold">
                         <span className="text-[#8F9EB5] uppercase tracking-wider">Eval Graph · Tap to Jump</span>
                         <span className="text-white tabular-nums">
                           {clampedPly === 0 ? 'Start' : `Ply ${clampedPly}`} ·{' '}
@@ -6382,7 +6382,7 @@ function AnalyzePanel() {
 
                 {/* Retry Mistake Drill */}
                 {retryState && (
-                  <div className="bg-[#1B273D] border border-white p-2.5 rounded-[4px] text-[12px] space-y-1.5">
+                  <div className="bg-[#1B273D] border border-white p-2.5 rounded-[4px] text-[14px] space-y-1.5">
                     <div className="font-bold text-white">
                       {retryState.feedback === 'correct'
                         ? 'Correct! You found the best move.'
@@ -6410,11 +6410,11 @@ function AnalyzePanel() {
                   {reviewData.moves
                     .filter((m) => ['brilliant', 'mistake', 'blunder', 'missed'].includes(m.badge))
                     .map((m) => (
-                      <div key={m.ply} className="flex items-center justify-between bg-[#121B2C] px-2.5 py-1.5 rounded-[4px] text-[12px]">
+                      <div key={m.ply} className="flex items-center justify-between bg-[#121B2C] px-2.5 py-1.5 rounded-[4px] text-[14px]">
                         <div>
                           <span className="text-[#8F9EB5] mr-1.5">{Math.ceil(m.ply / 2)}.</span>
                           <span className="font-bold text-white mr-1.5">{m.san}</span>
-                          <span className="uppercase text-[10px] font-bold text-white">{m.badge}</span>
+                          <span className="uppercase text-[12px] font-bold text-white">{m.badge}</span>
                         </div>
                         {m.bestUci && m.badge !== 'brilliant' && (
                           <TapButton
@@ -6422,7 +6422,7 @@ function AnalyzePanel() {
                               setViewPly(m.ply - 1);
                               setRetryState({ ply: m.ply, bestUci: m.bestUci, feedback: null });
                             }}
-                            className="px-2 py-0.5 bg-[#243452] hover:bg-[#4c4a46] text-white rounded text-[11px]"
+                            className="px-2 py-0.5 bg-[#243452] hover:bg-[#4c4a46] text-white rounded text-[13px]"
                           >
                             Retry
                           </TapButton>
@@ -6457,22 +6457,22 @@ function AnalyzePanel() {
             <div className="grid grid-cols-3 gap-1.5">
               <TapButton
                 onClick={() => setEditorTool({ mode: 'erase', piece: null })}
-                className={`py-1.5 rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1 ${
+                className={`py-1.5 rounded-[4px] text-[14px] font-semibold flex items-center justify-center gap-1 ${
                   editorTool.mode === 'erase' ? 'bg-[#C94A4A] text-white' : 'bg-[#1E2B44] text-white/90'
                 }`}
               >
-                <Trash2 className="w-3.5 h-3.5" /> Erase
+                <Trash2 className="w-[17px] h-[17px]" /> Erase
               </TapButton>
-              <TapButton onClick={() => setEditorFen(new Chess().fen())} className="py-1.5 bg-[#1E2B44] text-white/90 rounded-[4px] text-[12px] font-semibold">
+              <TapButton onClick={() => setEditorFen(new Chess().fen())} className="py-1.5 bg-[#1E2B44] text-white/90 rounded-[4px] text-[14px] font-semibold">
                 Start Pos
               </TapButton>
-              <TapButton onClick={() => setEditorFen('4k3/8/8/8/8/8/8/4K3 w - - 0 1')} className="py-1.5 bg-[#1E2B44] text-white/90 rounded-[4px] text-[12px] font-semibold">
+              <TapButton onClick={() => setEditorFen('4k3/8/8/8/8/8/8/4K3 w - - 0 1')} className="py-1.5 bg-[#1E2B44] text-white/90 rounded-[4px] text-[14px] font-semibold">
                 Clear
               </TapButton>
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-[11px] mb-1">
+              <div className="flex items-center justify-between text-[13px] mb-1">
                 <span className="text-[#8F9EB5] font-semibold">FEN String</span>
                 <span className={editorValid ? 'text-white' : 'text-white'}>
                   {editorValid ? 'Valid Position' : 'Invalid Position'}
@@ -6482,7 +6482,7 @@ function AnalyzePanel() {
                 type="text"
                 value={editorFen}
                 onChange={(e) => setEditorFen(e.target.value)}
-                className="w-full bg-[#111928] border border-[#243452] rounded-[3px] px-2 py-1.5 text-[11px] font-mono text-white"
+                className="w-full bg-[#111928] border border-[#243452] rounded-[3px] px-2 py-1.5 text-[13px] font-mono text-white"
               />
             </div>
 
@@ -6493,7 +6493,7 @@ function AnalyzePanel() {
                   startNewGame({ mode: 'analysis', customFen: editorFen });
                   setAnalyzeSubTab('analysis');
                 }}
-                className="py-2 bg-[#243452] text-white rounded-[4px] text-[12px] font-semibold"
+                className="py-2 bg-[#243452] text-white rounded-[4px] text-[14px] font-semibold"
               >
                 Analyze
               </TapButton>
@@ -6503,7 +6503,7 @@ function AnalyzePanel() {
                   startNewGame({ mode: 'bot', customFen: editorFen });
                   setActiveTab('play');
                 }}
-                className="py-2 bg-white text-[#111928] rounded-[4px] text-[12px] font-bold"
+                className="py-2 bg-white text-[#111928] rounded-[4px] text-[14px] font-bold"
               >
                 Play vs Bot
               </TapButton>
@@ -6521,7 +6521,7 @@ function AnalyzePanel() {
                 <TapButton
                   key={m.id}
                   onClick={() => setLibraryMode(m.id)}
-                  className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                  className={`py-1 rounded-[3px] text-[13px] font-semibold ${
                     libraryMode === m.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'
                   }`}
                 >
@@ -6537,31 +6537,31 @@ function AnalyzePanel() {
                   return (
                     <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] p-2.5 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase font-bold text-white">
+                        <span className="text-[12px] uppercase font-bold text-white">
                           {curLesson.level} · Step {lessonStepIdx + 1}/{curLesson.steps.length}
                         </span>
-                        <span className="text-[10px] text-[#8F9EB5] font-semibold">
+                        <span className="text-[12px] text-[#8F9EB5] font-semibold">
                           {lessonsDone.length}/{LESSONS.length} Completed
                         </span>
                       </div>
-                      <div className="text-[13px] font-bold text-white">{curLesson.title}</div>
-                      <p className="text-[11px] text-white/90 leading-relaxed">{curStep.prompt}</p>
+                      <div className="text-[15px] font-bold text-white">{curLesson.title}</div>
+                      <p className="text-[13px] text-white/90 leading-relaxed">{curStep.prompt}</p>
                       {lessonFeedback === 'correct' && (
-                        <div className="text-[11px] font-bold text-white">Correct move!</div>
+                        <div className="text-[13px] font-bold text-white">Correct move!</div>
                       )}
                       {lessonFeedback === 'wrong' && (
-                        <div className="text-[11px] font-bold text-white">Not quite — {curStep.hint}</div>
+                        <div className="text-[13px] font-bold text-white">Not quite — {curStep.hint}</div>
                       )}
                       <div className="flex gap-1.5 pt-1">
                         <TapButton
                           onClick={() => loadLessonStep(curLesson.id, lessonStepIdx)}
-                          className="flex-1 py-1.5 rounded-[3px] bg-[#243452] text-white text-[11px] font-semibold"
+                          className="flex-1 py-1.5 rounded-[3px] bg-[#243452] text-white text-[13px] font-semibold"
                         >
                           Load Position
                         </TapButton>
                         <TapButton
                           onClick={() => setHintArrow({ from: curStep.uci.slice(0, 2), to: curStep.uci.slice(2, 4), color: '#C8A96E' })}
-                          className="px-3 py-1.5 rounded-[3px] bg-[#172135] border border-[#26354F] text-white text-[11px] font-semibold"
+                          className="px-3 py-1.5 rounded-[3px] bg-[#172135] border border-[#26354F] text-white text-[13px] font-semibold"
                         >
                           Hint
                         </TapButton>
@@ -6579,11 +6579,11 @@ function AnalyzePanel() {
                       }`}
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="text-[12px] font-bold text-white truncate">{ls.title}</div>
-                        <div className="text-[10px] text-[#8F9EB5] truncate">{ls.level} · {ls.summary}</div>
+                        <div className="text-[14px] font-bold text-white truncate">{ls.title}</div>
+                        <div className="text-[12px] text-[#8F9EB5] truncate">{ls.level} · {ls.summary}</div>
                       </div>
                       {lessonsDone.includes(ls.id) && (
-                        <span className="text-[10px] font-bold text-white shrink-0">✓</span>
+                        <span className="text-[12px] font-bold text-white shrink-0">✓</span>
                       )}
                     </TapButton>
                   ))}
@@ -6606,23 +6606,23 @@ function AnalyzePanel() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-mono text-[10px] font-bold">{mg.eco}</span>
-                            <span className="text-[12px] font-bold text-white truncate">{mg.title} ({mg.year})</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-mono text-[12px] font-bold">{mg.eco}</span>
+                            <span className="text-[14px] font-bold text-white truncate">{mg.title} ({mg.year})</span>
                           </div>
-                          <div className="text-[11px] text-white/90 mt-0.5 truncate">{mg.players} · <span className="text-white font-semibold">{mg.result}</span></div>
-                          <div className="text-[11px] text-[#8F9EB5] mt-0.5 leading-snug">{mg.note}</div>
+                          <div className="text-[13px] text-white/90 mt-0.5 truncate">{mg.players} · <span className="text-white font-semibold">{mg.result}</span></div>
+                          <div className="text-[13px] text-[#8F9EB5] mt-0.5 leading-snug">{mg.note}</div>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                         <TapButton
                           onClick={() => loadMaster(false)}
-                          className="py-1 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white/90 text-[11px] font-semibold"
+                          className="py-1 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white/90 text-[13px] font-semibold"
                         >
                           Step Through
                         </TapButton>
                         <TapButton
                           onClick={() => loadMaster(true)}
-                          className="py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[11px] font-bold"
+                          className="py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold"
                         >
                           Game Review
                         </TapButton>
@@ -6638,7 +6638,7 @@ function AnalyzePanel() {
               value={openingSearch}
               onChange={(e) => setOpeningSearch(e.target.value)}
               placeholder="Search opening, ECO, or moves (e.g. Sicilian, B20)..."
-              className="w-full px-2.5 py-1.5 bg-[#121B2C] border border-[#2B3C59] rounded-[4px] text-[12px] text-white placeholder-[#6F7E94] focus:outline-none focus:border-white"
+              className="w-full px-2.5 py-1.5 bg-[#121B2C] border border-[#2B3C59] rounded-[4px] text-[14px] text-white placeholder-[#6F7E94] focus:outline-none focus:border-white"
             />
             <div className="space-y-1.5">
               {filteredOpenings.map((op) => {
@@ -6666,10 +6666,10 @@ function AnalyzePanel() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-mono text-[10px] font-bold">{op.eco}</span>
-                          <span className="text-[12px] font-bold text-white truncate">{op.name}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#243452] text-white font-mono text-[12px] font-bold">{op.eco}</span>
+                          <span className="text-[14px] font-bold text-white truncate">{op.name}</span>
                         </div>
-                        <div className="text-[11px] text-[#8F9EB5] font-mono mt-0.5 truncate">{moveStr}</div>
+                        <div className="text-[13px] text-[#8F9EB5] font-mono mt-0.5 truncate">{moveStr}</div>
                       </div>
                     </div>
                     {top && (
@@ -6682,13 +6682,13 @@ function AnalyzePanel() {
                     <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                       <TapButton
                         onClick={() => loadOpening('analysis')}
-                        className="py-1 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white/90 text-[11px] font-semibold"
+                        className="py-1 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white/90 text-[13px] font-semibold"
                       >
                         Analyze Line
                       </TapButton>
                       <TapButton
                         onClick={() => loadOpening('bot')}
-                        className="py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[11px] font-bold"
+                        className="py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold"
                       >
                         Play vs Bot
                       </TapButton>
@@ -6697,7 +6697,7 @@ function AnalyzePanel() {
                 );
               })}
               {filteredOpenings.length === 0 && (
-                <div className="text-center py-6 text-[12px] text-[#8F9EB5]">No openings match "{openingSearch}".</div>
+                <div className="text-center py-6 text-[14px] text-[#8F9EB5]">No openings match "{openingSearch}".</div>
               )}
             </div>
             </>
@@ -6735,15 +6735,15 @@ function HistoryPanel() {
               pool === p ? 'bg-[#26354F] border-white' : 'bg-[#121B2C] border-[#1E2B44]'
             }`}
           >
-            <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">{p}</div>
-            <div className="text-[15px] font-bold text-white tabular-nums">{ratings[p]?.rating || 1200}</div>
+            <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">{p}</div>
+            <div className="text-[17px] font-bold text-white tabular-nums">{ratings[p]?.rating || 1200}</div>
           </TapButton>
         ))}
       </div>
 
       {/* SVG Rating Sparkline */}
       <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
-        <div className="flex items-center justify-between text-[11px] text-[#8F9EB5] mb-2">
+        <div className="flex items-center justify-between text-[13px] text-[#8F9EB5] mb-2">
           <span className="capitalize font-semibold text-white">{pool} Glicko-2 History</span>
           <span className="tabular-nums">RD ±{poolData.rd} · {poolData.games} games</span>
         </div>
@@ -6766,36 +6766,36 @@ function HistoryPanel() {
       {/* W / D / L Stats Strip */}
       <div className="grid grid-cols-4 gap-1.5 bg-[#121B2C] p-2 rounded-[4px] border border-[#26354F] text-center">
         <div>
-          <div className="text-[10px] uppercase text-[#8F9EB5]">Games</div>
-          <div className="text-[14px] font-bold text-white tabular-nums">{savedGames.length}</div>
+          <div className="text-[12px] uppercase text-[#8F9EB5]">Games</div>
+          <div className="text-[16px] font-bold text-white tabular-nums">{savedGames.length}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase text-[#8F9EB5]">Wins</div>
-          <div className="text-[14px] font-bold text-white tabular-nums">{wCount}</div>
+          <div className="text-[12px] uppercase text-[#8F9EB5]">Wins</div>
+          <div className="text-[16px] font-bold text-white tabular-nums">{wCount}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase text-[#8F9EB5]">Draws</div>
-          <div className="text-[14px] font-bold text-white/90 tabular-nums">{dCount}</div>
+          <div className="text-[12px] uppercase text-[#8F9EB5]">Draws</div>
+          <div className="text-[16px] font-bold text-white/90 tabular-nums">{dCount}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase text-[#8F9EB5]">Win %</div>
-          <div className="text-[14px] font-bold text-white tabular-nums">{winPct}%</div>
+          <div className="text-[12px] uppercase text-[#8F9EB5]">Win %</div>
+          <div className="text-[16px] font-bold text-white tabular-nums">{winPct}%</div>
         </div>
       </div>
 
       {/* Saved Positions Bookmarks */}
       {savedPositions.length > 0 && (
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
-            <Bookmark className="w-3.5 h-3.5 text-white" />
+          <div className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
+            <Bookmark className="w-[17px] h-[17px] text-white" />
             Saved Positions ({savedPositions.length})
           </div>
           <div className="space-y-1 max-h-[150px] overflow-y-auto pr-0.5">
             {savedPositions.map((pos) => (
               <div key={pos.id} className="flex items-center justify-between gap-2 p-2 rounded-[4px] bg-[#121B2C] border border-[#1E2B44]">
                 <div className="min-w-0">
-                  <div className="text-[12px] font-semibold text-white truncate">
-                    {pos.eco && <span className="text-white mr-1 font-mono text-[10px]">{pos.eco}</span>}
+                  <div className="text-[14px] font-semibold text-white truncate">
+                    {pos.eco && <span className="text-white mr-1 font-mono text-[12px]">{pos.eco}</span>}
                     {pos.name}
                   </div>
                 </div>
@@ -6806,7 +6806,7 @@ function HistoryPanel() {
                       setActiveTab('analyze');
                       setAnalyzeSubTab('analysis');
                     }}
-                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[10px] font-semibold"
+                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[12px] font-semibold"
                   >
                     Analyze
                   </TapButton>
@@ -6815,7 +6815,7 @@ function HistoryPanel() {
                       startNewGame({ mode: 'bot', customFen: pos.fen });
                       setActiveTab('play');
                     }}
-                    className="px-2 py-1 bg-white hover:bg-[#E8ECF4] text-[#111928] rounded-[3px] text-[10px] font-bold"
+                    className="px-2 py-1 bg-white hover:bg-[#E8ECF4] text-[#111928] rounded-[3px] text-[12px] font-bold"
                   >
                     Play
                   </TapButton>
@@ -6825,7 +6825,7 @@ function HistoryPanel() {
                     className="p-1 text-[#8F9EB5] hover:text-white"
                     title="Delete bookmark"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-[17px] h-[17px]" />
                   </button>
                 </div>
               </div>
@@ -6836,9 +6836,9 @@ function HistoryPanel() {
 
       {/* Saved Games List */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Recent Games</div>
+        <div className="text-[13px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Recent Games</div>
         {savedGames.length === 0 ? (
-          <div className="p-6 text-center text-[12px] text-[#8F9EB5] bg-[#121B2C] rounded-[4px]">
+          <div className="p-6 text-center text-[14px] text-[#8F9EB5] bg-[#121B2C] rounded-[4px]">
             Completed games will be archived here.
           </div>
         ) : (
@@ -6853,11 +6853,11 @@ function HistoryPanel() {
               className="w-full flex items-center justify-between p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#243452] border border-[#1E2B44] text-left"
             >
               <div className="min-w-0">
-                <div className="text-[13px] font-bold text-white truncate">{g.opponent}</div>
-                <div className="text-[11px] text-[#8F9EB5] truncate">{g.opening} · {g.timeControl}</div>
+                <div className="text-[15px] font-bold text-white truncate">{g.opponent}</div>
+                <div className="text-[13px] text-[#8F9EB5] truncate">{g.opening} · {g.timeControl}</div>
               </div>
               <span
-                className={`px-2 py-0.5 rounded-[3px] text-[11px] font-bold shrink-0 ${
+                className={`px-2 py-0.5 rounded-[3px] text-[13px] font-bold shrink-0 ${
                   g.userOutcome === 'win' ? 'bg-white/15 text-white' : g.userOutcome === 'loss' ? 'bg-[#C94A4A]/20 text-white' : 'bg-[#243452] text-white/90'
                 }`}
               >
@@ -6945,15 +6945,15 @@ function ExportShareModal() {
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowExportModal(false)}>
       <div className="w-full max-w-md bg-[#172135] border border-[#2B3C59] rounded-[6px] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#26354F]">
-          <span className="font-bold text-white text-[15px]">Share & Export</span>
+          <span className="font-bold text-white text-[17px]">Share & Export</span>
           <button type="button" onClick={() => setShowExportModal(false)} className="text-[#8F9EB5] hover:text-white">
-            <X className="w-5 h-5" />
+            <X className="w-6 h-6" />
           </button>
         </div>
 
         <div className="grid grid-cols-3 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
           {[{ id: 'png', label: 'Board PNG' }, { id: 'pgn', label: 'PGN / FEN' }, { id: 'import', label: 'Import' }].map((t) => (
-            <TapButton key={t.id} onClick={() => setTab(t.id)} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${tab === t.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
+            <TapButton key={t.id} onClick={() => setTab(t.id)} className={`py-1.5 rounded-[4px] text-[14px] font-semibold ${tab === t.id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
               {t.label}
             </TapButton>
           ))}
@@ -6973,26 +6973,26 @@ function ExportShareModal() {
                   a.click();
                   showToast('PNG downloaded');
                 }}
-                className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] flex items-center justify-center gap-2 text-[13px]"
+                className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] flex items-center justify-center gap-2 text-[15px]"
               >
-                <Download className="w-4 h-4" /> Download 1200×1200 PNG
+                <Download className="w-[19px] h-[19px]" /> Download 1200×1200 PNG
               </TapButton>
             </>
           )}
 
           {tab === 'pgn' && (
             <>
-              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[11px] font-mono text-white/90" />
+              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[13px] font-mono text-white/90" />
               <div className="grid grid-cols-2 gap-2">
                 <TapButton
                   onClick={() => { navigator.clipboard?.writeText(fullPgn); showToast('PGN copied'); }}
-                  className="py-2 bg-white text-[#111928] font-bold rounded-[4px] text-[12px]"
+                  className="py-2 bg-white text-[#111928] font-bold rounded-[4px] text-[14px]"
                 >
                   Copy PGN
                 </TapButton>
                 <TapButton
                   onClick={() => { navigator.clipboard?.writeText(chessAtPly.fen()); showToast('FEN copied'); }}
-                  className="py-2 bg-[#243452] text-white font-semibold rounded-[4px] text-[12px]"
+                  className="py-2 bg-[#243452] text-white font-semibold rounded-[4px] text-[14px]"
                 >
                   Copy FEN
                 </TapButton>
@@ -7007,13 +7007,13 @@ function ExportShareModal() {
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="Paste a FEN or PGN string here..."
                 rows={5}
-                className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[12px] font-mono text-white"
+                className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[14px] font-mono text-white"
               />
               <TapButton
                 onClick={() => {
                   if (importPgnOrFen(importText)) setShowExportModal(false);
                 }}
-                className="w-full py-2.5 bg-white text-[#111928] font-bold rounded-[4px] text-[13px]"
+                className="w-full py-2.5 bg-white text-[#111928] font-bold rounded-[4px] text-[15px]"
               >
                 Load into Analysis
               </TapButton>
@@ -7055,15 +7055,15 @@ function SlideOutDrawer() {
             <span className="tracking-[0.14em]">VERITAS</span>
           </div>
           <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]">
-            <X className="w-5 h-5" />
+            <X className="w-6 h-6" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
-          <TapButton onClick={() => setDrawerTab('menu')} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${drawerTab === 'menu' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
+          <TapButton onClick={() => setDrawerTab('menu')} className={`py-1.5 rounded-[4px] text-[14px] font-semibold ${drawerTab === 'menu' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
             Menu
           </TapButton>
-          <TapButton onClick={() => setDrawerTab('customize')} className={`py-1.5 rounded-[4px] text-[12px] font-semibold ${drawerTab === 'customize' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
+          <TapButton onClick={() => setDrawerTab('customize')} className={`py-1.5 rounded-[4px] text-[14px] font-semibold ${drawerTab === 'customize' ? 'bg-[#243452] text-white' : 'text-[#8F9EB5]'}`}>
             Customize
           </TapButton>
         </div>
@@ -7083,7 +7083,7 @@ function SlideOutDrawer() {
                   <TapButton
                     key={item.id}
                     onClick={() => { setActiveTab(item.id); setDrawerOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold ${
                       activeTab === item.id ? 'bg-[#243452] text-white' : 'text-white/90 hover:bg-[#111928]'
                     }`}
                   >
@@ -7094,61 +7094,61 @@ function SlideOutDrawer() {
               })}
               <TapButton
                 onClick={() => { setActiveTab('play'); setPlaySubTab('tournament'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
-                <Trophy className="w-4 h-4 text-white" />
+                <Trophy className="w-[19px] h-[19px] text-white" />
                 Tournaments
               </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
-                <BookOpen className="w-4 h-4 text-white" />
+                <BookOpen className="w-[19px] h-[19px] text-white" />
                 Interactive Lessons
               </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
-                <Award className="w-4 h-4 text-white" />
+                <Award className="w-[19px] h-[19px] text-white" />
                 Solo Chess
               </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('coords'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
-                <Crosshair className="w-4 h-4 text-white" />
+                <Crosshair className="w-[19px] h-[19px] text-white" />
                 Coordinate Vision
               </TapButton>
               <TapButton
                 onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('editor'); setDrawerOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
-                <Edit3 className="w-4 h-4 text-white" />
+                <Edit3 className="w-[19px] h-[19px] text-white" />
                 Board Editor
               </TapButton>
               <TapButton
                 onClick={() => updateSetting('uiTheme', settings.uiTheme === 'light' ? 'dark' : 'light')}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[14px] font-semibold text-white/90 hover:bg-[#111928]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[16px] font-semibold text-white/90 hover:bg-[#111928]"
               >
                 <span className="flex items-center gap-3">
-                  <Sliders className="w-4 h-4 text-white" />
+                  <Sliders className="w-[19px] h-[19px] text-white" />
                   {settings.uiTheme === 'light' ? 'Dark Slate UI' : 'Light Ivory UI'}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] text-white uppercase">
+                <span className="text-[12px] px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] text-white uppercase">
                   {settings.uiTheme === 'light' ? 'Light' : 'Dark'}
                 </span>
               </TapButton>
               {installPrompt && (
                 <TapButton
                   onClick={() => { promptInstall(); setDrawerOpen(false); }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-bold bg-white text-[#111928] mt-2"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[16px] font-bold bg-white text-[#111928] mt-2"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-[19px] h-[19px]" />
                   Install VERITAS App
                 </TapButton>
               )}
-              <div className="mt-3 px-3 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between text-[11px]">
+              <div className="mt-3 px-3 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between text-[13px]">
                 <span className="text-[#8F9EB5]">Connection</span>
                 <span className={isOnline ? 'text-white font-semibold' : 'text-white font-semibold'}>
                   {isOnline ? 'Online · Offline Ready' : 'Offline Mode'}
@@ -7158,13 +7158,13 @@ function SlideOutDrawer() {
           ) : (
             <div>
               <div className="relative mb-2.5">
-                <Search className="w-3.5 h-3.5 text-[#8F9EB5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-[17px] h-[17px] text-[#8F9EB5] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={settingsQuery}
                   onChange={(e) => setSettingsQuery(e.target.value)}
                   placeholder="Search settings..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px] text-white placeholder-[#8F9EB5] focus:outline-none focus:border-white"
+                  className="w-full pl-8 pr-7 py-1.5 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[14px] text-white placeholder-[#8F9EB5] focus:outline-none focus:border-white"
                 />
                 {settingsQuery && (
                   <button
@@ -7173,7 +7173,7 @@ function SlideOutDrawer() {
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8F9EB5] hover:text-white"
                     aria-label="Clear settings search"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-[17px] h-[17px]" />
                   </button>
                 )}
               </div>
@@ -7187,7 +7187,7 @@ function SlideOutDrawer() {
                         <TapButton
                           key={th.id}
                           onClick={() => updateSetting('boardThemeId', th.id)}
-                          className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[11px] font-semibold ${
+                          className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[13px] font-semibold ${
                             settings.boardThemeId === th.id ? 'bg-[#26354F] border-white text-white' : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5]'
                           }`}
                         >
@@ -7203,7 +7203,7 @@ function SlideOutDrawer() {
                         <TapButton
                           key={ps}
                           onClick={() => updateSetting('pieceSetId', ps)}
-                          className={`py-1.5 rounded-[3px] text-[11px] font-semibold capitalize ${
+                          className={`py-1.5 rounded-[3px] text-[13px] font-semibold capitalize ${
                             settings.pieceSetId === ps ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
                           }`}
                         >
@@ -7214,7 +7214,7 @@ function SlideOutDrawer() {
                   )}
                   {matchesSetting('coordinates inside outside off') && (
                     <div>
-                      <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">Board Coordinates</div>
+                      <div className="text-[13px] text-[#8F9EB5] font-semibold mb-1">Board Coordinates</div>
                       <div className="grid grid-cols-3 gap-1">
                         {[['inside', 'Inside'], ['outside', 'Outside'], ['off', 'Off']].map(([val, lbl]) => (
                           <TapButton
@@ -7223,7 +7223,7 @@ function SlideOutDrawer() {
                               updateSetting('coordPosition', val);
                               updateSetting('showCoordinates', val !== 'off');
                             }}
-                            className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                            className={`py-1 rounded-[3px] text-[13px] font-semibold ${
                               coordPos === val ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
                             }`}
                           >
@@ -7257,13 +7257,13 @@ function SlideOutDrawer() {
                 <div className="space-y-2 pt-1">
                   {matchesSetting('animation speed') && (
                     <>
-                      <div className="text-[11px] text-[#8F9EB5] font-semibold">Piece Animation Speed</div>
+                      <div className="text-[13px] text-[#8F9EB5] font-semibold">Piece Animation Speed</div>
                       <div className="grid grid-cols-4 gap-1">
                         {Object.values(ANIM_SPEEDS).map((sp) => (
                           <TapButton
                             key={sp.id}
                             onClick={() => updateSetting('animSpeedId', sp.id)}
-                            className={`py-1 rounded-[3px] text-[11px] font-semibold ${
+                            className={`py-1 rounded-[3px] text-[13px] font-semibold ${
                               settings.animSpeedId === sp.id ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
                             }`}
                           >
@@ -7328,13 +7328,13 @@ function SlideOutDrawer() {
                 <div className="space-y-2.5 pt-1">
                   {matchesSetting('interface theme light dark ui') && (
                     <div>
-                      <div className="text-[11px] text-[#8F9EB5] font-semibold mb-1">App Appearance</div>
+                      <div className="text-[13px] text-[#8F9EB5] font-semibold mb-1">App Appearance</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[['dark', 'Dark Slate'], ['light', 'Light Ivory']].map(([val, lbl]) => (
                           <TapButton
                             key={val}
                             onClick={() => updateSetting('uiTheme', val)}
-                            className={`py-1.5 rounded-[3px] text-[11px] font-semibold ${
+                            className={`py-1.5 rounded-[3px] text-[13px] font-semibold ${
                               (settings.uiTheme || 'dark') === val ? 'bg-[#243452] text-white border border-white' : 'bg-[#121B2C] text-[#8F9EB5]'
                             }`}
                           >
@@ -7359,7 +7359,7 @@ function SlideOutDrawer() {
                   )}
                   {matchesSetting('volume') && (
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#8F9EB5] mb-1">
+                      <div className="flex justify-between text-[13px] text-[#8F9EB5] mb-1">
                         <span>Volume</span>
                         <span>{Math.round(settings.soundVolume * 100)}%</span>
                       </div>
@@ -7380,7 +7380,7 @@ function SlideOutDrawer() {
                         <TapButton
                           key={st}
                           onClick={() => { updateSetting('soundTheme', st); soundEngine.play('move'); }}
-                          className={`py-1 rounded-[3px] text-[11px] font-semibold capitalize ${
+                          className={`py-1 rounded-[3px] text-[13px] font-semibold capitalize ${
                             settings.soundTheme === st ? 'bg-[#243452] text-white' : 'bg-[#121B2C] text-[#8F9EB5]'
                           }`}
                         >
@@ -7412,7 +7412,7 @@ function SlideOutDrawer() {
               )}
 
               <DrawerAccordion title="Keyboard Shortcuts">
-                <div className="space-y-1.5 pt-1 text-[11px] text-white/90">
+                <div className="space-y-1.5 pt-1 text-[13px] text-white/90">
                   {[
                     ['F', 'Flip Board'],
                     ['Z', 'Toggle Zen Mode'],
@@ -7424,7 +7424,7 @@ function SlideOutDrawer() {
                   ].map(([k, desc]) => (
                     <div key={k} className="flex items-center justify-between">
                       <span className="text-[#8F9EB5]">{desc}</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] font-mono text-[10px] text-white">{k}</kbd>
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] font-mono text-[12px] text-white">{k}</kbd>
                     </div>
                   ))}
                 </div>
@@ -7432,7 +7432,7 @@ function SlideOutDrawer() {
 
               <DrawerAccordion title="Data & Reset">
                 <div className="pt-1">
-                  <TapButton onClick={resetAllData} className="w-full py-2 bg-[#8f2d26] hover:bg-[#a6342c] text-white rounded-[4px] text-[12px] font-semibold">
+                  <TapButton onClick={resetAllData} className="w-full py-2 bg-[#8f2d26] hover:bg-[#a6342c] text-white rounded-[4px] text-[14px] font-semibold">
                     Reset Settings, History & Ratings
                   </TapButton>
                 </div>
@@ -7500,25 +7500,25 @@ function StatsPage() {
       {/* Header Summary Card */}
       <div className="bg-[#172135] border border-[#26354F] rounded-[6px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] uppercase tracking-wider font-bold text-white">Performance Hub</div>
+          <div className="text-[13px] uppercase tracking-wider font-bold text-white">Performance Hub</div>
           <h1 className="text-[20px] font-bold text-white tracking-tight">Ratings, Gauntlet & Milestones</h1>
-          <p className="text-[12px] text-[#8F9EB5] mt-0.5">
+          <p className="text-[14px] text-[#8F9EB5] mt-0.5">
             {totalGames} saved {totalGames === 1 ? 'game' : 'games'} · {wins}W / {draws}D / {losses}L ({winPct}% win rate) · {botsDefeated}/{BOTS.length} bots defeated
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <TapButton
             onClick={launchDailyPuzzle}
-            className="px-3 py-2 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[12px] font-semibold flex items-center gap-1.5"
+            className="px-3 py-2 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[14px] font-semibold flex items-center gap-1.5"
           >
-            <Calendar className="w-3.5 h-3.5 text-white" />
+            <Calendar className="w-[17px] h-[17px] text-white" />
             {dailySolvedToday ? 'Daily Solved ✓' : 'Daily Puzzle'}
           </TapButton>
           <TapButton
             onClick={() => { setActiveTab('play'); }}
-            className="px-3.5 py-2 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[12px] font-bold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[14px] font-bold flex items-center gap-1.5"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="w-[17px] h-[17px] fill-current" />
             Play Now
           </TapButton>
         </div>
@@ -7528,7 +7528,7 @@ function StatsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
         <div className="md:col-span-2 bg-[#172135] border border-[#26354F] rounded-[5px] p-3 flex flex-col justify-between gap-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider font-bold text-[#8F9EB5]">Quick Launch</span>
+            <span className="text-[13px] uppercase tracking-wider font-bold text-[#8F9EB5]">Quick Launch</span>
             {lastGame && (
               <button
                 type="button"
@@ -7539,7 +7539,7 @@ function StatsPage() {
                     setTimeout(() => runGameReview(), 120);
                   }
                 }}
-                className="text-[11px] font-semibold text-white hover:underline truncate max-w-[240px]"
+                className="text-[13px] font-semibold text-white hover:underline truncate max-w-[240px]"
               >
                 Review Last: vs {lastGame.opponent} ({lastGame.result}) →
               </button>
@@ -7556,8 +7556,8 @@ function StatsPage() {
                 }}
                 className="py-2 px-2 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] hover:border-white/60 text-center"
               >
-                <div className="text-[13px] font-bold text-white tabular-nums">{tc.label}</div>
-                <div className="text-[10px] text-[#8F9EB5] capitalize">{tc.category}</div>
+                <div className="text-[15px] font-bold text-white tabular-nums">{tc.label}</div>
+                <div className="text-[12px] text-[#8F9EB5] capitalize">{tc.category}</div>
               </TapButton>
             ))}
           </div>
@@ -7565,17 +7565,17 @@ function StatsPage() {
 
         <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider font-bold text-[#8F9EB5]">This Week</span>
-            <span className="text-[11px] font-bold text-white tabular-nums">
+            <span className="text-[13px] uppercase tracking-wider font-bold text-[#8F9EB5]">This Week</span>
+            <span className="text-[13px] font-bold text-white tabular-nums">
               {weekDays.filter((d) => d.active).length}/7 active
             </span>
           </div>
           <div className="grid grid-cols-7 gap-1">
             {weekDays.map((d, idx) => (
               <div key={idx} className="flex flex-col items-center gap-1">
-                <span className={`text-[10px] font-bold ${d.isToday ? 'text-white' : 'text-[#8F9EB5]'}`}>{d.lbl}</span>
+                <span className={`text-[12px] font-bold ${d.isToday ? 'text-white' : 'text-[#8F9EB5]'}`}>{d.lbl}</span>
                 <div
-                  className={`w-6 h-6 rounded-[4px] flex items-center justify-center border text-[11px] font-bold ${
+                  className={`w-6 h-6 rounded-[4px] flex items-center justify-center border text-[13px] font-bold ${
                     d.active
                       ? 'bg-white border-white text-[#111928]'
                       : d.isToday
@@ -7594,24 +7594,24 @@ function StatsPage() {
       {/* 2026 Career Recap */}
       <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
-          <div className="text-[10px] uppercase tracking-wider font-bold text-white">2026 Career Recap</div>
-          <div className="text-[14px] font-bold text-white">
+          <div className="text-[12px] uppercase tracking-wider font-bold text-white">2026 Career Recap</div>
+          <div className="text-[16px] font-bold text-white">
             Favorite Opening: <span className="text-white">{favoriteOpening}</span>
           </div>
-          <div className="text-[11px] text-[#8F9EB5]">
+          <div className="text-[13px] text-[#8F9EB5]">
             Lessons: {lessonsDone.length}/{LESSONS.length} · Solo Chess: {soloSolvedIds.length}/{SOLO_PUZZLES.length} · Coord Best: {coordBest} · Trophies: {tournamentTrophies.length}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <TapButton
             onClick={() => { setActiveTab('analyze'); setAnalyzeSubTab('openings'); setLibraryMode('lessons'); loadLessonStep(LESSONS[0].id, 0); }}
-            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[11px] font-semibold"
+            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[13px] font-semibold"
           >
             Open Lessons
           </TapButton>
           <TapButton
             onClick={() => { setActiveTab('puzzles'); setPuzzleSubTab('solo'); }}
-            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[11px] font-semibold"
+            className="px-3 py-1.5 rounded-[4px] bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-white text-[13px] font-semibold"
           >
             Solo Chess
           </TapButton>
@@ -7638,24 +7638,24 @@ function StatsPage() {
           return (
             <div key={key} className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
+                <span className="text-[13px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
                   <Icon className="w-3.5 h-3.5 text-white" />
                   {label}
                 </span>
                 {hist.length > 1 && delta !== 0 && (
-                  <span className={`text-[11px] font-bold tabular-nums ${delta > 0 ? 'text-white' : 'text-white'}`}>
+                  <span className={`text-[13px] font-bold tabular-nums ${delta > 0 ? 'text-white' : 'text-white'}`}>
                     {delta > 0 ? `+${delta}` : delta}
                   </span>
                 )}
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-[24px] font-extrabold text-white tabular-nums leading-none">{data.rating}</span>
-                <span className="text-[10px] text-[#8F9EB5] tabular-nums">Peak {peak}</span>
+                <span className="text-[12px] text-[#8F9EB5] tabular-nums">Peak {peak}</span>
               </div>
               <svg viewBox="0 0 100 32" className="w-full h-8 overflow-visible">
                 <polyline fill="none" stroke="#C8A96E" strokeWidth="1.8" points={linePts} />
               </svg>
-              <div className="text-[10px] text-[#8F9EB5]">{data.games || 0} rated {data.games === 1 ? 'session' : 'sessions'}</div>
+              <div className="text-[12px] text-[#8F9EB5]">{data.games || 0} rated {data.games === 1 ? 'session' : 'sessions'}</div>
             </div>
           );
         })}
@@ -7664,28 +7664,28 @@ function StatsPage() {
       {/* Training Milestones */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
-          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Daily Streak</div>
+          <div className="text-[12px] uppercase font-bold text-[#8F9EB5]">Daily Streak</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{dailyPuzzleState.streak}d</div>
-          <div className="text-[10px] text-[#8F9EB5]">Best {dailyPuzzleState.bestStreak || dailyPuzzleState.streak}d · Today: {dailyPuzzle.theme}</div>
+          <div className="text-[12px] text-[#8F9EB5]">Best {dailyPuzzleState.bestStreak || dailyPuzzleState.streak}d · Today: {dailyPuzzle.theme}</div>
         </div>
         <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
-          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">3-Min Rush Best</div>
+          <div className="text-[12px] uppercase font-bold text-[#8F9EB5]">3-Min Rush Best</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{rushBests.timed || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[10px] text-white font-semibold hover:underline">
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
             Play Rush →
           </button>
         </div>
         <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
-          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Survival Rush Best</div>
+          <div className="text-[12px] uppercase font-bold text-[#8F9EB5]">Survival Rush Best</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{rushBests.survival || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[10px] text-white font-semibold hover:underline">
+          <button type="button" onClick={() => { setPuzzleSubTab('rush'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
             Play Survival →
           </button>
         </div>
         <div className="bg-[#172135] border border-[#26354F] rounded-[5px] p-3">
-          <div className="text-[10px] uppercase font-bold text-[#8F9EB5]">Coords 30s Best</div>
+          <div className="text-[12px] uppercase font-bold text-[#8F9EB5]">Coords 30s Best</div>
           <div className="text-[20px] font-bold text-white tabular-nums mt-0.5">{coordBest || 0}</div>
-          <button type="button" onClick={() => { setPuzzleSubTab('coords'); setActiveTab('puzzles'); }} className="text-[10px] text-white font-semibold hover:underline">
+          <button type="button" onClick={() => { setPuzzleSubTab('coords'); setActiveTab('puzzles'); }} className="text-[12px] text-white font-semibold hover:underline">
             Train Coords →
           </button>
         </div>
@@ -7695,10 +7695,10 @@ function StatsPage() {
       <div className="bg-[#172135] border border-[#26354F] rounded-[6px] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-wider font-bold text-white">Bot Gauntlet</div>
-            <div className="text-[13px] text-white/90">Defeat each personality to complete the ladder</div>
+            <div className="text-[13px] uppercase tracking-wider font-bold text-white">Bot Gauntlet</div>
+            <div className="text-[15px] text-white/90">Defeat each personality to complete the ladder</div>
           </div>
-          <div className="px-2.5 py-1 rounded bg-[#121B2C] border border-[#26354F] text-[12px] font-bold text-white tabular-nums">
+          <div className="px-2.5 py-1 rounded bg-[#121B2C] border border-[#26354F] text-[14px] font-bold text-white tabular-nums">
             {botsDefeated} / {BOTS.length}
           </div>
         </div>
@@ -7721,22 +7721,22 @@ function StatsPage() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img src={bot.avatar} alt={bot.name} className="w-10 h-10 rounded-[4px] object-cover shrink-0 border border-[#26354F]" />
                     <div className="min-w-0">
-                      <div className="text-[13px] font-bold text-white flex items-center gap-1.5">
+                      <div className="text-[15px] font-bold text-white flex items-center gap-1.5">
                         <span>{bot.name}</span>
-                        <span className="text-[11px] font-mono text-[#8F9EB5]">{bot.elo}</span>
+                        <span className="text-[13px] font-mono text-[#8F9EB5]">{bot.elo}</span>
                       </div>
-                      <div className="text-[11px] text-[#8F9EB5]">{bot.style}</div>
+                      <div className="text-[13px] text-[#8F9EB5]">{bot.style}</div>
                     </div>
                   </div>
                   {defeated && (
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-white text-[10px] font-bold shrink-0">
+                    <span className="px-2 py-0.5 rounded bg-white/15 text-white text-[12px] font-bold shrink-0">
                       Defeated ✓
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#8F9EB5] leading-snug">{bot.description}</p>
+                <p className="text-[13px] text-[#8F9EB5] leading-snug">{bot.description}</p>
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#1E2B44]">
-                  <span className="text-[11px] text-[#8F9EB5] tabular-nums">
+                  <span className="text-[13px] text-[#8F9EB5] tabular-nums">
                     {botGames.length > 0 ? `${bw}W – ${bd}D – ${bl}L` : 'No games yet'}
                   </span>
                   <TapButton
@@ -7746,7 +7746,7 @@ function StatsPage() {
                       setActiveTab('play');
                       startNewGame({ mode: 'bot', bot });
                     }}
-                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[11px] font-semibold"
+                    className="px-2.5 py-1 rounded-[3px] bg-[#243452] hover:bg-[#2D4063] text-white text-[13px] font-semibold"
                   >
                     Challenge
                   </TapButton>
@@ -7791,7 +7791,7 @@ function TopNavbar() {
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0">
           <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 sm:w-7 sm:h-7 rounded-[5px] shrink-0" />
-          <span className="font-bold text-[14px] sm:text-[17px] tracking-[0.09em] sm:tracking-[0.14em] text-white truncate">VERITAS</span>
+          <span className="font-bold text-[16px] sm:text-[17px] tracking-[0.09em] sm:tracking-[0.14em] text-white truncate">VERITAS</span>
         </div>
 
         {/* Desktop Tabs */}
@@ -7804,7 +7804,7 @@ function TopNavbar() {
                 setActiveTab(item.id);
                 if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
               }}
-              className={`relative h-full px-3.5 text-[14px] font-semibold transition-colors ${
+              className={`relative h-full px-3.5 text-[16px] font-semibold transition-colors ${
                 activeTab === item.id ? 'text-white' : 'text-[#8F9EB5] hover:text-white'
               }`}
             >
@@ -7818,7 +7818,7 @@ function TopNavbar() {
       {/* Quick Actions */}
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         {!isOnline && (
-          <span className="px-2 py-0.5 rounded bg-[#243452] text-white text-[10px] font-bold">
+          <span className="px-2 py-0.5 rounded bg-[#243452] text-white text-[12px] font-bold">
             Offline
           </span>
         )}
@@ -7826,14 +7826,14 @@ function TopNavbar() {
           <TapButton
             onClick={promptInstall}
             title="Install App"
-            className="flex items-center gap-1 px-2 py-1.5 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[11px] font-bold"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-[17px] h-[17px]" />
             <span className="hidden sm:inline">Install</span>
           </TapButton>
         )}
-        <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white text-[12px] font-semibold">
-          <RotateCcw className="w-3.5 h-3.5" /> New
+        <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-white text-[14px] font-semibold">
+          <RotateCcw className="w-[17px] h-[17px]" /> New
         </TapButton>
         {settings.showTopBarExtras && (
           <>
@@ -7843,21 +7843,21 @@ function TopNavbar() {
               ariaLabel="Toggle board drawing"
               className={`p-1.5 sm:p-2 rounded-[4px] transition-colors ${drawMode ? 'bg-white text-[#111928]' : 'hover:bg-[#243452] text-white/90'}`}
             >
-              <PenTool className="w-4 h-4" />
+              <PenTool className="w-[19px] h-[19px]" />
             </TapButton>
             <TapButton onClick={() => setZenMode((z) => !z)} title="Zen Mode (Z)" ariaLabel="Toggle Zen mode" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-              {zenMode ? <Minimize2 className="w-4 h-4 text-white" /> : <Maximize2 className="w-4 h-4" />}
+              {zenMode ? <Minimize2 className="w-[19px] h-[19px] text-white" /> : <Maximize2 className="w-[19px] h-[19px]" />}
             </TapButton>
             <TapButton onClick={() => setShowExportModal(true)} title="Share & Export" ariaLabel="Share and export" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-[19px] h-[19px]" />
             </TapButton>
           </>
         )}
         <TapButton onClick={flipBoard} title="Flip Board (F)" ariaLabel="Flip board" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-          <FlipVertical2 className="w-4 h-4" />
+          <FlipVertical2 className="w-[19px] h-[19px]" />
         </TapButton>
         <TapButton onClick={() => updateSetting('soundEnabled', !settings.soundEnabled)} title="Toggle Sound" ariaLabel="Toggle sound" className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90">
-          {settings.soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-white" />}
+          {settings.soundEnabled ? <Volume2 className="w-[19px] h-[19px]" /> : <VolumeX className="w-[19px] h-[19px] text-white" />}
         </TapButton>
         <TapButton
           onClick={() => { setDrawerTab('customize'); setDrawerOpen(true); }}
@@ -7865,7 +7865,7 @@ function TopNavbar() {
           ariaLabel="Customize settings"
           className="p-1.5 sm:p-2 rounded-[4px] hover:bg-[#243452] text-white/90"
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="w-[19px] h-[19px]" />
         </TapButton>
       </div>
     </header>
@@ -7898,7 +7898,7 @@ function MobileBottomNav() {
               setActiveTab(item.id);
               if (item.id === 'puzzles') loadPuzzle(filteredPuzzles[0] || PUZZLES[0], false);
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[13px] font-semibold transition-colors ${
               active ? 'text-white' : 'text-[#8F9EB5]'
             }`}
           >
@@ -7949,13 +7949,13 @@ function GameOverModal() {
           aria-label="Close"
           className="absolute top-3 right-3 p-1 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white"
         >
-          <X className="w-4 h-4" />
+          <X className="w-[19px] h-[19px]" />
         </button>
 
         <div className="p-5 space-y-4 text-center">
           <div>
             <h2 className="text-[22px] font-bold text-white tracking-tight">{title}</h2>
-            <p className="text-[12px] text-[#8F9EB5] mt-0.5 uppercase tracking-wider font-semibold">{gameResult.reason}</p>
+            <p className="text-[14px] text-[#8F9EB5] mt-0.5 uppercase tracking-wider font-semibold">{gameResult.reason}</p>
           </div>
 
           {/* Match Scoreboard */}
@@ -7964,7 +7964,7 @@ function GameOverModal() {
               <div className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${gameResult.winner === 'w' ? 'bg-[#243452] border-white' : 'bg-[#172135] border-[#26354F]'}`}>
                 <ChessPieceSvg type="k" color="w" pieceSetId={settings.pieceSetId} className="w-6 h-6" />
               </div>
-              <span className="text-[12px] font-bold text-white truncate">{whiteName}</span>
+              <span className="text-[14px] font-bold text-white truncate">{whiteName}</span>
             </div>
 
             <div className="px-2.5 py-1 rounded bg-[#172135] border border-[#26354F] text-[16px] font-extrabold text-white tabular-nums shrink-0">
@@ -7972,7 +7972,7 @@ function GameOverModal() {
             </div>
 
             <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
-              <span className="text-[12px] font-bold text-white truncate">{blackName}</span>
+              <span className="text-[14px] font-bold text-white truncate">{blackName}</span>
               <div className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${gameResult.winner === 'b' ? 'bg-[#243452] border-white' : 'bg-[#172135] border-[#26354F]'}`}>
                 <ChessPieceSvg type="k" color="b" pieceSetId={settings.pieceSetId} className="w-6 h-6" />
               </div>
@@ -7982,19 +7982,19 @@ function GameOverModal() {
           {/* Compact Match Facts */}
           <div className="grid grid-cols-3 gap-1.5 text-center">
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
-              <div className="text-[14px] font-bold text-white tabular-nums mt-0.5">{moveCount}</div>
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
+              <div className="text-[16px] font-bold text-white tabular-nums mt-0.5">{moveCount}</div>
             </div>
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Opening</div>
-              <div className="text-[14px] font-bold text-white tabular-nums mt-0.5 truncate">{openingInfo?.eco || 'Std'}</div>
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">Opening</div>
+              <div className="text-[16px] font-bold text-white tabular-nums mt-0.5 truncate">{openingInfo?.eco || 'Std'}</div>
             </div>
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold capitalize">{cat}</div>
-              <div className="text-[14px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold capitalize">{cat}</div>
+              <div className="text-[16px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
                 <span className="text-white">{curRating ?? '—'}</span>
                 {lastRatingDelta != null && (
-                  <span className={`text-[11px] font-bold ${lastRatingDelta >= 0 ? 'text-white' : 'text-white'}`}>
+                  <span className={`text-[13px] font-bold ${lastRatingDelta >= 0 ? 'text-white' : 'text-white'}`}>
                     {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
                   </span>
                 )}
@@ -8003,11 +8003,11 @@ function GameOverModal() {
           </div>
 
           {lastTournamentNotice && (
-            <div className="p-2.5 rounded-[4px] bg-[#121B2C] border border-white/60 text-[12px] space-y-1.5">
+            <div className="p-2.5 rounded-[4px] bg-[#121B2C] border border-white/60 text-[14px] space-y-1.5">
               <div className="text-white font-bold">{lastTournamentNotice}</div>
               <TapButton
                 onClick={() => { setShowGameOverModal(false); setActiveTab('play'); setPlaySubTab('tournament'); }}
-                className="w-full py-1.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[3px] text-[11px]"
+                className="w-full py-1.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[3px] text-[13px]"
               >
                 Open Tournament Bracket
               </TapButton>
@@ -8015,7 +8015,7 @@ function GameOverModal() {
           )}
 
           {matchSeries.active && isBot && (
-            <div className="p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px]">
+            <div className="p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[14px]">
               <div className="text-white font-bold">
                 {matchSeries.userScore > matchSeries.length / 2
                   ? `Series Won (${matchSeries.userScore} – ${matchSeries.botScore})`
@@ -8029,21 +8029,21 @@ function GameOverModal() {
           <div className="grid grid-cols-2 gap-2">
             <TapButton
               onClick={() => { setShowGameOverModal(false); runGameReview(); }}
-              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[13px]"
+              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[15px]"
             >
               Game Review
             </TapButton>
             {matchSeries.active && isBot && matchSeries.userScore <= matchSeries.length / 2 && matchSeries.botScore <= matchSeries.length / 2 ? (
               <TapButton
                 onClick={() => startNewGame({ keepSeries: true })}
-                className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[13px]"
+                className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[15px]"
               >
                 Next Match Game
               </TapButton>
             ) : (
               <TapButton
                 onClick={() => startNewGame()}
-                className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[13px]"
+                className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[15px]"
               >
                 Rematch
               </TapButton>
@@ -8053,7 +8053,7 @@ function GameOverModal() {
           <button
             type="button"
             onClick={() => setShowGameOverModal(false)}
-            className="text-[11px] font-semibold text-[#8F9EB5] hover:text-white"
+            className="text-[13px] font-semibold text-[#8F9EB5] hover:text-white"
           >
             View Final Board
           </button>
@@ -8086,38 +8086,38 @@ function PuzzleSolvedModal() {
           aria-label="Close"
           className="absolute top-3 right-3 p-1 rounded hover:bg-[#243452] text-[#8F9EB5] hover:text-white"
         >
-          <X className="w-4 h-4" />
+          <X className="w-[19px] h-[19px]" />
         </button>
 
         <div className="p-5 space-y-4 text-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/10 border border-white/40 text-white text-[10px] font-bold uppercase tracking-wider mb-1.5">
-              <Check className="w-3 h-3" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/10 border border-white/40 text-white text-[12px] font-bold uppercase tracking-wider mb-1.5">
+              <Check className="w-4 h-4" />
               {isDaily ? 'Daily Puzzle Solved' : 'Tactic Solved'}
             </div>
             <h2 className="text-[20px] font-bold text-white tracking-tight">{curPuzzle.title}</h2>
-            <p className="text-[12px] text-[#8F9EB5] mt-0.5">{curPuzzle.theme} · Rated {curPuzzle.rating}</p>
+            <p className="text-[14px] text-[#8F9EB5] mt-0.5">{curPuzzle.theme} · Rated {curPuzzle.rating}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5 text-center">
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Rating</div>
-              <div className="text-[14px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">Rating</div>
+              <div className="text-[16px] font-bold tabular-nums mt-0.5 flex items-center justify-center gap-1">
                 <span className="text-white">{ratings.puzzle.rating}</span>
                 {puzzleDelta != null && (
-                  <span className={`text-[11px] font-bold ${puzzleDelta >= 0 ? 'text-white' : 'text-white'}`}>
+                  <span className={`text-[13px] font-bold ${puzzleDelta >= 0 ? 'text-white' : 'text-white'}`}>
                     {puzzleDelta >= 0 ? `+${puzzleDelta}` : puzzleDelta}
                   </span>
                 )}
               </div>
             </div>
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
-              <div className="text-[14px] font-bold text-white tabular-nums mt-0.5">{moveCount}</div>
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">Moves</div>
+              <div className="text-[16px] font-bold text-white tabular-nums mt-0.5">{moveCount}</div>
             </div>
             <div className="bg-[#121B2C] border border-[#26354F] rounded-[4px] py-2 px-1.5">
-              <div className="text-[10px] uppercase text-[#8F9EB5] font-semibold">{isDaily ? 'Streak' : 'Motif'}</div>
-              <div className="text-[14px] font-bold text-white tabular-nums mt-0.5 truncate">
+              <div className="text-[12px] uppercase text-[#8F9EB5] font-semibold">{isDaily ? 'Streak' : 'Motif'}</div>
+              <div className="text-[16px] font-bold text-white tabular-nums mt-0.5 truncate">
                 {isDaily ? `${dailyPuzzleState.streak}d` : curPuzzle.theme.split(' ')[0]}
               </div>
             </div>
@@ -8131,7 +8131,7 @@ function PuzzleSolvedModal() {
                 setActiveTab('analyze');
                 setAnalyzeSubTab('analysis');
               }}
-              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[13px]"
+              className="py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-semibold rounded-[4px] text-[15px]"
             >
               Analyze
             </TapButton>
@@ -8142,7 +8142,7 @@ function PuzzleSolvedModal() {
                 loadPuzzle(filteredPuzzles[next], false);
                 setShowPuzzleSolvedModal(false);
               }}
-              className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[13px]"
+              className="py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[4px] text-[15px]"
             >
               Next Puzzle
             </TapButton>
@@ -8151,7 +8151,7 @@ function PuzzleSolvedModal() {
           <button
             type="button"
             onClick={() => setShowPuzzleSolvedModal(false)}
-            className="text-[11px] font-semibold text-[#8F9EB5] hover:text-white"
+            className="text-[13px] font-semibold text-[#8F9EB5] hover:text-white"
           >
             View Board
           </button>
@@ -8190,8 +8190,8 @@ function ChessPlatformShell() {
             <div className="mt-2 px-2.5 py-1.5 rounded-[5px] bg-[#172135] border border-[#26354F] flex items-center justify-between gap-2">
               {drawMode ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-white flex items-center gap-1">
-                    <PenTool className="w-3 h-3" /> Draw
+                  <span className="text-[13px] font-bold text-white flex items-center gap-1">
+                    <PenTool className="w-4 h-4" /> Draw
                   </span>
                   <div className="flex items-center gap-1.5">
                     {DRAW_COLORS.map((c) => (
@@ -8209,7 +8209,7 @@ function ChessPlatformShell() {
                   </div>
                 </div>
               ) : (
-                <span className="text-[11px] text-[#8F9EB5]">
+                <span className="text-[13px] text-[#8F9EB5]">
                   {userArrows.length} arrow{userArrows.length === 1 ? '' : 's'} · {userHighlights.length} highlight{userHighlights.length === 1 ? '' : 's'}
                 </span>
               )}
@@ -8217,7 +8217,7 @@ function ChessPlatformShell() {
                 {(userArrows.length > 0 || userHighlights.length > 0) && (
                   <TapButton
                     onClick={clearAnnotations}
-                    className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[11px] font-semibold"
+                    className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[13px] font-semibold"
                   >
                     Clear
                   </TapButton>
@@ -8225,7 +8225,7 @@ function ChessPlatformShell() {
                 {drawMode && (
                   <TapButton
                     onClick={() => setDrawMode(false)}
-                    className="px-2.5 py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold"
                   >
                     Done
                   </TapButton>
@@ -8236,8 +8236,8 @@ function ChessPlatformShell() {
           {coachWarning && (
             <div className="mt-2 p-2 rounded-[5px] bg-[#172135] border border-white flex items-center justify-between gap-2 shadow-lg">
               <div className="flex items-center gap-2 min-w-0 pl-1">
-                <Lightbulb className="w-4 h-4 text-white shrink-0" />
-                <div className="text-[12px] text-white truncate">
+                <Lightbulb className="w-[19px] h-[19px] text-white shrink-0" />
+                <div className="text-[14px] text-white truncate">
                   <span className="font-bold text-white">Coach:</span>{' '}
                   <span className="font-mono font-bold">{coachWarning.playedSan}</span> drops{' '}
                   <span className="font-mono text-white">−{(coachWarning.swingCp / 100).toFixed(1)}</span> · Best:{' '}
@@ -8247,7 +8247,7 @@ function ChessPlatformShell() {
               <div className="flex items-center gap-1.5 shrink-0">
                 <TapButton
                   onClick={() => setHintArrow({ from: coachWarning.bestFrom, to: coachWarning.bestTo, color: '#3b82f6' })}
-                  className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[11px] font-semibold"
+                  className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[13px] font-semibold"
                 >
                   Show
                 </TapButton>
@@ -8256,9 +8256,9 @@ function ChessPlatformShell() {
                     handleTakeback();
                     setHintArrow({ from: coachWarning.bestFrom, to: coachWarning.bestTo, color: '#C8A96E' });
                   }}
-                  className="px-2.5 py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[11px] font-bold flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[13px] font-bold flex items-center gap-1"
                 >
-                  <Undo2 className="w-3 h-3" />
+                  <Undo2 className="w-4 h-4" />
                   Takeback
                 </TapButton>
                 <button
@@ -8267,29 +8267,29 @@ function ChessPlatformShell() {
                   className="p-1 text-[#8F9EB5] hover:text-white"
                   aria-label="Dismiss coach warning"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-[17px] h-[17px]" />
                 </button>
               </div>
             </div>
           )}
           {pendingMove && (
             <div className="mt-2 p-2 rounded-[5px] bg-[#172135] border border-white flex items-center justify-between gap-2 shadow-lg">
-              <div className="text-[12px] font-semibold text-white pl-1">
+              <div className="text-[14px] font-semibold text-white pl-1">
                 Confirm move <span className="font-mono font-bold text-white">{pendingMove.san}</span>?
               </div>
               <div className="flex items-center gap-1.5">
                 <TapButton
                   onClick={cancelPendingMove}
-                  className="px-3 py-1.5 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[12px] font-semibold flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-white/90 text-[14px] font-semibold flex items-center gap-1"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-[17px] h-[17px]" />
                   Cancel
                 </TapButton>
                 <TapButton
                   onClick={confirmPendingMove}
-                  className="px-3.5 py-1.5 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[12px] font-bold flex items-center gap-1"
+                  className="px-3.5 py-1.5 rounded-[4px] bg-white hover:bg-[#E8ECF4] text-[#111928] text-[14px] font-bold flex items-center gap-1"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-[17px] h-[17px]" />
                   Confirm
                 </TapButton>
               </div>
@@ -8330,7 +8330,7 @@ function ChessPlatformShell() {
       <ExportShareModal />
 
       {toastMsg && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-[#121B2C] border border-white text-white px-4 py-2 rounded-[4px] text-[13px] font-semibold shadow-xl">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-[#121B2C] border border-white text-white px-4 py-2 rounded-[4px] text-[15px] font-semibold shadow-xl">
           {toastMsg}
         </div>
       )}
