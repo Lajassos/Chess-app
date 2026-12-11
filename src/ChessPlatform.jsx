@@ -2004,10 +2004,10 @@ function MatteToggle({ label, checked, onChange }) {
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative w-10 h-5 rounded-full transition-colors duration-300 ${checked ? 'bg-white' : 'bg-[#464440]'}`}
+        className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${checked ? 'bg-white' : 'bg-[#243452]'}`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#f2f1ed] transition-transform duration-300 ease-out ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform duration-200 ease-out ${checked ? 'translate-x-5 bg-[#111928]' : 'translate-x-0 bg-white'}`}
         />
       </button>
     </div>
@@ -4573,7 +4573,7 @@ function EvalBar() {
       : (Math.abs(evalScore) / 100).toFixed(1);
 
   return (
-    <div className="w-6 shrink-0 rounded-[3px] overflow-hidden bg-[#121B2C] border border-[#3a3834] flex flex-col relative select-none">
+    <div className="w-6 shrink-0 rounded-[3px] overflow-hidden bg-[#121B2C] border border-[#26354F] flex flex-col relative select-none">
       <div
         className="w-full transition-all duration-700 ease-out"
         style={{
@@ -4590,7 +4590,7 @@ function EvalBar() {
           (evalScore >= 0) === topIsWhite ? 'top-1.5 text-[#172135]' : 'bottom-1.5 text-[#172135]'
         }`}
         style={{
-          color: (evalScore >= 0 && !topIsWhite) || (evalScore < 0 && topIsWhite) ? '#172135' : '#F3F1E7',
+          color: (evalScore >= 0 && !topIsWhite) || (evalScore < 0 && topIsWhite) ? '#172135' : '#FFFFFF',
         }}
       >
         {label}
@@ -4628,7 +4628,7 @@ function PlayerBar({ side }) {
               ({isBotSide ? selectedBot.elo : userRating})
             </span>
             {isBotSide && botThinking && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded-[3px] border border-[#3a3834]">
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#8F9EB5] bg-[#172135] px-2 py-0.5 rounded-[3px] border border-[#26354F]">
                 {botThinkLabel}
                 <span className="inline-flex gap-0.5 ml-0.5">
                   <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
@@ -4657,7 +4657,7 @@ function PlayerBar({ side }) {
             isLow && isTurn
               ? 'bg-[#8f2d26] text-white border-[#b83e35]'
               : isTurn
-              ? 'bg-[#F3F1E7] text-[#121B2C] border-[#F3F1E7]'
+              ? 'bg-white text-[#121B2C] border-white'
               : 'bg-[#172135] text-[#8F9EB5] border-[#26354F]'
           }`}
         >
@@ -4742,11 +4742,11 @@ function MoveListAndSanInput() {
       )}
       <div className="max-h-[190px] overflow-y-auto bg-[#121B2C] px-2 py-1.5 text-[13px] font-medium">
         {pairs.length === 0 ? (
-          <div className="py-6 text-center text-[#7d7a75] text-[12px]">Moves will appear here</div>
+          <div className="py-6 text-center text-[#8F9EB5] text-[12px]">Moves will appear here</div>
         ) : (
           pairs.map((row) => (
             <div key={row.num} className="grid grid-cols-[32px_1fr_1fr] items-center py-0.5 rounded hover:bg-[#1B273D]">
-              <span className="text-[#7d7a75] text-[12px] tabular-nums pl-1">{row.num}.</span>
+              <span className="text-[#8F9EB5] text-[12px] tabular-nums pl-1">{row.num}.</span>
               <button
                 type="button"
                 onClick={() => setViewPly(row.wPly)}
@@ -4775,16 +4775,16 @@ function MoveListAndSanInput() {
       {/* History Scrub Controls */}
       <div className="flex items-center justify-between bg-[#172135] px-2 py-1.5 border-t border-[#26354F]">
         <div className="flex items-center gap-1">
-          <TapButton onClick={() => setViewPly(0)} className="p-1.5 rounded hover:bg-[#243452] text-[#b5b2ac]" ariaLabel="First move">
+          <TapButton onClick={() => setViewPly(0)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="First move">
             <ChevronsLeft className="w-4 h-4" />
           </TapButton>
-          <TapButton onClick={() => setViewPly((p) => Math.max(0, p - 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#b5b2ac]" ariaLabel="Previous move">
+          <TapButton onClick={() => setViewPly((p) => Math.max(0, p - 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Previous move">
             <ChevronLeft className="w-4 h-4" />
           </TapButton>
-          <TapButton onClick={() => setViewPly((p) => Math.min(history.length, p + 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#b5b2ac]" ariaLabel="Next move">
+          <TapButton onClick={() => setViewPly((p) => Math.min(history.length, p + 1))} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Next move">
             <ChevronRight className="w-4 h-4" />
           </TapButton>
-          <TapButton onClick={() => setViewPly(history.length)} className="p-1.5 rounded hover:bg-[#243452] text-[#b5b2ac]" ariaLabel="Latest move">
+          <TapButton onClick={() => setViewPly(history.length)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]" ariaLabel="Latest move">
             <ChevronsRight className="w-4 h-4" />
           </TapButton>
         </div>
@@ -4798,7 +4798,7 @@ function MoveListAndSanInput() {
             onChange={(e) => setSanValue(e.target.value)}
             placeholder="Type move (e.g. Nf3)"
             aria-label="Keyboard algebraic move input"
-            className={`w-[132px] bg-[#1e1c1a] text-[12px] text-white placeholder-[#73706b] px-2 py-1 rounded-[3px] border transition-colors ${
+            className={`w-[132px] bg-[#111928] text-[12px] text-white placeholder-[#8F9EB5] px-2 py-1 rounded-[3px] border transition-colors ${
               sanError ? 'border-[#C94A4A] animate-shake' : isSanValid ? 'border-white' : 'border-[#243452]'
             }`}
           />
@@ -4972,12 +4972,12 @@ function PlayPanel() {
                             {bot.name}
                             <span className="text-[11px] font-normal text-[#8F9EB5] tabular-nums">{bot.elo}</span>
                             {isDefeated && (
-                              <span className="px-1 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/40 text-white text-[9px] font-bold">
+                              <span className="px-1 py-0.2 rounded bg-white/15 border border-white/40 text-white text-[9px] font-bold">
                                 ✓
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#8d8a85] truncate">{tierLabel} · {bot.style}</div>
+                          <div className="text-[11px] text-[#8F9EB5] truncate">{tierLabel} · {bot.style}</div>
                         </div>
                       </div>
                     </TapButton>
@@ -5254,7 +5254,7 @@ function PlayPanel() {
                 type="text"
                 value={onlineRoomCode}
                 onChange={(e) => setOnlineRoomCode(e.target.value.toUpperCase())}
-                className="flex-1 bg-[#1b1917] border border-[#243452] rounded-[3px] px-2.5 py-1.5 text-[13px] font-mono text-white"
+                className="flex-1 bg-[#111928] border border-[#243452] rounded-[3px] px-2.5 py-1.5 text-[13px] font-mono text-white"
               />
               <TapButton
                 onClick={() => {
@@ -5417,7 +5417,7 @@ function PlayPanel() {
                 className={`py-1.5 px-2 rounded-[4px] text-[12px] font-semibold border transition-colors ${
                   timeControl.id === tc.id
                     ? 'bg-[#26354F] border-white text-white'
-                    : 'bg-[#121B2C] border-[#1E2B44] text-[#b5b2ac] hover:bg-[#1B273D]'
+                    : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5] hover:bg-[#1B273D]'
                 }`}
               >
                 {tc.label}
@@ -5523,7 +5523,7 @@ function PlayPanel() {
             className="w-full p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#19263D] border border-[#26354F] hover:border-white/60 flex items-center justify-between gap-2 text-left transition-colors"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <div className={`w-7 h-7 rounded-[4px] flex items-center justify-center shrink-0 ${dailySolvedToday ? 'bg-emerald-500/20 text-white' : 'bg-white/15 text-white'}`}>
+              <div className={`w-7 h-7 rounded-[4px] flex items-center justify-center shrink-0 ${dailySolvedToday ? 'bg-white/15 text-white' : 'bg-white/15 text-white'}`}>
                 <Calendar className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
@@ -5538,7 +5538,7 @@ function PlayPanel() {
             </div>
             <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
               dailySolvedToday
-                ? 'bg-emerald-500/20 text-white'
+                ? 'bg-white/15 text-white'
                 : 'bg-white text-[#111928]'
             }`}>
               {dailySolvedToday ? 'Solved ✓' : 'Solve'}
@@ -5874,8 +5874,8 @@ function PuzzlesPanel() {
             {/* Daily Puzzle Card */}
             <div className={`p-3 rounded-[5px] border flex items-center justify-between gap-2.5 ${
               dailySolvedToday
-                ? 'bg-[#121B2C] border-emerald-500/40'
-                : 'bg-gradient-to-r from-[#18243A] to-[#121B2C] border-white/60'
+                ? 'bg-[#121B2C] border-white/40'
+                : 'bg-[#162136] border-white/60'
             }`}>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
@@ -5887,7 +5887,7 @@ function PuzzlesPanel() {
                     </span>
                   )}
                   {dailySolvedToday && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-white normal-case">
+                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-white normal-case">
                       Solved ✓
                     </span>
                   )}
@@ -5944,7 +5944,7 @@ function PuzzlesPanel() {
                     if (nextList[0]) loadPuzzle(nextList[0], false);
                   }}
                   className={`px-2 py-1 rounded-[3px] text-[11px] font-semibold ${
-                    puzzleFilter === th ? 'bg-white text-[#111928]' : 'bg-[#121B2C] text-[#b5b2ac] hover:bg-[#1E2B44]'
+                    puzzleFilter === th ? 'bg-white text-[#111928]' : 'bg-[#121B2C] text-[#8F9EB5] hover:bg-[#1E2B44]'
                   }`}
                 >
                   {th}
@@ -6007,7 +6007,7 @@ function PuzzlesPanel() {
                   )}
                   <div className="flex gap-1">
                     {[0, 1, 2].map((i) => (
-                      <div key={i} className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-bold text-[12px] ${i < rushStrikes ? 'bg-[#C94A4A] text-white' : 'bg-[#1E2B44] text-[#6d6a65]'}`}>
+                      <div key={i} className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-bold text-[12px] ${i < rushStrikes ? 'bg-[#C94A4A] text-white' : 'bg-[#1E2B44] text-[#8F9EB5]'}`}>
                         ×
                       </div>
                     ))}
@@ -6151,7 +6151,7 @@ function AnalyzePanel() {
               </div>
               <div className="space-y-1">
                 {multiPvLines.length === 0 ? (
-                  <div className="text-[12px] text-[#7d7a75] bg-[#121B2C] p-2 rounded">Calculating lines...</div>
+                  <div className="text-[12px] text-[#8F9EB5] bg-[#121B2C] p-2 rounded">Calculating lines...</div>
                 ) : (
                   multiPvLines.map((ln) => (
                     <TapButton
@@ -6160,9 +6160,9 @@ function AnalyzePanel() {
                         const uci = ln.pv?.[0];
                         if (uci) makeMove(uci.slice(0, 2), uci.slice(2, 4), uci[4] || 'q');
                       }}
-                      className="w-full flex items-center gap-2 bg-[#121B2C] hover:bg-[#2d2b28] px-2.5 py-1.5 rounded-[4px] border border-[#1E2B44] text-left"
+                      className="w-full flex items-center gap-2 bg-[#121B2C] hover:bg-[#243452] px-2.5 py-1.5 rounded-[4px] border border-[#1E2B44] text-left"
                     >
-                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums shrink-0 ${ln.scoreWhite >= 0 ? 'bg-[#F3F1E7] text-[#121B2C]' : 'bg-[#243452] text-white'}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums shrink-0 ${ln.scoreWhite >= 0 ? 'bg-white text-[#121B2C]' : 'bg-[#243452] text-white'}`}>
                         {ln.scoreWhite >= 0 ? `+${(ln.scoreWhite / 100).toFixed(1)}` : (ln.scoreWhite / 100).toFixed(1)}
                       </span>
                       <span className="text-[12px] text-white/90 truncate font-mono">{ln.sans.join(' ')}</span>
@@ -6201,12 +6201,12 @@ function AnalyzePanel() {
                           const m = tmp.move(cand.san);
                           if (m) makeMove(m.from, m.to, m.promotion || 'q');
                         }}
-                        className="w-full px-2.5 py-2 hover:bg-[#2d2b28] flex items-center gap-2 text-left transition-colors"
+                        className="w-full px-2.5 py-2 hover:bg-[#243452] flex items-center gap-2 text-left transition-colors"
                       >
                         <span className="w-11 text-[13px] font-bold text-white">{cand.san}</span>
                         <span className="w-14 text-[11px] text-[#8F9EB5] tabular-nums">{Math.round(cand.games / 1000)}k</span>
                         <div className="flex-1 h-3.5 rounded-[2px] overflow-hidden flex text-[9px] font-bold leading-none">
-                          <div style={{ width: `${cand.w}%` }} className="bg-[#F3F1E7] text-[#121B2C] flex items-center justify-center">{cand.w}%</div>
+                          <div style={{ width: `${cand.w}%` }} className="bg-white text-[#121B2C] flex items-center justify-center">{cand.w}%</div>
                           <div style={{ width: `${cand.d}%` }} className="bg-[#7b7873] text-white flex items-center justify-center">{cand.d}%</div>
                           <div style={{ width: `${cand.b}%` }} className="bg-[#3d3a37] text-white flex items-center justify-center">{cand.b}%</div>
                         </div>
@@ -6437,7 +6437,7 @@ function AnalyzePanel() {
                 type="text"
                 value={editorFen}
                 onChange={(e) => setEditorFen(e.target.value)}
-                className="w-full bg-[#1b1917] border border-[#243452] rounded-[3px] px-2 py-1.5 text-[11px] font-mono text-white"
+                className="w-full bg-[#111928] border border-[#243452] rounded-[3px] px-2 py-1.5 text-[11px] font-mono text-white"
               />
             </div>
 
@@ -6629,7 +6629,7 @@ function AnalyzePanel() {
                     </div>
                     {top && (
                       <div className="h-1.5 rounded-full overflow-hidden flex bg-[#172135]">
-                        <div style={{ width: `${top.w}%` }} className="bg-[#F3F1E7]" />
+                        <div style={{ width: `${top.w}%` }} className="bg-white" />
                         <div style={{ width: `${top.d}%` }} className="bg-[#7c7972]" />
                         <div style={{ width: `${top.b}%` }} className="bg-[#1b1a18]" />
                       </div>
@@ -6793,7 +6793,7 @@ function HistoryPanel() {
       <div className="space-y-1.5">
         <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">Recent Games</div>
         {savedGames.length === 0 ? (
-          <div className="p-6 text-center text-[12px] text-[#7d7a75] bg-[#121B2C] rounded-[4px]">
+          <div className="p-6 text-center text-[12px] text-[#8F9EB5] bg-[#121B2C] rounded-[4px]">
             Completed games will be archived here.
           </div>
         ) : (
@@ -6805,7 +6805,7 @@ function HistoryPanel() {
                 setActiveTab('analyze');
                 setAnalyzeSubTab('analysis');
               }}
-              className="w-full flex items-center justify-between p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#2d2b28] border border-[#1E2B44] text-left"
+              className="w-full flex items-center justify-between p-2.5 rounded-[4px] bg-[#121B2C] hover:bg-[#243452] border border-[#1E2B44] text-left"
             >
               <div className="min-w-0">
                 <div className="text-[13px] font-bold text-white truncate">{g.opponent}</div>
@@ -6937,7 +6937,7 @@ function ExportShareModal() {
 
           {tab === 'pgn' && (
             <>
-              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#1b1917] border border-[#243452] rounded-[4px] p-2.5 text-[11px] font-mono text-white/90" />
+              <textarea readOnly value={fullPgn} rows={6} className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[11px] font-mono text-white/90" />
               <div className="grid grid-cols-2 gap-2">
                 <TapButton
                   onClick={() => { navigator.clipboard?.writeText(fullPgn); showToast('PGN copied'); }}
@@ -6962,7 +6962,7 @@ function ExportShareModal() {
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="Paste a FEN or PGN string here..."
                 rows={5}
-                className="w-full bg-[#1b1917] border border-[#243452] rounded-[4px] p-2.5 text-[12px] font-mono text-white"
+                className="w-full bg-[#111928] border border-[#243452] rounded-[4px] p-2.5 text-[12px] font-mono text-white"
               />
               <TapButton
                 onClick={() => {
@@ -7001,7 +7001,7 @@ function SlideOutDrawer() {
         onClick={() => setDrawerOpen(false)}
       />
       <aside
-        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-[#3a3834] flex flex-col shadow-2xl transition-transform duration-[380ms] cubic-bezier(0.16, 1, 0.3, 1)"
+        className="fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[86vw] bg-[#172135] border-r border-[#26354F] flex flex-col shadow-2xl transition-transform duration-[380ms] cubic-bezier(0.16, 1, 0.3, 1)"
         style={{ transform: drawerOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)' }}
       >
         <div className="h-14 px-4 flex items-center justify-between border-b border-[#26354F]">
@@ -7009,7 +7009,7 @@ function SlideOutDrawer() {
             <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 rounded-[4px]" />
             <span className="tracking-[0.14em]">VERITAS</span>
           </div>
-          <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#243452] text-[#b5b2ac]">
+          <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -7143,7 +7143,7 @@ function SlideOutDrawer() {
                           key={th.id}
                           onClick={() => updateSetting('boardThemeId', th.id)}
                           className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-[11px] font-semibold ${
-                            settings.boardThemeId === th.id ? 'bg-[#26354F] border-white text-white' : 'bg-[#121B2C] border-[#1E2B44] text-[#b5b2ac]'
+                            settings.boardThemeId === th.id ? 'bg-[#26354F] border-white text-white' : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5]'
                           }`}
                         >
                           <span className="w-4 h-4 rounded-[2px] shrink-0 border border-black/30" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
@@ -7375,7 +7375,7 @@ function SlideOutDrawer() {
 function StatsPage() {
   const {
     ratings, savedGames, rushBests, coordBest, activityDays,
-    lessonsDone, soloSolvedIds,
+    lessonsDone, soloSolvedIds, tournamentTrophies,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
     setSelectedBot, setPlaySubTab, setActiveTab, startNewGame,
     setPuzzleSubTab, setAnalyzeSubTab, setLibraryMode, loadLessonStep, importPgnOrFen, runGameReview,
@@ -7507,7 +7507,7 @@ function StatsPage() {
                       ? 'bg-white border-white text-[#111928]'
                       : d.isToday
                       ? 'bg-[#121B2C] border-white/60 text-[#8F9EB5]'
-                      : 'bg-[#121B2C] border-[#26354F] text-[#5E6B80]'
+                      : 'bg-[#121B2C] border-[#26354F] text-[#8F9EB5]'
                   }`}
                 >
                   {d.active ? '✓' : '·'}
@@ -7526,7 +7526,7 @@ function StatsPage() {
             Favorite Opening: <span className="text-white">{favoriteOpening}</span>
           </div>
           <div className="text-[11px] text-[#8F9EB5]">
-            Lessons: {lessonsDone.length}/{LESSONS.length} · Solo Chess: {soloSolvedIds.length}/{SOLO_PUZZLES.length} · Coord Best: {coordBest}
+            Lessons: {lessonsDone.length}/{LESSONS.length} · Solo Chess: {soloSolvedIds.length}/{SOLO_PUZZLES.length} · Coord Best: {coordBest} · Trophies: {tournamentTrophies.length}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -7711,9 +7711,9 @@ function TopNavbar() {
           ariaLabel="Open menu"
           className="w-8 h-8 sm:w-9 sm:h-9 rounded-[4px] hover:bg-[#243452] flex flex-col items-center justify-center gap-[5px] shrink-0"
         >
-          <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-transform duration-200 ${drawerOpen ? 'translate-y-[7px] rotate-45' : ''}`} />
-          <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-opacity duration-200 ${drawerOpen ? 'opacity-0' : ''}`} />
-          <span className={`w-5 h-[2px] bg-[#D3CEBE] transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
+          <span className={`w-5 h-[2px] bg-white transition-transform duration-200 ${drawerOpen ? 'translate-y-[7px] rotate-45' : ''}`} />
+          <span className={`w-5 h-[2px] bg-white transition-opacity duration-200 ${drawerOpen ? 'opacity-0' : ''}`} />
+          <span className={`w-5 h-[2px] bg-white transition-transform duration-200 ${drawerOpen ? '-translate-y-[7px] -rotate-45' : ''}`} />
         </TapButton>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0">
