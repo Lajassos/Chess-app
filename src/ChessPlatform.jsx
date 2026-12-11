@@ -1851,6 +1851,38 @@ function ChessProvider({ children }) {
     };
   }, [settings.wakeLockEnabled]);
 
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      showToast('VERITAS installed');
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [showToast]);
+
+  const promptInstall = useCallback(async () => {
+    if (!installPrompt) return;
+    try {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice?.outcome === 'accepted') setInstallPrompt(null);
+    } catch {}
+  }, [installPrompt]);
+
   // Persisted Ratings & Game History
   const [ratings, setRatings] = useState(() => {
     try {
@@ -1948,6 +1980,8 @@ function ChessProvider({ children }) {
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
   const [showGameOverModal, setShowGameOverModal] = useState(false);
   const [showPuzzleSolvedModal, setShowPuzzleSolvedModal] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [confirmResign, setConfirmResign] = useState(false);
 
   // Clocks & Bot Thinking
@@ -3100,6 +3134,7 @@ function ChessProvider({ children }) {
         pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
         gameStatus, gameResult, lastRatingDelta,
         showGameOverModal, setShowGameOverModal, showPuzzleSolvedModal, setShowPuzzleSolvedModal, confirmResign, setConfirmResign,
+        installPrompt, isOnline, promptInstall,
         whiteTime, blackTime, botThinking, botThinkLabel,
         selectedSquare, setSelectedSquare, pendingPromotion, setPendingPromotion,
         premoveQueue, enqueuePremove, clearPremoveQueue,
@@ -5750,7 +5785,7 @@ function ExportShareModal() {
 function SlideOutDrawer() {
   const {
     drawerOpen, setDrawerOpen, drawerTab, setDrawerTab, settings, updateSetting,
-    activeTab, setActiveTab, setAnalyzeSubTab, resetAllData,
+    activeTab, setActiveTab, setAnalyzeSubTab, resetAllData, installPrompt, promptInstall, isOnline,
   } = useChess();
 
   return (
@@ -5789,7 +5824,8 @@ function SlideOutDrawer() {
                 { id: 'play', label: 'Play', icon: Play },
                 { id: 'puzzles', label: 'Puzzles', icon: Target },
                 { id: 'analyze', label: 'Analysis & Review', icon: Search },
-                { id: 'history', label: 'Ratings & History', icon: History },
+                { id: 'history', label: 'History', icon: History },
+                { id: 'stats', label: 'Stats & Gauntlet', icon: TrendingUp },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -5812,6 +5848,21 @@ function SlideOutDrawer() {
                 <Edit3 className="w-4 h-4 text-[#C8A96E]" />
                 Board Editor
               </TapButton>
+              {installPrompt && (
+                <TapButton
+                  onClick={() => { promptInstall(); setDrawerOpen(false); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-[14px] font-bold bg-[#C8A96E] text-[#111928] mt-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Install VERITAS App
+                </TapButton>
+              )}
+              <div className="mt-3 px-3 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between text-[11px]">
+                <span className="text-[#8F9EB5]">Connection</span>
+                <span className={isOnline ? 'text-emerald-400 font-semibold' : 'text-[#C8A96E] font-semibold'}>
+                  {isOnline ? 'Online · Offline Ready' : 'Offline Mode'}
+                </span>
+              </div>
             </div>
           ) : (
             <div>
@@ -6154,7 +6205,7 @@ function TopNavbar() {
   const {
     drawerOpen, setDrawerOpen, setDrawerTab, activeTab, setActiveTab,
     flipBoard, zenMode, setZenMode, settings, updateSetting, setShowExportModal, drawMode, setDrawMode,
-    startNewGame, loadPuzzle, filteredPuzzles,
+    startNewGame, loadPuzzle, filteredPuzzles, installPrompt, promptInstall, isOnline,
   } = useChess();
 
   const navItems = [
@@ -6207,6 +6258,21 @@ function TopNavbar() {
 
       {/* Quick Actions */}
       <div className="flex items-center gap-1">
+        {!isOnline && (
+          <span className="px-2 py-0.5 rounded bg-[#243452] text-[#C8A96E] text-[10px] font-bold">
+            Offline
+          </span>
+        )}
+        {installPrompt && (
+          <TapButton
+            onClick={promptInstall}
+            title="Install App"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[11px] font-bold"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Install</span>
+          </TapButton>
+        )}
         <TapButton onClick={() => startNewGame()} title="New Game" className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-[#F3F1E7] text-[12px] font-semibold">
           <RotateCcw className="w-3.5 h-3.5" /> New
         </TapButton>
