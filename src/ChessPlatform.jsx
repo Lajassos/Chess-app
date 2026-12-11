@@ -48,6 +48,8 @@ import {
   EyeOff,
   Crosshair,
   Shield,
+  Bookmark,
+  Keyboard,
 } from 'lucide-react';
 
 // ============================================================================
@@ -1731,6 +1733,14 @@ function ChessProvider({ children }) {
   const [coordStreak, setCoordStreak] = useState(0);
   const [coordHideLabels, setCoordHideLabels] = useState(false);
   const [coordFlash, setCoordFlash] = useState(null);
+  const [savedPositions, setSavedPositions] = useState(() => {
+    try {
+      const raw = localStorage.getItem('chess_bookmarks_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [coordBest, setCoordBest] = useState(() => {
     try {
       return parseInt(localStorage.getItem('chess_coord_best_v1') || '0', 10) || 0;
@@ -2613,6 +2623,15 @@ function ChessProvider({ children }) {
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         setViewPly(history.length);
+      } else if (e.key === 'Enter' && pendingMove) {
+        e.preventDefault();
+        confirmPendingMove();
+      } else if (e.key === 'Escape' && pendingMove) {
+        e.preventDefault();
+        cancelPendingMove();
+      } else if ((e.key === 'h' || e.key === 'H') && gameStatus === 'playing') {
+        e.preventDefault();
+        requestHint();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -2806,16 +2825,50 @@ function ChessProvider({ children }) {
     }
   }, [coordFinished, coordScore, coordBest]);
 
+  const savePositionBookmark = useCallback((customName = '') => {
+    const fen = chessAtPly.fen();
+    const label = (customName || '').trim() || openingInfo?.name || `Position (Move ${Math.ceil(viewPly / 2) || 1})`;
+    const entry = {
+      id: `pos_${Date.now()}`,
+      name: label,
+      eco: openingInfo?.eco || '',
+      fen,
+      createdAt: new Date().toISOString(),
+    };
+    setSavedPositions((prev) => {
+      const next = [entry, ...prev.filter((p) => p.fen !== fen)].slice(0, 30);
+      try {
+        localStorage.setItem('chess_bookmarks_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    showToast('Position bookmarked');
+  }, [chessAtPly, openingInfo, viewPly, showToast]);
+
+  const deletePositionBookmark = useCallback((id) => {
+    setSavedPositions((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      try {
+        localStorage.setItem('chess_bookmarks_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const resetAllData = useCallback(() => {
     try {
       localStorage.removeItem('chess_settings_v5');
       localStorage.removeItem('chess_ratings_v5');
       localStorage.removeItem('chess_history_v5');
       localStorage.removeItem('chess_rush_bests_v5');
+      localStorage.removeItem('chess_bookmarks_v1');
+      localStorage.removeItem('chess_coord_best_v1');
     } catch {}
     setSettings(DEFAULT_SETTINGS);
     setRatings(DEFAULT_RATINGS);
     setSavedGames([]);
+    setSavedPositions([]);
+    setCoordBest(0);
     setRushBests({ timed: 0, survival: 0 });
     showToast('Local data reset to defaults');
   }, [showToast]);
@@ -2855,6 +2908,7 @@ function ChessProvider({ children }) {
         coordScore, coordAttempts, coordStreak, coordBest,
         coordHideLabels, setCoordHideLabels, coordFlash,
         startCoordSprint, handleCoordGuess,
+        savedPositions, savePositionBookmark, deletePositionBookmark,
         onlineRoomCode, setOnlineRoomCode, onlineConnected,
         startNewGame, makeMove, handleTakeback, handleResign, handleOfferDraw,
         requestHint, importPgnOrFen, resetAllData, liveAnnouncement,
@@ -4418,7 +4472,7 @@ function PuzzlesPanel() {
 
 function AnalyzePanel() {
   const {
-    analyzeSubTab, setAnalyzeSubTab, multiPvLines, chessAtPly, makeMove,
+    analyzeSubTab, setAnalyzeSubTab, multiPvLines, chessAtPly, makeMove, savePositionBookmark,
     savedMainLine, setSavedMainLine, setHistory, setViewPly, startFen,
     setExplorerHoverArrow, reviewData, isReviewing, runGameReview,
     retryState, setRetryState, setHintArrow, editorFen, setEditorFen,
@@ -4566,15 +4620,24 @@ function AnalyzePanel() {
               )}
             </div>
 
-            <TapButton
-              onClick={() => {
-                startNewGame({ mode: 'bot', customFen: chessAtPly.fen() });
-                setActiveTab('play');
-              }}
-              className="w-full py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[12px] font-semibold"
-            >
-              Play vs. Computer from Here
-            </TapButton>
+            <div className="grid grid-cols-2 gap-2">
+              <TapButton
+                onClick={() => {
+                  startNewGame({ mode: 'bot', customFen: chessAtPly.fen() });
+                  setActiveTab('play');
+                }}
+                className="py-2 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[4px] text-[12px] font-semibold"
+              >
+                Play vs. Bot Here
+              </TapButton>
+              <TapButton
+                onClick={() => savePositionBookmark()}
+                className="py-2 bg-[#121B2C] hover:bg-[#1E2B44] border border-[#26354F] text-[#C8A96E] rounded-[4px] text-[12px] font-semibold flex items-center justify-center gap-1.5"
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                Save Position
+              </TapButton>
+            </div>
           </>
         )}
 
@@ -4761,7 +4824,11 @@ function AnalyzePanel() {
 }
 
 function HistoryPanel() {
-  const { ratings, savedGames, setActiveTab, setAnalyzeSubTab, importPgnOrFen } = useChess();
+  const { ratings, savedGames, savedPositions, deletePositionBookmark, startNewGame, setActiveTab, setAnalyzeSubTab, importPgnOrFen } = useChess();
+  const wCount = savedGames.filter((g) => g.userOutcome === 'win').length;
+  const dCount = savedGames.filter((g) => g.userOutcome === 'draw').length;
+  const lCount = savedGames.filter((g) => g.userOutcome === 'loss').length;
+  const winPct = savedGames.length > 0 ? Math.round((wCount / savedGames.length) * 100) : 0;
   const [pool, setPool] = useState('blitz');
   const poolData = ratings[pool] || DEFAULT_RATINGS.blitz;
   const hist = poolData.history || [1200];
@@ -4807,6 +4874,77 @@ function HistoryPanel() {
           />
         </svg>
       </div>
+
+      {/* W / D / L Stats Strip */}
+      <div className="grid grid-cols-4 gap-1.5 bg-[#121B2C] p-2 rounded-[4px] border border-[#26354F] text-center">
+        <div>
+          <div className="text-[10px] uppercase text-[#8F9EB5]">Games</div>
+          <div className="text-[14px] font-bold text-white tabular-nums">{savedGames.length}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase text-[#8F9EB5]">Wins</div>
+          <div className="text-[14px] font-bold text-emerald-400 tabular-nums">{wCount}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase text-[#8F9EB5]">Draws</div>
+          <div className="text-[14px] font-bold text-[#D3CEBE] tabular-nums">{dCount}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase text-[#8F9EB5]">Win %</div>
+          <div className="text-[14px] font-bold text-[#C8A96E] tabular-nums">{winPct}%</div>
+        </div>
+      </div>
+
+      {/* Saved Positions Bookmarks */}
+      {savedPositions.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1.5">
+            <Bookmark className="w-3.5 h-3.5 text-[#C8A96E]" />
+            Saved Positions ({savedPositions.length})
+          </div>
+          <div className="space-y-1 max-h-[150px] overflow-y-auto pr-0.5">
+            {savedPositions.map((pos) => (
+              <div key={pos.id} className="flex items-center justify-between gap-2 p-2 rounded-[4px] bg-[#121B2C] border border-[#1E2B44]">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-semibold text-[#F3F1E7] truncate">
+                    {pos.eco && <span className="text-[#C8A96E] mr-1 font-mono text-[10px]">{pos.eco}</span>}
+                    {pos.name}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <TapButton
+                    onClick={() => {
+                      importPgnOrFen(pos.fen);
+                      setActiveTab('analyze');
+                      setAnalyzeSubTab('analysis');
+                    }}
+                    className="px-2 py-1 bg-[#243452] hover:bg-[#2D4063] text-white rounded-[3px] text-[10px] font-semibold"
+                  >
+                    Analyze
+                  </TapButton>
+                  <TapButton
+                    onClick={() => {
+                      startNewGame({ mode: 'bot', customFen: pos.fen });
+                      setActiveTab('play');
+                    }}
+                    className="px-2 py-1 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] rounded-[3px] text-[10px] font-bold"
+                  >
+                    Play
+                  </TapButton>
+                  <button
+                    type="button"
+                    onClick={() => deletePositionBookmark(pos.id)}
+                    className="p-1 text-[#8F9EB5] hover:text-rose-400"
+                    title="Delete bookmark"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Saved Games List */}
       <div className="space-y-1.5">
@@ -5161,6 +5299,25 @@ function SlideOutDrawer() {
                     ))}
                   </div>
                   <MatteToggle label="Subtle UI Tap Click" checked={settings.uiTapSound} onChange={(v) => updateSetting('uiTapSound', v)} />
+                </div>
+              </DrawerAccordion>
+
+              <DrawerAccordion title="Keyboard Shortcuts">
+                <div className="space-y-1.5 pt-1 text-[11px] text-[#D3CEBE]">
+                  {[
+                    ['F', 'Flip Board'],
+                    ['Z', 'Toggle Zen Mode'],
+                    ['H', 'Request Hint'],
+                    ['← / →', 'Prev / Next Move'],
+                    ['↑ / ↓', 'Start / End of Game'],
+                    ['Enter / Esc', 'Confirm / Cancel Move'],
+                    ['/', 'Focus SAN Move Input'],
+                  ].map(([k, desc]) => (
+                    <div key={k} className="flex items-center justify-between">
+                      <span className="text-[#8F9EB5]">{desc}</span>
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#121B2C] border border-[#26354F] font-mono text-[10px] text-[#C8A96E]">{k}</kbd>
+                    </div>
+                  ))}
                 </div>
               </DrawerAccordion>
 
