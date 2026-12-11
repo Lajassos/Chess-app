@@ -1,30 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-  <rect width="120" height="120" fill="#172135"/>
-  <!-- Suit & white collar -->
-  <path d="M18 120C21 96 37 86 60 86C83 86 99 96 102 120H18Z" fill="#111928"/>
+  <defs>
+    <linearGradient id="bg-viktor" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2B3654"/>
+      <stop offset="100%" stop-color="#0E1524"/>
+    </linearGradient>
+    <clipPath id="face-viktor">
+      <path d="M37 45C37 30 46 22 60 22C74 22 83 30 83 45V58C83 71 72 81 60 81C48 81 37 71 37 58V45Z"/>
+    </clipPath>
+  </defs>
+  <rect width="120" height="120" fill="url(#bg-viktor)"/>
+  <rect x="3" y="3" width="114" height="114" stroke="#E2E8F0" stroke-opacity="0.36" stroke-width="1.5"/>
+  <path d="M18 120C21 96 37 86 60 86C83 86 99 96 102 120H18Z" fill="#162033"/>
+  <path d="M60 86C83 86 99 96 102 120H60V86Z" fill="#0F1726"/>
   <polygon points="48,86 60,112 72,86" fill="#FFFFFF"/>
   <polygon points="57,92 63,92 61.5,112 58.5,112" fill="#26354F"/>
-  <!-- Neck -->
   <rect x="51" y="72" width="18" height="17" rx="4" fill="#DCE4F2"/>
-  <!-- Ears -->
   <ellipse cx="35.5" cy="56" rx="4" ry="6.5" fill="#DCE4F2"/>
-  <ellipse cx="84.5" cy="56" rx="4" ry="6.5" fill="#DCE4F2"/>
-  <!-- Face -->
+  <ellipse cx="84.5" cy="56" rx="4" ry="6.5" fill="#C2CEE2"/>
   <path d="M37 45C37 30 46 22 60 22C74 22 83 30 83 45V58C83 71 72 81 60 81C48 81 37 71 37 58V45Z" fill="#FFFFFF"/>
-  <!-- Slicked-back silver-streaked hair -->
+  <path d="M60 22C74 22 83 30 83 45V58C83 71 72 81 60 81V22Z" fill="#EDF2FA" clip-path="url(#face-viktor)"/>
   <path d="M35 45C35 26 45 16 60 16C75 16 85 26 85 45C81 33 72 28 60 28C48 28 39 33 35 45Z" fill="#26354F"/>
   <path d="M43 22C49 18 55 17 60 17C65 17 71 18 77 22" stroke="#DCE4F2" stroke-width="2" stroke-linecap="round"/>
-  <!-- Sharp eyebrows -->
   <path d="M43 45L54.5 46.5" stroke="#111928" stroke-width="2.5" stroke-linecap="square"/>
   <path d="M77 45L65.5 46.5" stroke="#111928" stroke-width="2.5" stroke-linecap="square"/>
-  <!-- Eyes -->
-  <circle cx="49.5" cy="52" r="2.8" fill="#111928"/>
-  <circle cx="70.5" cy="52" r="2.8" fill="#111928"/>
-  <circle cx="50.3" cy="51.2" r="0.8" fill="#FFFFFF"/>
-  <circle cx="71.3" cy="51.2" r="0.8" fill="#FFFFFF"/>
-  <!-- Nose -->
+  <ellipse cx="49.5" cy="52" rx="2.8" ry="2.2" fill="#111928"/>
+  <ellipse cx="70.5" cy="52" rx="2.8" ry="2.2" fill="#111928"/>
   <path d="M60 50V61L57.5 62.5" stroke="#9EB0CE" stroke-width="2" stroke-linecap="round"/>
-  <!-- Mustache & goatee -->
   <path d="M51 66.5C54 64 58 64.5 60 66C62 64.5 66 64 69 66.5" stroke="#26354F" stroke-width="2.6" stroke-linecap="round"/>
   <path d="M54 73L60 79L66 73H54Z" fill="#26354F"/>
   <line x1="55" y1="69" x2="65" y2="69" stroke="#111928" stroke-width="1.8" stroke-linecap="round"/>

@@ -651,12 +651,12 @@ function canCaptureSolo(piece, toSq, pieces) {
 }
 
 const BOTS = [
-  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.svg?v=4', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
-  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.svg?v=4', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
-  { id: 'david', name: 'David', elo: 1200, piece: 'b', avatar: '/bots/david.svg?v=4', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
-  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', avatar: '/bots/elena.svg?v=4', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
-  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', avatar: '/bots/viktor.svg?v=4', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
-  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.svg?v=4', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
+  { id: 'leo', name: 'Leo', elo: 400, piece: 'p', avatar: '/bots/leo.svg?v=5', flag: 'US', style: 'Impulsive', depth: 1, randomness: 0.72, thinkScale: 0.65, description: 'Plays fast and often leaves pieces undefended.' },
+  { id: 'maya', name: 'Maya', elo: 800, piece: 'n', avatar: '/bots/maya.svg?v=5', flag: 'CA', style: 'Casual', depth: 2, randomness: 0.48, thinkScale: 0.82, description: 'Spots simple captures and one-move threats.' },
+  { id: 'david', name: 'David', elo: 1200, piece: 'b', avatar: '/bots/david.svg?v=5', flag: 'GB', style: 'Solid', depth: 2, randomness: 0.25, thinkScale: 0.96, description: 'Develops cleanly and punishes basic blunders.' },
+  { id: 'elena', name: 'Elena', elo: 1600, piece: 'r', avatar: '/bots/elena.svg?v=5', flag: 'DE', style: 'Tactical', depth: 3, randomness: 0.12, thinkScale: 1.08, description: 'Strong club player with sharp tactical vision.' },
+  { id: 'viktor', name: 'Viktor', elo: 2000, piece: 'q', avatar: '/bots/viktor.svg?v=5', flag: 'PL', style: 'Positional', depth: 3, randomness: 0.04, thinkScale: 1.18, description: 'Candidate Master precision in endgames.' },
+  { id: 'magnus', name: 'Magnus', elo: 2550, piece: 'k', avatar: '/bots/magnus.svg?v=5', flag: 'NO', style: 'Master', depth: 4, randomness: 0.0, thinkScale: 1.25, description: 'Relentless calculation and endgame technique.' },
 ];
 
 const TOURNAMENT_PRESETS = [
@@ -3220,7 +3220,7 @@ function ChessProvider({ children }) {
       } else {
         botPool = [
           ...BOTS,
-          { id: 'club_ace', name: 'Soren', elo: 1400, botId: 'david', avatar: '/bots/david.svg?v=4', style: 'Solid' },
+          { id: 'club_ace', name: 'Soren', elo: 1400, botId: 'david', avatar: '/bots/david.svg?v=5', style: 'Solid' },
         ];
       }
       const botPlayers = botPool.map((b) => ({
@@ -5662,20 +5662,34 @@ function MoveListAndSanInput() {
     setTimeout(() => setSanError(false), 360);
   };
 
+  const renderMoveBadge = (badge) => {
+    const map = {
+      brilliant: { s: '!!', bg: '#0C3B4E', border: '#38BDF8', text: '#38BDF8', label: 'Brilliant' },
+      great: { s: '!', bg: '#13384C', border: '#60A5FA', text: '#93C5FD', label: 'Great' },
+      best: { s: '★', bg: '#12382D', border: '#34D399', text: '#6EE7B7', label: 'Best' },
+      book: { s: '📖', bg: '#2B241A', border: '#D4B475', text: '#E7CFA0', label: 'Book' },
+      inaccuracy: { s: '?!', bg: '#3B3014', border: '#FBBF24', text: '#FDE68A', label: 'Inaccuracy' },
+      mistake: { s: '?', bg: '#422612', border: '#F97316', text: '#FDBA74', label: 'Mistake' },
+      blunder: { s: '??', bg: '#45161B', border: '#EF4444', text: '#FCA5A5', label: 'Blunder' },
+      missed: { s: '×', bg: '#3D1924', border: '#FB7185', text: '#FDA4AF', label: 'Missed Win' },
+    };
+    const m = map[badge];
+    if (!m || badge === 'book') return null;
+    return (
+      <span
+        title={m.label}
+        style={{ backgroundColor: m.bg, borderColor: m.border, color: m.text }}
+        className="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1 rounded-full border text-[10px] font-extrabold leading-none tracking-tighter tabular-nums shrink-0"
+      >
+        {m.s}
+      </span>
+    );
+  };
+
   const badgeSymbol = (ply) => {
     const item = reviewData?.moves?.find((m) => m.ply === ply);
     if (!item) return null;
-    const map = {
-      brilliant: { s: '!!', c: 'text-white' },
-      great: { s: '!', c: 'text-white' },
-      best: { s: '★', c: 'text-white' },
-      inaccuracy: { s: '?!', c: 'text-white' },
-      mistake: { s: '?', c: 'text-white' },
-      blunder: { s: '??', c: 'text-white' },
-      missed: { s: '×', c: 'text-white' },
-    };
-    const m = map[item.badge];
-    return m ? <span className={`ml-1 text-[12px] font-bold ${m.c}`}>{m.s}</span> : null;
+    return renderMoveBadge(item.badge);
   };
 
   return (
@@ -5696,18 +5710,18 @@ function MoveListAndSanInput() {
               <button
                 type="button"
                 onClick={() => setViewPly(row.wPly)}
-                className={`text-left px-2 py-0.5 rounded transition-colors ${viewPly === row.wPly ? 'bg-[#243452] text-white font-bold' : 'text-white/90 hover:bg-[#1E2B44]'}`}
+                className={`flex items-center justify-between gap-1.5 text-left px-2 py-0.5 rounded transition-colors ${viewPly === row.wPly ? 'bg-[#243452] text-white font-bold' : 'text-white/90 hover:bg-[#1E2B44]'}`}
               >
-                {row.w.san}
+                <span className="truncate">{row.w.san}</span>
                 {badgeSymbol(row.wPly)}
               </button>
               {row.b ? (
                 <button
                   type="button"
                   onClick={() => setViewPly(row.bPly)}
-                  className={`text-left px-2 py-0.5 rounded transition-colors ${viewPly === row.bPly ? 'bg-[#243452] text-white font-bold' : 'text-white/90 hover:bg-[#1E2B44]'}`}
+                  className={`flex items-center justify-between gap-1.5 text-left px-2 py-0.5 rounded transition-colors ${viewPly === row.bPly ? 'bg-[#243452] text-white font-bold' : 'text-white/90 hover:bg-[#1E2B44]'}`}
                 >
-                  {row.b.san}
+                  <span className="truncate">{row.b.san}</span>
                   {badgeSymbol(row.bPly)}
                 </button>
               ) : (
@@ -7788,10 +7802,11 @@ function AnalyzePanel() {
                     .filter((m) => ['brilliant', 'mistake', 'blunder', 'missed'].includes(m.badge))
                     .map((m) => (
                       <div key={m.ply} className="flex items-center justify-between bg-[#111928]/60 px-2.5 py-1.5 rounded-md text-[14px]">
-                        <div>
-                          <span className="text-[#8F9EB5] mr-1.5">{Math.ceil(m.ply / 2)}.</span>
-                          <span className="font-bold text-white mr-1.5">{m.san}</span>
-                          <span className="capitalize text-[12px] font-semibold text-white">{m.badge}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[#8F9EB5] tabular-nums">{Math.ceil(m.ply / 2)}.</span>
+                          <span className="font-bold text-white">{m.san}</span>
+                          {renderMoveBadge(m.badge)}
+                          <span className="capitalize text-[12px] font-medium text-[#8F9EB5] truncate">{m.badge}</span>
                         </div>
                         {m.bestUci && m.badge !== 'brilliant' && (
                           <TapButton
@@ -8428,7 +8443,7 @@ function SlideOutDrawer() {
       >
         <div className="h-14 px-4 flex items-center justify-between border-b border-white/[0.08]">
           <div className="flex items-center gap-2 font-bold text-white">
-            <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 rounded-md" />
+            <img src="/icons/logo.svg" alt="VERITAS" className="w-6 h-6 rounded-md" />
             <span className="tracking-[0.14em]">VERITAS</span>
           </div>
           <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded hover:bg-[#243452] text-[#8F9EB5]">
@@ -9178,7 +9193,7 @@ function TopNavbar() {
           ariaLabel="Go to VERITAS Home"
           className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 hover:opacity-85 transition-opacity text-left"
         >
-          <img src="/icons/icon-192.png" alt="VERITAS" className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0" />
+          <img src="/icons/logo.svg" alt="VERITAS" className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0" />
           <span className="font-display font-bold text-[18px] tracking-tight text-white truncate">VERITAS</span>
         </PageLink>
 
