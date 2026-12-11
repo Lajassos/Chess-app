@@ -50,6 +50,10 @@ import {
   Shield,
   Bookmark,
   Keyboard,
+  Pause,
+  Plus,
+  Trophy,
+  Compass,
 } from 'lucide-react';
 
 // ============================================================================
@@ -1806,6 +1810,9 @@ function ChessProvider({ children }) {
   // Clocks & Bot Thinking
   const [whiteTime, setWhiteTime] = useState(TIME_CONTROLS[4].base);
   const [blackTime, setBlackTime] = useState(TIME_CONTROLS[4].base);
+  const [clockPaused, setClockPaused] = useState(false);
+  const [seriesLength, setSeriesLength] = useState(1); // 1 | 3 | 5
+  const [matchSeries, setMatchSeries] = useState({ active: false, length: 1, gameNum: 1, userScore: 0, botScore: 0 });
   const [botThinking, setBotThinking] = useState(false);
   const [botThinkLabel, setBotThinkLabel] = useState('Thinking');
   const botTimerRef = useRef(null);
@@ -1924,6 +1931,14 @@ function ChessProvider({ children }) {
       let delta = null;
       if (gameMode === 'bot') {
         const score = resultObj.winner === 'draw' ? 0.5 : resultObj.winner === humanColor ? 1 : 0;
+        setMatchSeries((prev) => {
+          if (!prev.active) return prev;
+          return {
+            ...prev,
+            userScore: prev.userScore + score,
+            botScore: prev.botScore + (1 - score),
+          };
+        });
         setRatings((prev) => {
           const updated = updateGlicko2(prev[pool], selectedBot.elo, 85, score);
           delta = updated.delta;
@@ -1966,7 +1981,7 @@ function ChessProvider({ children }) {
   );
 
   const startNewGame = useCallback(
-    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null } = {}) => {
+    ({ mode = gameMode, bot = selectedBot, tc = timeControl, color = colorChoice, customFen = null, keepSeries = false, seriesLen = seriesLength } = {}) => {
       clearTimeout(botTimerRef.current);
       gameSessionRef.current += 1;
       let fresh;
@@ -1976,7 +1991,15 @@ function ChessProvider({ children }) {
         showToast('Invalid custom FEN — starting standard position');
         fresh = new Chess();
       }
-      const resolvedColor = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+      let resolvedColor = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+      if (keepSeries && mode === 'bot') {
+        resolvedColor = humanColor === 'w' ? 'b' : 'w';
+        setMatchSeries((prev) => ({ ...prev, gameNum: prev.gameNum + 1 }));
+      } else if (mode === 'bot' && seriesLen > 1) {
+        setMatchSeries({ active: true, length: seriesLen, gameNum: 1, userScore: 0, botScore: 0 });
+      } else if (!keepSeries) {
+        setMatchSeries({ active: false, length: 1, gameNum: 1, userScore: 0, botScore: 0 });
+      }
       setStartFen(fresh.fen());
       setChess(fresh);
       setHistory([]);
@@ -1992,6 +2015,7 @@ function ChessProvider({ children }) {
       }
       setWhiteTime(tc?.base ?? null);
       setBlackTime(tc?.base ?? null);
+      setClockPaused(false);
       setGameStatus('playing');
       setGameResult(null);
       setLastRatingDelta(null);
@@ -2012,7 +2036,7 @@ function ChessProvider({ children }) {
       lastLowTimeSecRef.current = null;
       soundEngine.play('gameStart');
     },
-    [gameMode, selectedBot, timeControl, colorChoice, showToast]
+    [gameMode, selectedBot, timeControl, colorChoice, humanColor, seriesLength, showToast]
   );
 
   const enqueuePremove = useCallback(
@@ -2397,7 +2421,7 @@ function ChessProvider({ children }) {
 
   // Performance.now() Delta Clock + Low-Time Ticks + Timeout vs Insufficient Material
   useEffect(() => {
-    if (gameStatus !== 'playing' || !timeControl?.base || gameMode === 'puzzle' || gameMode === 'analysis') return;
+    if (gameStatus !== 'playing' || clockPaused || !timeControl?.base || gameMode === 'puzzle' || gameMode === 'analysis') return;
     if (history.length < 2) return;
     let lastTs = performance.now();
     const iv = setInterval(() => {
@@ -2436,7 +2460,7 @@ function ChessProvider({ children }) {
       else updateSide(setBlackTime, 'b', 'w');
     }, 100);
     return () => clearInterval(iv);
-  }, [gameStatus, timeControl, gameMode, history, chess, recordFinishedGame]);
+  }, [gameStatus, clockPaused, timeControl, gameMode, history, chess, recordFinishedGame]);
 
   // Puzzle Rush Countdown Timer
   useEffect(() => {
@@ -2898,6 +2922,20 @@ function ChessProvider({ children }) {
         hintArrow, setHintArrow, explorerHoverArrow, setExplorerHoverArrow, sanInputRef,
         evalScore, multiPvLines, savedMainLine, setSavedMainLine,
         reviewData, isReviewing, runGameReview, retryState, setRetryState,
+        clockPaused, setClockPaused,
+        toggleClockPause: () => setClockPaused((p) => { showToast(!p ? 'Clock paused' : 'Clock resumed'); return !p; }),
+        addBonusTime: (sec = 15) => {
+          if (gameStatus !== 'playing' || timeControl?.base == null) return;
+          if (gameMode === 'bot') {
+            if (humanColor === 'w') setWhiteTime((t) => (t != null ? t + sec : t));
+            else setBlackTime((t) => (t != null ? t + sec : t));
+          } else {
+            if (chess.turn() === 'w') setWhiteTime((t) => (t != null ? t + sec : t));
+            else setBlackTime((t) => (t != null ? t + sec : t));
+          }
+          showToast(`+${sec}s added`);
+        },
+        seriesLength, setSeriesLength, matchSeries,
         editorFen, setEditorFen, editorTool, setEditorTool,
         puzzleFilter, setPuzzleFilter, filteredPuzzles, puzzleIdx, setPuzzleIdx,
         puzzleMoveIdx, puzzleFeedback, puzzleDelta, loadPuzzle,
@@ -3502,7 +3540,7 @@ function EvalBar() {
 function PlayerBar({ side }) {
   const {
     gameMode, selectedBot, humanColor, whiteTime, blackTime, chess,
-    gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl,
+    gameStatus, materialBalance, botThinking, botThinkLabel, ratings, timeControl, clockPaused,
   } = useChess();
 
   const isBotSide = gameMode === 'bot' && side !== humanColor;
@@ -3559,7 +3597,7 @@ function PlayerBar({ side }) {
               : 'bg-[#172135] text-[#8F9EB5] border-[#26354F]'
           }`}
         >
-          {formatClock(seconds)}
+          {clockPaused && isTurn ? 'PAUSED' : formatClock(seconds)}
         </div>
       )}
     </div>
@@ -3717,6 +3755,7 @@ function PlayPanel() {
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, showToast, openingInfo,
     runGameReview, history,
+    clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
   } = useChess();
 
   const applyCustomTc = (mins, inc) => {
@@ -4079,9 +4118,49 @@ function PlayPanel() {
           )}
         </div>
 
+        {/* Match Series Selector (Bot mode) */}
+        {playSubTab === 'bot' && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F9EB5] flex items-center gap-1">
+              <Trophy className="w-3 h-3 text-[#C8A96E]" /> Format
+            </span>
+            <div className="grid grid-cols-3 gap-1 w-44">
+              {[
+                { len: 1, label: 'Single' },
+                { len: 3, label: 'Bo3' },
+                { len: 5, label: 'Bo5' },
+              ].map((opt) => (
+                <TapButton
+                  key={opt.len}
+                  onClick={() => setSeriesLength(opt.len)}
+                  className={`py-1 rounded-[4px] text-[11px] font-semibold border ${
+                    seriesLength === opt.len
+                      ? 'bg-[#26354F] border-[#C8A96E] text-white'
+                      : 'bg-[#121B2C] border-[#1E2B44] text-[#8F9EB5]'
+                  }`}
+                >
+                  {opt.label}
+                </TapButton>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Active Match Series Scoreboard */}
+        {matchSeries.active && gameMode === 'bot' && (
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-[4px] bg-[#121B2C] border border-[#C8A96E]/50 text-[12px]">
+            <span className="text-[#C8A96E] font-bold">
+              Bo{matchSeries.length} · Game {matchSeries.gameNum}
+            </span>
+            <span className="text-[#F3F1E7] font-bold tabular-nums">
+              You {matchSeries.userScore} – {matchSeries.botScore} {selectedBot.name}
+            </span>
+          </div>
+        )}
+
         {/* Primary Play Action */}
         <TapButton
-          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen() })}
+          onClick={() => startNewGame({ mode: playSubTab, bot: selectedBot, tc: timeControl, color: colorChoice, customFen: resolveVariantFen(), seriesLen: seriesLength })}
           className="w-full py-2.5 rounded-[5px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold text-[15px] shadow-[0_3px_0_#5d8734] active:translate-y-[1px] flex items-center justify-center gap-2"
         >
           <Play className="w-4 h-4 fill-current" />
@@ -4126,6 +4205,29 @@ function PlayPanel() {
             </TapButton>
           )}
         </div>
+
+        {gameStatus === 'playing' && timeControl?.base != null && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <TapButton
+              onClick={toggleClockPause}
+              className={`py-1.5 rounded-[4px] text-[11px] font-semibold flex items-center justify-center gap-1.5 border ${
+                clockPaused
+                  ? 'bg-[#C8A96E] text-[#111928] border-[#C8A96E]'
+                  : 'bg-[#1E2B44] hover:bg-[#243452] text-[#D3CEBE] border-[#26354F]'
+              }`}
+            >
+              {clockPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+              {clockPaused ? 'Resume Clock' : 'Pause Clock'}
+            </TapButton>
+            <TapButton
+              onClick={() => addBonusTime(15)}
+              className="py-1.5 rounded-[4px] text-[11px] font-semibold bg-[#1E2B44] hover:bg-[#243452] text-[#D3CEBE] border border-[#26354F] flex items-center justify-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#C8A96E]" />
+              +15s Time
+            </TapButton>
+          </div>
+        )}
 
         {history.length >= 4 && (
           <TapButton
@@ -4479,7 +4581,16 @@ function AnalyzePanel() {
     editorTool, setEditorTool, startNewGame, setActiveTab, settings, updateSetting,
   } = useChess();
 
+  const [openingSearch, setOpeningSearch] = useState('');
   const bookEntry = useMemo(() => OPENING_INDEX.get(normalizeFen4(chessAtPly.fen())), [chessAtPly]);
+  const filteredOpenings = useMemo(() => {
+    const q = openingSearch.trim().toLowerCase();
+    return OPENING_REPERTOIRE.filter((o) => {
+      if (o.moves.length === 0) return false;
+      if (!q) return true;
+      return o.name.toLowerCase().includes(q) || o.eco.toLowerCase().includes(q) || o.moves.join(' ').toLowerCase().includes(q);
+    });
+  }, [openingSearch]);
 
   const editorValid = useMemo(() => {
     try {
@@ -4492,11 +4603,12 @@ function AnalyzePanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="grid grid-cols-3 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
+      <div className="grid grid-cols-4 bg-[#121B2C] p-1 gap-1 border-b border-[#26354F]">
         {[
           { id: 'analysis', label: 'Analysis', icon: BookOpen },
           { id: 'review', label: 'Review', icon: Search },
           { id: 'editor', label: 'Editor', icon: Edit3 },
+          { id: 'openings', label: 'Openings', icon: Compass },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -4816,9 +4928,80 @@ function AnalyzePanel() {
             </div>
           </div>
         )}
+        {analyzeSubTab === 'openings' && (
+          <div className="space-y-2.5">
+            <input
+              type="text"
+              value={openingSearch}
+              onChange={(e) => setOpeningSearch(e.target.value)}
+              placeholder="Search opening, ECO, or moves (e.g. Sicilian, B20)..."
+              className="w-full px-2.5 py-1.5 bg-[#121B2C] border border-[#2B3C59] rounded-[4px] text-[12px] text-[#F3F1E7] placeholder-[#6F7E94] focus:outline-none focus:border-[#C8A96E]"
+            />
+            <div className="space-y-1.5">
+              {filteredOpenings.map((op) => {
+                const top = op.candidates?.[0];
+                const moveStr = op.moves
+                  .map((m, idx) => (idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ${m}` : m))
+                  .join(' ');
+                const loadOpening = (targetMode) => {
+                  const c = new Chess();
+                  for (const san of op.moves) {
+                    try { c.move(san); } catch { break; }
+                  }
+                  if (targetMode === 'analysis') {
+                    startNewGame({ mode: 'analysis' });
+                    setHistory(c.history({ verbose: true }));
+                    setViewPly(c.history().length);
+                    setAnalyzeSubTab('analysis');
+                  } else {
+                    startNewGame({ mode: 'bot', customFen: c.fen() });
+                    setActiveTab('play');
+                  }
+                };
+                return (
+                  <div key={`${op.eco}-${op.name}`} className="p-2.5 bg-[#121B2C] border border-[#1E2B44] rounded-[4px] space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded bg-[#243452] text-[#C8A96E] font-mono text-[10px] font-bold">{op.eco}</span>
+                          <span className="text-[12px] font-bold text-[#F3F1E7] truncate">{op.name}</span>
+                        </div>
+                        <div className="text-[11px] text-[#8F9EB5] font-mono mt-0.5 truncate">{moveStr}</div>
+                      </div>
+                    </div>
+                    {top && (
+                      <div className="h-1.5 rounded-full overflow-hidden flex bg-[#172135]">
+                        <div style={{ width: `${top.w}%` }} className="bg-[#F3F1E7]" />
+                        <div style={{ width: `${top.d}%` }} className="bg-[#7c7972]" />
+                        <div style={{ width: `${top.b}%` }} className="bg-[#1b1a18]" />
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      <TapButton
+                        onClick={() => loadOpening('analysis')}
+                        className="py-1 rounded-[4px] bg-[#1E2B44] hover:bg-[#243452] text-[#D3CEBE] text-[11px] font-semibold"
+                      >
+                        Analyze Line
+                      </TapButton>
+                      <TapButton
+                        onClick={() => loadOpening('bot')}
+                        className="py-1 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[11px] font-bold"
+                      >
+                        Play vs Bot
+                      </TapButton>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredOpenings.length === 0 && (
+                <div className="text-center py-6 text-[12px] text-[#8F9EB5]">No openings match "{openingSearch}".</div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {analyzeSubTab !== 'editor' && <MoveListAndSanInput />}
+      {analyzeSubTab !== 'editor' && analyzeSubTab !== 'openings' && <MoveListAndSanInput />}
     </div>
   );
 }
@@ -5459,7 +5642,7 @@ function MobileBottomNav() {
 }
 
 function GameOverModal() {
-  const { showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta, startNewGame, runGameReview } = useChess();
+  const { showGameOverModal, setShowGameOverModal, gameResult, lastRatingDelta, startNewGame, runGameReview, matchSeries, selectedBot, gameMode } = useChess();
   if (!showGameOverModal || !gameResult) return null;
 
   const title =
@@ -5479,6 +5662,17 @@ function GameOverModal() {
               Rating {lastRatingDelta >= 0 ? `+${lastRatingDelta}` : lastRatingDelta}
             </div>
           )}
+          {matchSeries.active && gameMode === 'bot' && (
+            <div className="mt-2 p-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] text-[12px]">
+              <div className="text-[#C8A96E] font-bold">
+                {matchSeries.userScore > matchSeries.length / 2
+                  ? `Series Won! (${matchSeries.userScore} – ${matchSeries.botScore})`
+                  : matchSeries.botScore > matchSeries.length / 2
+                  ? `${selectedBot.name} Won the Series (${matchSeries.userScore} – ${matchSeries.botScore})`
+                  : `Series (Bo${matchSeries.length}): You ${matchSeries.userScore} – ${matchSeries.botScore} ${selectedBot.name}`}
+              </div>
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <TapButton
@@ -5487,12 +5681,21 @@ function GameOverModal() {
           >
             Game Review
           </TapButton>
-          <TapButton
-            onClick={() => startNewGame()}
-            className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
-          >
-            Rematch
-          </TapButton>
+          {matchSeries.active && gameMode === 'bot' && matchSeries.userScore <= matchSeries.length / 2 && matchSeries.botScore <= matchSeries.length / 2 ? (
+            <TapButton
+              onClick={() => startNewGame({ keepSeries: true })}
+              className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
+            >
+              Next Match Game
+            </TapButton>
+          ) : (
+            <TapButton
+              onClick={() => startNewGame()}
+              className="py-2.5 bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] font-bold rounded-[4px] text-[13px]"
+            >
+              Rematch
+            </TapButton>
+          )}
         </div>
       </div>
     </div>
