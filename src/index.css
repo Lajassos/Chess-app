@@ -11,3 +11,59 @@ html, body, #root {
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Light UI (Ivory Tournament Mode) */
+.veritas-light {
+  background-color: #EFECE4 !important;
+  color: #1B2436 !important;
+}
+.veritas-light header,
+.veritas-light nav.fixed,
+.veritas-light aside {
+  background-color: #FAF8F2 !important;
+  border-color: #D2CBB9 !important;
+  color: #1B2436 !important;
+}
+.veritas-light .bg-\[\#111928\],
+.veritas-light .bg-\[\#0c121e\] {
+  background-color: #EFECE4 !important;
+}
+.veritas-light .bg-\[\#172135\] {
+  background-color: #FAF8F2 !important;
+}
+.veritas-light .bg-\[\#121B2C\],
+.veritas-light .bg-\[\#1a253b\] {
+  background-color: #E7E2D6 !important;
+}
+.veritas-light .bg-\[\#243452\] {
+  background-color: #DDD6C5 !important;
+  color: #1B2436 !important;
+}
+.veritas-light .border-\[\#26354F\],
+.veritas-light .border-\[\#1E2B44\],
+.veritas-light .border-\[\#3a3834\],
+.veritas-light .border-\[\#2D4063\] {
+  border-color: #D2CBB9 !important;
+}
+.veritas-light .text-\[\#F3F1E7\],
+.veritas-light .text-white {
+  color: #1B2436 !important;
+}
+.veritas-light .text-\[\#D3CEBE\],
+.veritas-light .text-\[\#b5b2ac\] {
+  color: #3D4A60 !important;
+}
+.veritas-light .text-\[\#8F9EB5\] {
+  color: #5E6B80 !important;
+}
+.veritas-light .bg-\[\#C8A96E\] {
+  background-color: #A68240 !important;
+  color: #FAF8F2 !important;
+}
+.veritas-light .text-\[\#C8A96E\] {
+  color: #8F6D2E !important;
+}
+.veritas-light .bg-\[\#8f2d26\] {
+  background-color: #B4372E !important;
+  color: #FFFFFF !important;
+}
