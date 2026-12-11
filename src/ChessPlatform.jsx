@@ -2614,6 +2614,9 @@ function ChessProvider({ children }) {
   const [rushScore, setRushScore] = useState(0);
   const [rushLog, setRushLog] = useState([]); // [{ id, title, fen, solved }]
   const [rushFinished, setRushFinished] = useState(false);
+  const [battleBot, setBattleBot] = useState(BOTS[2]);
+  const [battleOppScore, setBattleOppScore] = useState(0);
+  const [battleOppStrikes, setBattleOppStrikes] = useState(0);
   const [dailyPuzzleState, setDailyPuzzleState] = useState(() => {
     try {
       const raw = localStorage.getItem('chess_daily_puzzle_v1');
@@ -3089,7 +3092,7 @@ function ChessProvider({ children }) {
               setRushActive(false);
               setRushFinished(true);
               setRushBests((prev) => {
-                const key = rushMode === 'timed' ? 'timed' : 'survival';
+                const key = rushMode === 'timed' ? 'timed' : rushMode === 'battle' ? 'battle' : 'survival';
                 const nextB = { ...prev, [key]: Math.max(prev[key] || 0, rushScore) };
                 try {
                   localStorage.setItem('chess_rush_bests_v5', JSON.stringify(nextB));
@@ -3507,9 +3510,9 @@ function ChessProvider({ children }) {
     return () => clearInterval(iv);
   }, [gameStatus, clockPaused, timeControl, gameMode, history, chess, recordFinishedGame]);
 
-  // Puzzle Rush Countdown Timer
+  // Puzzle Rush & Puzzle Battle Countdown Timer
   useEffect(() => {
-    if (!rushActive || rushMode !== 'timed') return;
+    if (!rushActive || (rushMode !== 'timed' && rushMode !== 'battle')) return;
     const iv = setInterval(() => {
       setRushTime((t) => {
         if (t <= 15 && t > 1) soundEngine.play('lowTime');
@@ -3518,7 +3521,8 @@ function ChessProvider({ children }) {
           setRushFinished(true);
           soundEngine.play('gameEnd');
           setRushBests((prev) => {
-            const nextB = { ...prev, timed: Math.max(prev.timed || 0, rushScore) };
+            const key = rushMode === 'battle' ? 'battle' : 'timed';
+            const nextB = { ...prev, [key]: Math.max(prev[key] || 0, rushScore) };
             try {
               localStorage.setItem('chess_rush_bests_v5', JSON.stringify(nextB));
             } catch {}
@@ -3531,6 +3535,22 @@ function ChessProvider({ children }) {
     }, 1000);
     return () => clearInterval(iv);
   }, [rushActive, rushMode, rushScore]);
+
+  // Puzzle Battle Bot Opponent Simulation
+  useEffect(() => {
+    if (!rushActive || rushMode !== 'battle' || battleOppStrikes >= 3) return;
+    const baseMs = Math.max(4200, Math.round(16500 - (battleBot.elo - 400) * 5.2));
+    const jitter = Math.round((Math.random() - 0.5) * 2400);
+    const t = setTimeout(() => {
+      const strikeProb = Math.max(0.05, 0.24 - (battleBot.elo - 400) * 0.00008);
+      if (Math.random() < strikeProb) {
+        setBattleOppStrikes((s) => Math.min(3, s + 1));
+      } else {
+        setBattleOppScore((s) => s + 1);
+      }
+    }, baseMs + jitter);
+    return () => clearTimeout(t);
+  }, [rushActive, rushMode, battleOppScore, battleOppStrikes, battleBot]);
 
   // Guarded Multi-Move Premove Execution
   useEffect(() => {
@@ -4015,7 +4035,7 @@ function ChessProvider({ children }) {
         puzzleMoveIdx, puzzleFeedback, puzzleDelta, loadPuzzle,
         rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
         rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
-        rushFinished, setRushFinished,
+        rushFinished, setRushFinished, battleBot, setBattleBot, battleOppScore, setBattleOppScore, battleOppStrikes, setBattleOppStrikes,
         coordActive, setCoordActive, coordFinished, coordTime, coordTarget,
         coordScore, coordAttempts, coordStreak, coordBest,
         coordHideLabels, setCoordHideLabels, coordFlash,
@@ -5824,7 +5844,7 @@ function PuzzlesPanel() {
     puzzleIdx, setPuzzleIdx, puzzleFeedback, puzzleDelta, loadPuzzle, ratings, requestHint,
     rushActive, setRushActive, rushMode, setRushMode, rushTime, setRushTime,
     rushStrikes, setRushStrikes, rushScore, setRushScore, rushLog, setRushLog,
-    rushFinished, setRushFinished, rushBests, startNewGame, setActiveTab, setAnalyzeSubTab,
+    rushFinished, setRushFinished, rushBests, battleBot, setBattleBot, battleOppScore, setBattleOppScore, battleOppStrikes, setBattleOppStrikes, startNewGame, setActiveTab, setAnalyzeSubTab,
     orientation, setOrientation,
     coordActive, setCoordActive, coordFinished, coordTime, coordTarget,
     coordScore, coordAttempts, coordStreak, coordBest,
@@ -5841,6 +5861,8 @@ function PuzzlesPanel() {
     setRushTime(180);
     setRushStrikes(0);
     setRushScore(0);
+    setBattleOppScore(0);
+    setBattleOppStrikes(0);
     setRushLog([]);
     setRushFinished(false);
     setRushActive(true);
@@ -6170,33 +6192,78 @@ function PuzzlesPanel() {
           <div className="space-y-3">
             {!rushActive && !rushFinished && (
               <>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[13px] text-[#8F9EB5]">3-Min Best</div>
-                    <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.timed || 0}</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] text-center">
+                    <div className="text-[12px] text-[#8F9EB5]">3-Min Best</div>
+                    <div className="text-[20px] font-bold text-white tabular-nums">{rushBests.timed || 0}</div>
                   </div>
-                  <div className="bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F] text-center">
-                    <div className="text-[13px] text-[#8F9EB5]">Survival Best</div>
-                    <div className="text-[22px] font-bold text-white tabular-nums">{rushBests.survival || 0}</div>
+                  <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] text-center">
+                    <div className="text-[12px] text-[#8F9EB5]">Survival</div>
+                    <div className="text-[20px] font-bold text-white tabular-nums">{rushBests.survival || 0}</div>
+                  </div>
+                  <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] text-center">
+                    <div className="text-[12px] text-[#8F9EB5]">Battle Best</div>
+                    <div className="text-[20px] font-bold text-white tabular-nums">{rushBests.battle || 0}</div>
                   </div>
                 </div>
-                <TapButton onClick={() => startRush('timed')} className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[5px] shadow-[0_3px_0_#5d8734]">
+                <TapButton onClick={() => startRush('timed')} className="w-full py-2.5 bg-white hover:bg-[#E8ECF4] text-[#111928] font-bold rounded-[5px]">
                   Start 3-Min Rush
                 </TapButton>
                 <TapButton onClick={() => startRush('survival')} className="w-full py-2.5 bg-[#243452] hover:bg-[#2D4063] text-white font-bold rounded-[5px]">
                   Start Survival (3 Strikes)
                 </TapButton>
+                <div className="pt-2 border-t border-[#26354F] space-y-2">
+                  <div className="flex items-center justify-between text-[12px] font-semibold uppercase text-[#8F9EB5]">
+                    <span>Puzzle Battle Opponent</span>
+                    <span className="text-white">{battleBot.name} ({battleBot.elo})</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {BOTS.map((b) => (
+                      <TapButton
+                        key={b.id}
+                        onClick={() => setBattleBot(b)}
+                        className={`py-1.5 px-2 rounded-[4px] text-[12px] font-semibold border ${
+                          battleBot.id === b.id ? 'bg-[#243452] border-white/40 text-white' : 'bg-[#121B2C] border-[#26354F] text-[#8F9EB5]'
+                        }`}
+                      >
+                        {b.name}
+                      </TapButton>
+                    ))}
+                  </div>
+                  <TapButton onClick={() => startRush('battle')} className="w-full py-2.5 bg-[#1E2B44] hover:bg-[#2D4063] border border-white/30 text-white font-bold rounded-[5px]">
+                    Start Puzzle Battle (3-Min vs {battleBot.name})
+                  </TapButton>
+                </div>
               </>
             )}
 
             {rushActive && (
               <div className="space-y-3">
+                {rushMode === 'battle' && (
+                  <div className="bg-[#121B2C] p-2.5 rounded-[4px] border border-[#26354F] space-y-2">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-bold text-white">You: {rushScore}</span>
+                      <span className="text-[12px] text-[#8F9EB5] uppercase font-semibold">Puzzle Battle</span>
+                      <span className="font-bold text-white">{battleBot.name}: {battleOppScore}</span>
+                    </div>
+                    <div className="h-2 w-full bg-[#1E2B44] rounded-full overflow-hidden flex">
+                      <div
+                        className="h-full bg-white transition-all duration-300"
+                        style={{ width: `${rushScore + battleOppScore === 0 ? 50 : Math.round((rushScore / (rushScore + battleOppScore)) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[12px] text-[#8F9EB5]">
+                      <span>Your Strikes: {rushStrikes}/3</span>
+                      <span>{battleBot.name} Strikes: {battleOppStrikes}/3</span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center justify-between bg-[#121B2C] p-3 rounded-[4px] border border-[#26354F]">
                   <div>
                     <div className="text-[13px] text-[#8F9EB5]">SCORE</div>
                     <div className="text-[26px] font-bold text-white tabular-nums">{rushScore}</div>
                   </div>
-                  {rushMode === 'timed' && (
+                  {(rushMode === 'timed' || rushMode === 'battle') && (
                     <div className="text-[22px] font-mono font-bold text-white tabular-nums">{formatClock(rushTime)}</div>
                   )}
                   <div className="flex gap-1">
@@ -6219,9 +6286,22 @@ function PuzzlesPanel() {
 
             {rushFinished && (
               <div className="space-y-3">
-                <div className="bg-[#121B2C] p-4 rounded-[4px] border border-[#26354F] text-center">
-                  <div className="text-[14px] text-[#8F9EB5] uppercase">Run Complete</div>
+                <div className="bg-[#121B2C] p-4 rounded-[4px] border border-[#26354F] text-center space-y-1">
+                  <div className="text-[14px] text-[#8F9EB5] uppercase">
+                    {rushMode === 'battle'
+                      ? rushScore > battleOppScore
+                        ? 'Puzzle Battle Victory'
+                        : rushScore < battleOppScore
+                        ? 'Puzzle Battle Defeat'
+                        : 'Puzzle Battle Draw'
+                      : 'Run Complete'}
+                  </div>
                   <div className="text-[32px] font-bold text-white tabular-nums">{rushScore} Solved</div>
+                  {rushMode === 'battle' && (
+                    <div className="text-[14px] text-[#8F9EB5]">
+                      vs {battleBot.name} ({battleOppScore} solved)
+                    </div>
+                  )}
                 </div>
                 {rushLog.filter((x) => !x.solved).length > 0 && (
                   <div className="space-y-1">
