@@ -228,9 +228,9 @@ const BOARD_THEMES = {
 
 const ANIM_SPEEDS = {
   instant: { id: 'instant', label: 'Off', ms: 0 },
-  fast: { id: 'fast', label: 'Fast', ms: 340 },
-  normal: { id: 'normal', label: 'Smooth', ms: 620 },
-  slow: { id: 'slow', label: 'Classic', ms: 850 },
+  fast: { id: 'fast', label: 'Fast', ms: 120 },
+  normal: { id: 'normal', label: 'Smooth', ms: 200 },
+  slow: { id: 'slow', label: 'Classic', ms: 280 },
 };
 
 const DEFAULT_SETTINGS = {
@@ -2231,7 +2231,7 @@ function ChessProvider({ children }) {
         const capSq = mv.flags?.includes('e') ? `${mv.to[0]}${mv.from[1]}` : mv.to;
         const capColor = mv.color === 'w' ? 'b' : 'w';
         setCaptureGhost({ type: mv.captured, color: capColor, square: capSq, id: Date.now() });
-        setTimeout(() => setCaptureGhost(null), 540);
+        setTimeout(() => setCaptureGhost(null), 220);
       }
 
       const nextHist = [...history, mv];
@@ -2983,7 +2983,7 @@ function ChessBoard() {
   const isEditor = activeTab === 'analyze' && analyzeSubTab === 'editor';
   const isCoordMode = activeTab === 'puzzles' && puzzleSubTab === 'coords' && coordActive;
   const theme = BOARD_THEMES[settings.boardThemeId] || BOARD_THEMES.green;
-  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 620;
+  const animMs = suppressTransition ? 0 : ANIM_SPEEDS[settings.animSpeedId]?.ms ?? 200;
 
   // Editor Board Pieces
   const editorPieces = useMemo(() => {
@@ -3188,7 +3188,7 @@ function ChessBoard() {
               x: e.clientX - rect.left,
               y: e.clientY - rect.top,
               hoverSq,
-              isDragging: prev.isDragging || dist > 4,
+              isDragging: prev.isDragging || dist > (dragState.isTouch ? 12 : 5),
             }
           : null
       );
@@ -3464,20 +3464,14 @@ function ChessBoard() {
               className="absolute top-0 left-0 w-[12.5%] h-[12.5%] p-[0.4%]"
               style={{
                 transform: `translate3d(${col * 100}%, ${row * 100}%, 0)`,
-                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.37, 0, 0.63, 1), opacity 260ms ease-out` : 'none',
+                transition: duration > 0 ? `transform ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 140ms ease-out` : 'none',
                 opacity: (isBeingDragged || (settings.blindfoldMode && !isEditor)) ? 0 : 1,
                 zIndex: isJustMoved ? 25 : 15,
                 willChange: 'transform, opacity',
                 backfaceVisibility: 'hidden',
               }}
             >
-              <div
-                key={shouldSettle ? `land-${lastMove?.from}-${lastMove?.to}` : 'idle'}
-                className={`w-full h-full ${shouldSettle ? 'animate-piece-land' : ''}`}
-                style={{ willChange: 'transform' }}
-              >
-                <ChessPieceSvg type={p.type} color={p.color} pieceSetId={settings.pieceSetId} />
-              </div>
+              <ChessPieceSvg type={p.type} color={p.color} pieceSetId={settings.pieceSetId} />
             </div>
           );
         })}
@@ -5824,7 +5818,7 @@ export default function App() {
           100% { opacity: 0; transform: scale3d(0.72, 0.72, 1); }
         }
         .animate-capture-fade {
-          animation: captureFade 520ms cubic-bezier(0.37, 0, 0.63, 1) forwards;
+          animation: captureFade 200ms ease-out forwards;
         }
         @keyframes shake {
           0%, 100% { transform: translate3d(0, 0, 0); }
@@ -5847,35 +5841,35 @@ export default function App() {
           100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
         }
         .animate-tab-play {
-          animation: tabPlay 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: tabPlay 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         @keyframes tabPuzzles {
           0% { opacity: 0; transform: translate3d(16px, 0, 0) scale3d(0.96, 0.96, 1); }
           100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
         }
         .animate-tab-puzzles {
-          animation: tabPuzzles 460ms cubic-bezier(0.22, 1.22, 0.36, 1) forwards;
+          animation: tabPuzzles 300ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
         }
         @keyframes tabAnalyze {
           0% { opacity: 0; transform: perspective(900px) rotateX(4.5deg) translate3d(0, -14px, 0); }
           100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0); }
         }
         .animate-tab-analyze {
-          animation: tabAnalyze 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: tabAnalyze 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         @keyframes tabHistory {
           0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
           100% { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .animate-tab-history {
-          animation: tabHistory 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: tabHistory 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         @keyframes subtabFade {
           0% { opacity: 0; transform: translate3d(0, 9px, 0); }
           100% { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .animate-subtab-fade {
-          animation: subtabFade 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: subtabFade 220ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         @media (prefers-reduced-motion: reduce) {
           .animate-piece-land, .animate-tab-play, .animate-tab-puzzles, .animate-tab-analyze, .animate-tab-history, .animate-subtab-fade {
