@@ -3340,7 +3340,7 @@ function ChessBoard() {
       if (sq) setRightDragFrom(sq);
       return;
     }
-    if (e.button !== 0) return;
+    if (e.pointerType !== 'touch' && e.button !== 0) return;
 
     const isTouch = e.pointerType === 'touch';
     const sq = getSquareFromClient(e.clientX, e.clientY, false);
@@ -3676,21 +3676,21 @@ function ChessBoard() {
 
               {/* Legal Move Cues */}
               {legalMove && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
                   {legalMove.captured ? (
                     <div
-                      className="w-[86%] h-[86%] rounded-full"
+                      className="w-[88%] h-[88%] rounded-full"
                       style={{
-                        border: '5px solid rgba(0, 0, 0, 0.28)',
-                        boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.16)',
+                        border: '4px solid rgba(200, 169, 110, 0.85)',
+                        boxShadow: '0 0 0 1.5px rgba(17, 25, 40, 0.45), inset 0 0 0 1.5px rgba(17, 25, 40, 0.45)',
                       }}
                     />
                   ) : (
                     <div
-                      className="w-[30%] h-[30%] rounded-full"
+                      className="w-[32%] h-[32%] rounded-full"
                       style={{
-                        backgroundColor: 'rgba(0, 0, 0, 0.28)',
-                        boxShadow: '0 0 0 1px rgba(255, 255, 255, 0.16)',
+                        backgroundColor: 'rgba(200, 169, 110, 0.78)',
+                        boxShadow: '0 0 0 2px rgba(17, 25, 40, 0.35)',
                       }}
                     />
                   )}
