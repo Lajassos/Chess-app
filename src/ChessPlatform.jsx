@@ -322,6 +322,7 @@ const DEFAULT_SETTINGS = {
   uiTheme: 'dark',
   lowTimeAlert: true,
   highlightLastMove: true,
+  coachMode: false,
 };
 
 const ENDGAME_DRILLS = [
@@ -1984,6 +1985,7 @@ function ChessProvider({ children }) {
   const [customTcMins, setCustomTcMins] = useState(7);
   const [customTcInc, setCustomTcInc] = useState(3);
   const [pendingMove, setPendingMove] = useState(null);
+  const [coachWarning, setCoachWarning] = useState(null);
   const [gameStatus, setGameStatus] = useState('playing'); // playing | finished
   const [gameResult, setGameResult] = useState(null);
   const [lastRatingDelta, setLastRatingDelta] = useState(null);
@@ -2209,6 +2211,7 @@ function ChessProvider({ children }) {
       setHumanColor(resolvedColor);
       setOrientation(mode === 'bot' ? resolvedColor : 'w');
       setPendingMove(null);
+      setCoachWarning(null);
       if (mode === 'bot' && color === 'random') {
         showToast(`Playing as ${resolvedColor === 'w' ? 'White' : 'Black'}`);
       }
@@ -2469,6 +2472,47 @@ function ChessProvider({ children }) {
       setUserArrows([]);
       setHintArrow(null);
       setConfirmResign(false);
+      setCoachWarning(null);
+
+      // Coach Assist: detect >=1.5 pawn blunder in bot games
+      if (
+        settings.coachMode &&
+        gameMode === 'bot' &&
+        !isBotMove &&
+        mv.color === humanColor &&
+        !isCheckmate(nextChess) &&
+        !isDraw(nextChess)
+      ) {
+        try {
+          const preRes = searchRoot(chess.fen(), 2, 0, 1);
+          const postRes = searchRoot(nextChess.fen(), 2, 0, 1);
+          const preBest = preRes?.[0];
+          const postBest = postRes?.[0];
+          if (preBest && postBest && preBest.uci && preBest.uci.slice(0, 4) !== `${from}${to}`) {
+            const beforeWhiteCp = chess.turn() === 'w' ? preBest.score : -preBest.score;
+            const afterWhiteCp = nextChess.turn() === 'w' ? postBest.score : -postBest.score;
+            const humanSign = humanColor === 'w' ? 1 : -1;
+            const swingCp = (beforeWhiteCp - afterWhiteCp) * humanSign;
+            if (swingCp >= 150) {
+              const probe = new Chess(chess.fen());
+              const bestMv = probe.move({
+                from: preBest.uci.slice(0, 2),
+                to: preBest.uci.slice(2, 4),
+                promotion: preBest.uci.length === 5 ? preBest.uci[4] : 'q',
+              });
+              if (bestMv) {
+                setCoachWarning({
+                  playedSan: mv.san,
+                  bestSan: bestMv.san,
+                  bestFrom: preBest.uci.slice(0, 2),
+                  bestTo: preBest.uci.slice(2, 4),
+                  swingCp: Math.round(swingCp),
+                });
+              }
+            }
+          }
+        } catch {}
+      }
 
       // Increment clock on move
       if (timeControl?.base && timeControl.inc > 0 && gameMode !== 'analysis' && nextHist.length >= 2) {
@@ -2903,6 +2947,7 @@ function ChessProvider({ children }) {
 
   const handleTakeback = useCallback(() => {
     setPendingMove(null);
+    setCoachWarning(null);
     if (gameMode !== 'bot' || history.length === 0) return;
     clearTimeout(botTimerRef.current);
     setBotThinking(false);
@@ -3139,6 +3184,7 @@ function ChessProvider({ children }) {
         oddsConfig, setOddsConfig, customVariantFen, setCustomVariantFen,
         customTcOpen, setCustomTcOpen, customTcMins, setCustomTcMins, customTcInc, setCustomTcInc,
         pendingMove, setPendingMove, confirmPendingMove, cancelPendingMove,
+        coachWarning, setCoachWarning,
         gameStatus, gameResult, lastRatingDelta,
         showGameOverModal, setShowGameOverModal, showPuzzleSolvedModal, setShowPuzzleSolvedModal, confirmResign, setConfirmResign,
         installPrompt, isOnline, promptInstall,
@@ -4078,7 +4124,24 @@ function PlayPanel() {
     runGameReview, history,
     clockPaused, toggleClockPause, addBonusTime, seriesLength, setSeriesLength, matchSeries,
     dailyPuzzle, dailyPuzzleState, dailySolvedToday, launchDailyPuzzle,
+    savedGames,
   } = useChess();
+  const [botTier, setBotTier] = useState('all');
+  const defeatedBotIds = useMemo(() => {
+    const won = new Set();
+    (savedGames || []).forEach((g) => {
+      if (g.mode === 'bot' && g.botId && g.result?.winner === g.humanColor) {
+        won.add(g.botId);
+      }
+    });
+    return won;
+  }, [savedGames]);
+  const filteredBots = useMemo(() => {
+    if (botTier === 'beginner') return BOTS.filter((b) => b.elo <= 800);
+    if (botTier === 'club') return BOTS.filter((b) => b.elo > 800 && b.elo <= 1600);
+    if (botTier === 'master') return BOTS.filter((b) => b.elo > 1600);
+    return BOTS;
+  }, [botTier]);
 
   const applyCustomTc = (mins, inc) => {
     const safeMins = Math.max(0.5, Math.min(180, Number(mins) || 5));
@@ -4147,34 +4210,78 @@ function PlayPanel() {
       <div key={playSubTab} className="p-3 space-y-3 overflow-y-auto flex-1 animate-subtab-fade" style={{ willChange: "transform, opacity" }}>
         {playSubTab === 'bot' && (
           <>
+            {/* Gauntlet Milestone Track */}
+            <div className="px-2.5 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F]">
+              <div className="flex items-center justify-between text-[11px] mb-1.5">
+                <span className="font-bold text-[#F3F1E7] flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-[#C8A96E]" />
+                  Bot Gauntlet
+                </span>
+                <span className="text-[#C8A96E] font-bold tabular-nums">{defeatedBotIds.size} / {BOTS.length} Defeated</span>
+              </div>
+              <div className="w-full h-1.5 bg-[#1B273D] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#C8A96E] transition-all duration-300"
+                  style={{ width: `${Math.round((defeatedBotIds.size / BOTS.length) * 100)}%` }}
+                />
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8F9EB5]">
                 <span>Select Opponent</span>
-                <span>Pacing: {settings.botPacing}</span>
+                <div className="flex items-center gap-1">
+                  {[
+                    ['all', 'All'],
+                    ['beginner', 'Beg'],
+                    ['club', 'Club'],
+                    ['master', 'Master'],
+                  ].map(([id, lbl]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setBotTier(id)}
+                      className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold normal-case ${
+                        botTier === id ? 'bg-[#243452] text-white' : 'text-[#8F9EB5] hover:text-[#F3F1E7]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="space-y-1 max-h-[168px] overflow-y-auto pr-0.5">
-                {BOTS.map((bot) => (
-                  <TapButton
-                    key={bot.id}
-                    onClick={() => setSelectedBot(bot)}
-                    className={`w-full flex items-center justify-between p-2 rounded-[4px] border text-left transition-colors ${
-                      selectedBot.id === bot.id
-                        ? 'bg-[#26354F] border-[#C8A96E]'
-                        : 'bg-[#121B2C] border-[#1E2B44] hover:bg-[#1B273D]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <PieceCrestAvatar piece={bot.piece} elo={bot.elo} avatar={bot.avatar} name={bot.name} />
-                      <div>
-                        <div className="text-[13px] font-bold text-[#F3F1E7] flex items-center gap-1.5">
-                          {bot.name}
-                          <span className="text-[11px] font-normal text-[#8F9EB5] tabular-nums">{bot.elo}</span>
+                {filteredBots.map((bot) => {
+                  const tierLabel = bot.elo <= 800 ? 'Beginner' : bot.elo <= 1600 ? 'Club' : 'Master';
+                  const isDefeated = defeatedBotIds.has(bot.id);
+                  return (
+                    <TapButton
+                      key={bot.id}
+                      onClick={() => setSelectedBot(bot)}
+                      className={`w-full flex items-center justify-between p-2 rounded-[4px] border text-left transition-colors ${
+                        selectedBot.id === bot.id
+                          ? 'bg-[#26354F] border-[#C8A96E]'
+                          : 'bg-[#121B2C] border-[#1E2B44] hover:bg-[#1B273D]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <PieceCrestAvatar piece={bot.piece} elo={bot.elo} avatar={bot.avatar} name={bot.name} />
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-bold text-[#F3F1E7] flex items-center gap-1.5">
+                            {bot.name}
+                            <span className="text-[11px] font-normal text-[#8F9EB5] tabular-nums">{bot.elo}</span>
+                            {isDefeated && (
+                              <span className="px-1 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[9px] font-bold">
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#8d8a85] truncate">{tierLabel} · {bot.style}</div>
                         </div>
-                        <div className="text-[11px] text-[#8d8a85]">{bot.style}</div>
                       </div>
-                    </div>
-                  </TapButton>
-                ))}
+                    </TapButton>
+                  );
+                })}
               </div>
             </div>
 
@@ -4216,6 +4323,24 @@ function PlayPanel() {
                   ))}
                 </div>
               </div>
+            </div>
+
+            <div className="px-2.5 py-2 rounded-[4px] bg-[#121B2C] border border-[#26354F] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="w-3.5 h-3.5 text-[#C8A96E]" />
+                <div>
+                  <div className="text-[12px] font-semibold text-[#F3F1E7]">Play Coach</div>
+                  <div className="text-[10px] text-[#8F9EB5]">Warn on blunders with 1-tap takeback</div>
+                </div>
+              </div>
+              <TapButton
+                onClick={() => updateSetting('coachMode', !settings.coachMode)}
+                className={`px-2.5 py-1 rounded-[3px] text-[11px] font-bold ${
+                  settings.coachMode ? 'bg-[#C8A96E] text-[#111928]' : 'bg-[#243452] text-[#8F9EB5]'
+                }`}
+              >
+                {settings.coachMode ? 'ON' : 'OFF'}
+              </TapButton>
             </div>
           </>
         )}
@@ -6061,6 +6186,9 @@ function SlideOutDrawer() {
                   {matchesSetting('auto flip pass play') && (
                     <MatteToggle label="Auto-Flip in Pass & Play" checked={settings.autoFlipPassPlay} onChange={(v) => updateSetting('autoFlipPassPlay', v)} />
                   )}
+                  {matchesSetting('coach mode assist blunder warning') && (
+                    <MatteToggle label="Play Coach (Blunder Warnings)" checked={Boolean(settings.coachMode)} onChange={(v) => updateSetting('coachMode', v)} />
+                  )}
                 </div>
               </DrawerAccordion>
               )}
@@ -6768,7 +6896,7 @@ function PuzzleSolvedModal() {
 }
 
 function ChessPlatformShell() {
-  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove, drawMode, setDrawMode, drawColor, setDrawColor, userArrows, userHighlights, clearAnnotations } = useChess();
+  const { activeTab, orientation, settings, zenMode, toastMsg, pendingMove, confirmPendingMove, cancelPendingMove, coachWarning, setCoachWarning, setHintArrow, handleTakeback, drawMode, setDrawMode, drawColor, setDrawColor, userArrows, userHighlights, clearAnnotations } = useChess();
   const topSide = orientation === 'w' ? 'b' : 'w';
   const bottomSide = orientation === 'w' ? 'w' : 'b';
 
@@ -6836,6 +6964,45 @@ function ChessPlatformShell() {
                     Done
                   </TapButton>
                 )}
+              </div>
+            </div>
+          )}
+          {coachWarning && (
+            <div className="mt-2 p-2 rounded-[5px] bg-[#172135] border border-[#C8A96E] flex items-center justify-between gap-2 shadow-lg">
+              <div className="flex items-center gap-2 min-w-0 pl-1">
+                <Lightbulb className="w-4 h-4 text-[#C8A96E] shrink-0" />
+                <div className="text-[12px] text-[#F3F1E7] truncate">
+                  <span className="font-bold text-[#C8A96E]">Coach:</span>{' '}
+                  <span className="font-mono font-bold">{coachWarning.playedSan}</span> drops{' '}
+                  <span className="font-mono text-[#e06c64]">−{(coachWarning.swingCp / 100).toFixed(1)}</span> · Best:{' '}
+                  <span className="font-mono font-bold text-emerald-400">{coachWarning.bestSan}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <TapButton
+                  onClick={() => setHintArrow({ from: coachWarning.bestFrom, to: coachWarning.bestTo, color: '#3b82f6' })}
+                  className="px-2.5 py-1 rounded-[4px] bg-[#243452] hover:bg-[#2D4063] text-[#D3CEBE] text-[11px] font-semibold"
+                >
+                  Show
+                </TapButton>
+                <TapButton
+                  onClick={() => {
+                    handleTakeback();
+                    setHintArrow({ from: coachWarning.bestFrom, to: coachWarning.bestTo, color: '#C8A96E' });
+                  }}
+                  className="px-2.5 py-1 rounded-[4px] bg-[#C8A96E] hover:bg-[#D5B982] text-[#111928] text-[11px] font-bold flex items-center gap-1"
+                >
+                  <Undo2 className="w-3 h-3" />
+                  Takeback
+                </TapButton>
+                <button
+                  type="button"
+                  onClick={() => setCoachWarning(null)}
+                  className="p-1 text-[#8F9EB5] hover:text-white"
+                  aria-label="Dismiss coach warning"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           )}
