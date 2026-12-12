@@ -45,6 +45,9 @@ const SLATE_CTA_LABELS = new Set([
   'Step Through',
   'Retry',
   'Exit Drill',
+  'Start Pos',
+  'Analyze',
+  'Stop Sprint',
 ]);
 
 function toSolidColor(color) {
@@ -213,6 +216,67 @@ export default function PlayScreenEnhancer() {
             btn.classList.remove('veritas-cta-green');
             btn.classList.add('veritas-btn-slate');
           }
+        }
+      });
+
+      // 1i. Board Editor: 12-piece active green ring, Valid/Invalid FEN badge & input border
+      document.querySelectorAll('main section div.grid.grid-cols-6.gap-1').forEach((palette) => {
+        if (palette.children.length === 12) {
+          palette.querySelectorAll('button').forEach((pb) => {
+            if (pb.className.includes('border-white')) {
+              pb.style.borderColor = '#81B64C';
+              pb.style.backgroundColor = 'rgba(129, 182, 76, 0.22)';
+              pb.style.boxShadow = '0 0 0 1.5px #81B64C';
+            } else {
+              pb.style.borderColor = '';
+              pb.style.backgroundColor = '';
+              pb.style.boxShadow = '';
+            }
+          });
+        }
+      });
+
+      document.querySelectorAll('main section span').forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (t === 'Valid Position' || t === 'Invalid Position') {
+          const isValid = t === 'Valid Position';
+          sp.style.color = isValid ? '#81B64C' : '#FCA5A5';
+          sp.style.fontWeight = '700';
+          const fenInput = sp.closest('div')?.parentElement?.querySelector('input[type="text"]');
+          if (fenInput) {
+            fenInput.style.borderColor = isValid ? 'rgba(129, 182, 76, 0.55)' : 'rgba(201, 74, 74, 0.75)';
+          }
+        }
+      });
+
+      // 1j. Coordinate Trainer: Time/Score/Streak colors, Target Square pill & Sprint Complete card
+      document.querySelectorAll('main section div.p-4.rounded-lg.border.text-center').forEach((card) => {
+        if ((card.textContent || '').includes('Tap Square')) {
+          card.style.borderColor = 'rgba(129, 182, 76, 0.55)';
+          const strongs = card.querySelectorAll('strong');
+          if (strongs[0]) {
+            const sec = parseInt((strongs[0].textContent || '').replace(/\D/g, ''), 10);
+            strongs[0].style.color = sec <= 5 ? '#FCA5A5' : '#F7C631';
+          }
+          if (strongs[1]) strongs[1].style.color = '#81B64C';
+          if (strongs[2]) strongs[2].style.color = '#2DD4BF';
+          const targetEl = card.querySelector('div.text-\\[44px\\]');
+          if (targetEl) {
+            targetEl.style.display = 'inline-block';
+            targetEl.style.padding = '0.35rem 1.4rem';
+            targetEl.style.borderRadius = '0.75rem';
+            targetEl.style.backgroundColor = '#172135';
+            targetEl.style.border = '1.5px solid rgba(129, 182, 76, 0.6)';
+          }
+        }
+      });
+
+      document.querySelectorAll('main section div.p-3.rounded-md.border.text-center').forEach((card) => {
+        if ((card.textContent || '').includes('Sprint Complete!')) {
+          card.style.borderColor = '#81B64C';
+          card.style.backgroundColor = 'rgba(129, 182, 76, 0.12)';
+          const scoreEl = card.querySelector('div.text-\\[22px\\]');
+          if (scoreEl) scoreEl.style.color = '#81B64C';
         }
       });
 
