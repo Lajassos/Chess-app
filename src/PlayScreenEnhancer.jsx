@@ -7,8 +7,11 @@ const GREEN_CTA_LABELS = new Set([
   'Accept Rematch',
   'Next Match Game',
   'Find Match',
+  'Find Online Opponent',
   'Play Coach',
+  'Start Coach Game',
   'Start Tournament',
+  'Play Match',
   'Next Puzzle',
   'Start 3-Min Rush',
   'Start Sprint',
@@ -18,21 +21,45 @@ const GREEN_CTA_LABELS = new Set([
   'Download 1200×1200 PNG',
   'Copy PGN',
   'Load into Analysis',
+  'Confirm',
+]);
+
+const SLATE_CTA_LABELS = new Set([
+  'Copy FEN',
+  'Cancel Matchmaking',
+  'Coach Hint',
+  'Show',
+  'Start Another Tournament',
 ]);
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
-      // 1. Style primary Play, Puzzles, Rush, Review, Modal & Export CTAs as Chess.com 3D green buttons
+      // 1. Style primary & secondary CTAs across Play, Online, Coach, Tournaments, Puzzles, Review, and Modals
       const buttons = document.querySelectorAll(
         'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
       );
       buttons.forEach((btn) => {
         const text = (btn.textContent || '').trim();
-        if (GREEN_CTA_LABELS.has(text) && !btn.classList.contains('veritas-cta-green')) {
+        if (GREEN_CTA_LABELS.has(text)) {
+          btn.classList.remove('veritas-btn-slate');
           btn.classList.add('veritas-cta-green');
-        } else if (text === 'Copy FEN' && !btn.classList.contains('veritas-btn-slate')) {
+        } else if (SLATE_CTA_LABELS.has(text)) {
+          btn.classList.remove('veritas-cta-green');
           btn.classList.add('veritas-btn-slate');
+        } else if (text === 'Play' && btn.closest('div.space-y-1.pt-1')) {
+          // Open Lobby Challenges "Play" button
+          btn.classList.add('veritas-cta-green');
+        } else if (text === 'Takeback') {
+          // Coach blunder warning Takeback -> green; setup Takeback -> slate
+          const inCoachWarning = Boolean(btn.closest('div')?.parentElement?.textContent?.includes('Best:'));
+          if (inCoachWarning) {
+            btn.classList.remove('veritas-btn-slate');
+            btn.classList.add('veritas-cta-green');
+          } else {
+            btn.classList.remove('veritas-cta-green');
+            btn.classList.add('veritas-btn-slate');
+          }
         }
       });
 
@@ -50,6 +77,56 @@ export default function PlayScreenEnhancer() {
           });
         }
       }
+
+      // 1c. Online live connection dot, Coach ON badge, Coach Warning alert, Tournaments & Standings
+      document.querySelectorAll('main section span.w-2.h-2.rounded-full.bg-white').forEach((dot) => {
+        dot.style.backgroundColor = '#81B64C';
+        dot.style.boxShadow = '0 0 0 3px rgba(129, 182, 76, 0.25)';
+      });
+
+      document.querySelectorAll('main section button').forEach((btn) => {
+        const txt = (btn.textContent || '').trim();
+        if (txt === 'ON' && btn.className.includes('bg-white')) {
+          btn.style.backgroundColor = '#81B64C';
+          btn.style.color = '#FFFFFF';
+        }
+      });
+
+      // Coach Blunder Warning bar
+      document.querySelectorAll('main section div').forEach((div) => {
+        if (
+          div.children.length === 2 &&
+          (div.textContent || '').includes('Coach:') &&
+          (div.textContent || '').includes('Best:')
+        ) {
+          div.style.borderColor = 'rgba(230, 145, 44, 0.75)';
+          div.style.backgroundColor = 'rgba(230, 145, 44, 0.1)';
+        }
+      });
+
+      // Tournament active preset & time control & Coaching Style active card
+      document
+        .querySelectorAll('main section button.bg-\\[\\#243452\\].border-white, main section button.bg-\\[\\#243452\\].border-white\\/40')
+        .forEach((card) => {
+          card.style.borderColor = '#81B64C';
+          card.style.backgroundColor = 'rgba(129, 182, 76, 0.14)';
+        });
+
+      // Tournament Swiss Standings "You" row highlight
+      document.querySelectorAll('main section div.grid.grid-cols-12.items-center').forEach((row) => {
+        if (row.className.includes('bg-[#243452]/50')) {
+          row.style.backgroundColor = 'rgba(129, 182, 76, 0.18)';
+          row.style.borderLeft = '3px solid #81B64C';
+        }
+      });
+
+      // Trophy Case rank badges (#1 gold, #2 silver, #3 bronze)
+      document.querySelectorAll('main section span.font-bold.shrink-0').forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (t.startsWith('#1 ·')) sp.style.color = '#F7C631';
+        else if (t.startsWith('#2 ·')) sp.style.color = '#CBD5E1';
+        else if (t.startsWith('#3 ·')) sp.style.color = '#E6912C';
+      });
 
       // 2. Enhance GameOverModal & PuzzleSolvedModal header banner & rating delta colors
       const modal = document.querySelector('div.fixed.inset-0.z-\\[70\\] > div');
