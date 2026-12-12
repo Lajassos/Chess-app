@@ -255,3 +255,38 @@ header button[title="Install App"] {
 .veritas-light .veritas-cta-green:hover {
   background-color: #93C759 !important;
 }
+
+/* Play screen & Chess.com live board polish */
+.veritas-cta-green {
+  background-color: #81B64C !important;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid #538032 !important;
+}
+.veritas-cta-green:hover {
+  background-color: #93C759 !important;
+}
+.veritas-cta-green:active {
+  transform: translateY(2px) !important;
+  border-bottom-width: 2px !important;
+}
+
+@keyframes veritasLowTimePulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+/* Low-time clock urgent pulse */
+div.font-mono.tabular-nums.bg-\[\#8f2d26\] {
+  animation: veritasLowTimePulse 1s ease-in-out infinite;
+}
+
+/* Crisp chessboard frame */
+main > section:first-of-type div.relative.w-full.aspect-square {
+  border-radius: 0.5rem;
+  box-shadow: 0 18px 38px rgba(7, 11, 20, 0.55);
+  outline: 1px solid rgba(255, 255, 255, 0.1);
+}
