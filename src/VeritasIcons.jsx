@@ -413,25 +413,20 @@ export function VeritasEmblem({ name = 'player', className = 'w-9 h-9' }) {
 
     case 'customize':
       return tile(
-        '#5C7CFA',
-        '#364FC7',
-        'rgba(20, 32, 102, 0.58)',
+        '#5C6BC0',
+        '#3949AB',
+        'rgba(24, 32, 92, 0.6)',
         <>
-          {/* Chunky 3D Cartoon Artist Palette */}
+          {/* Chunky 3D Cartoon Cogwheel (Settings / Customize) */}
           <path
-            d="M21 8.5C12.5 8.5 6.5 14.2 6.5 21.8C6.5 29.2 12.2 35.5 20.5 35.5C24.2 35.5 26.5 33.5 26.5 31.2C26.5 29.5 25.2 28.2 25.2 26.8C25.2 25.2 26.6 24.2 28.5 24.2H32.2C35.2 24.2 37.5 22 37.5 19C37.5 13 30 8.5 21 8.5Z"
-            fill="#FDE68A"
+            d="M19 6.5H25L26 10.6C27.2 11 28.4 11.6 29.4 12.4L33.2 10.6L36.2 15.8L32.9 18.6C33.1 19.7 33.2 20.8 33.2 22C33.2 23.2 33.1 24.3 32.9 25.4L36.2 28.2L33.2 33.4L29.4 31.6C28.4 32.4 27.2 33 26 33.4L25 37.5H19L18 33.4C16.8 33 15.6 32.4 14.6 31.6L10.8 33.4L7.8 28.2L11.1 25.4C10.9 24.3 10.8 23.2 10.8 22C10.8 20.8 10.9 19.7 11.1 18.6L7.8 15.8L10.8 10.6L14.6 12.4C15.6 11.6 16.8 11 18 10.6L19 6.5Z"
+            fill="#FFFDF5"
             stroke={INK}
             strokeWidth="2.4"
             strokeLinejoin="round"
           />
-          {/* Paint Blobs */}
-          <circle cx="14" cy="17.5" r="3" fill="#EF4444" stroke={INK} strokeWidth="1.7" />
-          <circle cx="21" cy="13.8" r="3" fill="#38BDF8" stroke={INK} strokeWidth="1.7" />
-          <circle cx="28.5" cy="16.5" r="3" fill="#81B64C" stroke={INK} strokeWidth="1.7" />
-          <circle cx="13.5" cy="25.5" r="3" fill="#A855F7" stroke={INK} strokeWidth="1.7" />
-          {/* Thumb Hole */}
-          <circle cx="20.5" cy="30" r="2.6" fill="#364FC7" stroke={INK} strokeWidth="1.8" />
+          <circle cx="22" cy="22" r="6.2" fill="#FFE047" stroke={INK} strokeWidth="2.3" />
+          <circle cx="22" cy="22" r="2.2" fill={INK} />
         </>
       );
 
