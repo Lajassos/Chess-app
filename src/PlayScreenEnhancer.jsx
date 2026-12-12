@@ -31,6 +31,7 @@ const GREEN_CTA_LABELS = new Set([
   'Game Review',
   'Load Position',
   'Show Best Move',
+  'Solve',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -48,6 +49,9 @@ const SLATE_CTA_LABELS = new Set([
   'Start Pos',
   'Analyze',
   'Stop Sprint',
+  'Hint',
+  'Replay',
+  'Start Survival (3 Strikes)',
 ]);
 
 function toSolidColor(color) {
@@ -202,7 +206,7 @@ export default function PlayScreenEnhancer() {
         if (GREEN_CTA_LABELS.has(text) || text.startsWith('New vs ')) {
           btn.classList.remove('veritas-btn-slate');
           btn.classList.add('veritas-cta-green');
-        } else if (SLATE_CTA_LABELS.has(text)) {
+        } else if (SLATE_CTA_LABELS.has(text) || text.startsWith('Start Puzzle Battle')) {
           btn.classList.remove('veritas-cta-green');
           btn.classList.add('veritas-btn-slate');
         } else if (text === 'Play' && btn.closest('div.space-y-1.pt-1')) {
@@ -217,6 +221,47 @@ export default function PlayScreenEnhancer() {
             btn.classList.add('veritas-btn-slate');
           }
         }
+      });
+
+      // 1k. Tactics, Daily Puzzle Streak, Motif Filters & Puzzle Rush Timer
+      document.querySelectorAll('main section span').forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (/^\d+d streak$/i.test(t)) {
+          sp.style.backgroundColor = 'rgba(247, 198, 49, 0.18)';
+          sp.style.border = '1px solid rgba(247, 198, 49, 0.45)';
+          sp.style.color = '#FDE047';
+        } else if (t === 'Solved ✓') {
+          sp.style.backgroundColor = 'rgba(129, 182, 76, 0.22)';
+          sp.style.border = '1px solid rgba(129, 182, 76, 0.5)';
+          sp.style.color = '#A3E635';
+        } else if (/^[+-]\d+$/.test(t) && sp.closest('div.text-\\[22px\\]')) {
+          sp.style.color = t.startsWith('+') ? '#81B64C' : '#FCA5A5';
+        }
+      });
+
+      // Active Motif filter pill in #81B64C green
+      document.querySelectorAll('main section div.flex.flex-wrap.gap-1 > button').forEach((pill) => {
+        if (pill.className.includes('bg-white') && pill.className.includes('text-[#111928]')) {
+          pill.style.backgroundColor = '#81B64C';
+          pill.style.color = '#FFFFFF';
+          pill.style.border = '1px solid #538032';
+        } else if (!pill.className.includes('veritas-')) {
+          pill.style.backgroundColor = '';
+          pill.style.color = '';
+          pill.style.border = '';
+        }
+      });
+
+      // Active Puzzle Rush clock (#F7C631 normal / #FCA5A5 under 15s) & Battle progress bar
+      document.querySelectorAll('main section div.text-\\[22px\\].font-mono.font-bold.tabular-nums').forEach((clk) => {
+        const m = (clk.textContent || '').trim().match(/^(\d+):(\d{2})$/);
+        if (m) {
+          const secs = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+          clk.style.color = secs < 15 ? '#FCA5A5' : '#F7C631';
+        }
+      });
+      document.querySelectorAll('main section div.h-2.w-full.rounded-full > div.bg-white').forEach((bar) => {
+        bar.style.backgroundColor = '#81B64C';
       });
 
       // 1i. Board Editor: 12-piece active green ring, Valid/Invalid FEN badge & input border
