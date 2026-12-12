@@ -25,6 +25,7 @@ const GREEN_CTA_LABELS = new Set([
   'New Pass & Play',
   'New Room Game',
   'Done',
+  'Practice Drill',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -180,7 +181,7 @@ export default function PlayScreenEnhancer() {
       // 0. Upgrade Chessboard SVG arrows to Chess.com-style unified crisp geometry
       upgradeBoardArrows();
 
-      // 1. Style primary & secondary CTAs across Play, Variants, Draw Tools, Online, Coach, Tournaments, Puzzles, Review, and Modals
+      // 1. Style primary & secondary CTAs across Play, Endgames, Variants, Draw Tools, Online, Coach, Tournaments, Puzzles, Review, and Modals
       const buttons = document.querySelectorAll(
         'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
       );
@@ -203,6 +204,28 @@ export default function PlayScreenEnhancer() {
             btn.classList.remove('veritas-cta-green');
             btn.classList.add('veritas-btn-slate');
           }
+        }
+      });
+
+      // 1e. Endgame Drills level & goal badges
+      document.querySelectorAll('main section span.px-1\\.5.py-0\\.5.rounded').forEach((badge) => {
+        const t = (badge.textContent || '').trim();
+        if (t === 'Win' || t === 'Beginner') {
+          badge.style.backgroundColor = 'rgba(129, 182, 76, 0.2)';
+          badge.style.color = '#81B64C';
+          badge.style.border = '1px solid rgba(129, 182, 76, 0.4)';
+        } else if (t === 'Intermediate') {
+          badge.style.backgroundColor = 'rgba(247, 198, 49, 0.16)';
+          badge.style.color = '#F7C631';
+          badge.style.border = '1px solid rgba(247, 198, 49, 0.4)';
+        } else if (t === 'Master') {
+          badge.style.backgroundColor = 'rgba(230, 145, 44, 0.2)';
+          badge.style.color = '#E6912C';
+          badge.style.border = '1px solid rgba(230, 145, 44, 0.4)';
+        } else if (t === 'Draw') {
+          badge.style.backgroundColor = 'rgba(100, 116, 139, 0.22)';
+          badge.style.color = '#CBD5E1';
+          badge.style.border = '1px solid rgba(100, 116, 139, 0.4)';
         }
       });
 

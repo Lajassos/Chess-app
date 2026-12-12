@@ -405,3 +405,10 @@ button[aria-label^="Draw "].border-white {
 main > section:first-of-type div.relative.w-full.aspect-square {
   touch-action: none;
 }
+
+/* Active ply highlight in Algebraic Move List */
+div.grid.grid-cols-\[34px_1fr_1fr\] > button.bg-\[\#243452\].font-bold {
+  background-color: rgba(129, 182, 76, 0.25) !important;
+  border: 1px solid rgba(129, 182, 76, 0.65) !important;
+  color: #FFFFFF !important;
+}
