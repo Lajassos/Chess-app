@@ -92,13 +92,12 @@ html, body, #root {
   animation: veritasPageEnter 160ms ease-out;
 }
 
-/* Mobile: remove bottom icon nav and make room for 2-line top nav */
+/* Mobile: remove bottom icon nav (moved to top-right 3-line menu) */
 @media (max-width: 767px) {
   main ~ nav.fixed.bottom-0 {
     display: none !important;
   }
-  header ~ main:has(~ nav.fixed.bottom-0) {
-    padding-top: 5.5rem !important;
+  header ~ main {
     padding-bottom: 1.5rem !important;
   }
 }

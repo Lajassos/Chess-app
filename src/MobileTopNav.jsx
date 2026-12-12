@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Play, Target, Search, History, TrendingUp } from './Icons';
 
-const LINE_1 = [
-  { id: 'play', label: 'Play', href: '/play' },
-  { id: 'puzzles', label: 'Puzzles', href: '/puzzles' },
-  { id: 'analyze', label: 'Analyze', href: '/analyze' },
-];
-
-const LINE_2 = [
-  { id: 'history', label: 'History', href: '/history' },
-  { id: 'stats', label: 'Stats', href: '/stats' },
+const NAV_ITEMS = [
+  { id: 'play', label: 'Play', href: '/play', icon: Play },
+  { id: 'puzzles', label: 'Puzzles', href: '/puzzles', icon: Target },
+  { id: 'analyze', label: 'Analyze', href: '/analyze', icon: Search },
+  { id: 'history', label: 'History', href: '/history', icon: History },
+  { id: 'stats', label: 'Stats', href: '/stats', icon: TrendingUp },
 ];
 
 function readDomNavState() {
@@ -30,21 +29,26 @@ function readDomNavState() {
     else if (href.startsWith('/stats')) active = 'stats';
   }
 
-  const zenMode = !document.querySelector('main ~ nav.fixed.bottom-0');
   const isLight = Boolean(document.querySelector('.veritas-light'));
   const badgeEl = document.querySelector('header nav a[href="/play"] span.rounded-full');
   const unreadBadge = badgeEl ? badgeEl.textContent?.trim() || '' : '';
 
-  return { active, zenMode, isLight, unreadBadge };
+  return { active, isLight, unreadBadge };
 }
 
 export default function MobileTopNav() {
+  const [open, setOpen] = useState(false);
+  const [headerRight, setHeaderRight] = useState(null);
   const [navState, setNavState] = useState(() =>
-    typeof document !== 'undefined' ? readDomNavState() : { active: '', zenMode: false, isLight: false, unreadBadge: '' }
+    typeof document !== 'undefined' ? readDomNavState() : { active: '', isLight: false, unreadBadge: '' }
   );
 
   useEffect(() => {
-    const sync = () => setNavState(readDomNavState());
+    const sync = () => {
+      setNavState(readDomNavState());
+      const target = document.querySelector('header > div:last-child');
+      if (target) setHeaderRight((prev) => (prev === target ? prev : target));
+    };
     sync();
     const obs = new MutationObserver(sync);
     const root = document.getElementById('root');
@@ -52,15 +56,20 @@ export default function MobileTopNav() {
       obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'href'] });
     }
     window.addEventListener('popstate', sync);
-    window.addEventListener('click', sync);
     return () => {
       obs.disconnect();
       window.removeEventListener('popstate', sync);
-      window.removeEventListener('click', sync);
     };
   }, []);
 
-  if (navState.zenMode) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   const navigateTo = (href) => {
     const link = document.querySelector(`header nav a[href="${href}"]`);
@@ -70,51 +79,79 @@ export default function MobileTopNav() {
       window.history.pushState({}, '', href);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
+    setOpen(false);
     setTimeout(() => setNavState(readDomNavState()), 20);
   };
 
-  const renderBtn = (item) => {
-    const isActive = navState.active === item.id;
-    return (
-      <button
-        key={item.id}
-        type="button"
-        onClick={() => navigateTo(item.href)}
-        className={`h-7 px-2 rounded-md text-[13px] font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-          isActive
-            ? navState.isLight
-              ? 'bg-[#DDD6C5] text-[#1B2436] border border-[#C3B9A3]'
-              : 'bg-[#243452] text-white border border-white/25'
-            : navState.isLight
-            ? 'text-[#5E6B80] hover:text-[#1B2436] hover:bg-[#E7E2D6] border border-transparent'
-            : 'text-[#8F9EB5] hover:text-white hover:bg-[#172135] border border-transparent'
-        }`}
-      >
-        <span>{item.label}</span>
-        {item.id === 'play' && navState.unreadBadge && (
-          <span className="px-1.5 py-0.5 rounded-full bg-white text-[#111928] text-[10px] font-bold leading-none tabular-nums">
-            {navState.unreadBadge}
-          </span>
-        )}
-      </button>
-    );
-  };
+  if (!headerRight) return null;
+
+  const triggerBtn = (
+    <button
+      type="button"
+      onClick={() => setOpen((v) => !v)}
+      aria-label="Open navigation menu"
+      aria-expanded={open}
+      className="md:hidden relative w-8 h-8 rounded-md hover:bg-[#243452] flex flex-col items-center justify-center gap-[5px] shrink-0 cursor-pointer ml-0.5"
+    >
+      <span className={`w-5 h-[2px] ${navState.isLight ? 'bg-[#1B2436]' : 'bg-white'} transition-transform duration-200 ${open ? 'translate-y-[7px] rotate-45' : ''}`} />
+      <span className={`w-5 h-[2px] ${navState.isLight ? 'bg-[#1B2436]' : 'bg-white'} transition-opacity duration-200 ${open ? 'opacity-0' : ''}`} />
+      <span className={`w-5 h-[2px] ${navState.isLight ? 'bg-[#1B2436]' : 'bg-white'} transition-transform duration-200 ${open ? '-translate-y-[7px] -rotate-45' : ''}`} />
+      {navState.unreadBadge && !open && (
+        <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-white" />
+      )}
+    </button>
+  );
 
   return (
-    <nav
-      aria-label="Mobile navigation"
-      className={`md:hidden fixed top-14 inset-x-0 z-20 px-3 py-1.5 border-b space-y-1 ${
-        navState.isLight
-          ? 'bg-[#FAF8F2] border-[#D2CBB9]'
-          : 'bg-[#111928] border-white/[0.08]'
-      }`}
-    >
-      <div className="grid grid-cols-3 gap-1">
-        {LINE_1.map(renderBtn)}
-      </div>
-      <div className="grid grid-cols-2 gap-1">
-        {LINE_2.map(renderBtn)}
-      </div>
-    </nav>
+    <>
+      {createPortal(triggerBtn, headerRight)}
+      {open && (
+        <>
+          <div
+            className="md:hidden fixed inset-0 z-40 bg-black/40"
+            onClick={() => setOpen(false)}
+          />
+          <nav
+            aria-label="Mobile navigation menu"
+            className={`md:hidden fixed top-14 right-3 z-50 w-52 rounded-xl border shadow-2xl p-1.5 space-y-0.5 ${
+              navState.isLight
+                ? 'bg-[#FAF8F2] border-[#D2CBB9]'
+                : 'bg-[#172135] border-white/[0.12]'
+            }`}
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = navState.active === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateTo(item.href)}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-[14px] font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? navState.isLight
+                        ? 'bg-[#DDD6C5] text-[#1B2436]'
+                        : 'bg-[#243452] text-white'
+                      : navState.isLight
+                      ? 'text-[#3D4A60] hover:bg-[#E7E2D6]'
+                      : 'text-[#E8ECF4] hover:bg-[#111928]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.id === 'play' && navState.unreadBadge && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-white text-[#111928] text-[10px] font-bold leading-none tabular-nums">
+                      {navState.unreadBadge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </>
+      )}
+    </>
   );
 }
