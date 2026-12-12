@@ -195,7 +195,13 @@ function upgradeBoardArrows() {
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
+    const root = document.getElementById('root');
+    let obs = null;
+    let rafId = 0;
+
     const enhance = () => {
+      if (obs) obs.disconnect();
+      try {
       // 0. Upgrade Chessboard SVG arrows to Chess.com-style unified crisp geometry
       upgradeBoardArrows();
 
@@ -232,7 +238,7 @@ export default function PlayScreenEnhancer() {
       });
 
       // Solo Chess active card & Solved ✓
-      document.querySelectorAll('main section div.space-y-1\.5 > button.border-white').forEach((card) => {
+      document.querySelectorAll('main section div.space-y-1\\.5 > button.border-white').forEach((card) => {
         card.style.borderColor = '#81B64C';
         card.style.backgroundColor = 'rgba(129, 182, 76, 0.14)';
       });
@@ -392,7 +398,7 @@ export default function PlayScreenEnhancer() {
             const pill = document.createElement('div');
             pill.setAttribute('data-veritas-est-rating', '1');
             pill.className = 'flex items-center justify-between px-3 py-1.5 rounded-md bg-[#111928]/60 border border-white/[0.08] text-[12px]';
-            pill.innerHTML = `<span class="text-[#8F9EB5] font-semibold">Estimated Game Rating</span><span class="px-2 py-0.5 rounded bg-[#81B64C]/20 border border-[#81B64C]/50 text-[#A3E635] font-bold tabular-nums">${est}</span>`;
+            pill.innerHTML = `<span class="text-[#8F9EB5] font-semibold">Estimated Game Rating</span><span claas="px-2 py-0.5 rounded bg-[#81B64C]/20 border border-[#81B64C]/50 text-[#A3E635] font-bold tabular-nums">${est}</span>`;
             grid.insertAdjacentElement('afterend', pill);
           }
         }
@@ -732,18 +738,12 @@ export default function PlayScreenEnhancer() {
           }
         }
         if (onlinePanel) {
-          const cancelBtn = Array.from(onlinePanel.querySelectorAll('button')).find(
-            (b) => (b.textContent || '').trim() === 'Cancel Matchmaking'
+          const searchingSpan = Array.from(onlinePanel.querySelectorAll('span')).find((sp) =>
+            (sp.textContent || '').trim().startsWith('Searching')
           );
-          const quickMatchCard = cancelBtn?.closest('div.space-y-2');
-          if (cancelBtn && quickMatchCard && !quickMatchCard.querySelector('[data-veritas-lobby-hint]')) {
-            const hint = document.createElement('div');
-            hint.setAttribute('data-veritas-lobby-hint', '1');
-            hint.className = 'text-[11px] text-[#8F9EB5] leading-snug pt-0.5';
-            hint.textContent = 'Waiting for another live player on this time control. For instant games with a friend, share the Invite link below.';
-            quickMatchCard.appendChild(hint);
-          } else if (!cancelBtn) {
-            onlinePanel.querySelector('[data-veritas-lobby-hint]')?.remove();
+          if (searchingSpan) {
+            searchingSpan.style.color = '#F7C631';
+            searchingSpan.style.fontWeight = '600';
           }
         }
       }
@@ -755,16 +755,29 @@ export default function PlayScreenEnhancer() {
           badge.style.color = '#FFFFFF';
         }
       });
+      } catch (err) {
+        // Never allow enhancer DOM pass to crash React root
+        console.warn('PlayScreenEnhancer error:', err);
+      } finally {
+        if (root && obs) {
+          obs.observe(root, { childList: true, subtree: true, characterData: true });
+        }
+      }
     };
 
+    const scheduleEnhance = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        enhance();
+      });
+    };
+
+    obs = new MutationObserver(scheduleEnhance);
     enhance();
-    const obs = new MutationObserver(enhance);
-    const root = document.getElementById('root');
-    if (root) {
-      obs.observe(root, { childList: true, subtree: true, characterData: true });
-    }
     return () => {
-      obs.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+      obs?.disconnect();
       document.querySelector('[data-veritas-exit-zen="1"]')?.remove();
     };
   }, []);
