@@ -10,6 +10,7 @@ import React, {
 import { Chess } from 'chess.js';
 import { createRoomSession, createLobbySession } from './onlineSync';
 import { VeritasEmblem } from './VeritasIcons';
+import { CountryFlag, FLAG_OPTIONS, detectPlayerCountrySync, detectPlayerCountryLive } from './countryFlags';
 import {
   Play,
   RotateCcw,
@@ -388,7 +389,8 @@ const DEFAULT_SETTINGS = {
   showCapturedMaterial: true,
   coordPosition: 'inside',
   uiTheme: 'dark',
-  playerFlag: 'BD',
+  playerFlag: detectPlayerCountrySync(),
+  playerFlagManual: false,
   lowTimeAlert: true,
   highlightLastMove: true,
   coachMode: false,
@@ -2209,152 +2211,6 @@ const ChessPieceSvg = React.memo(function ChessPieceSvg({ type, color, pieceSetI
   return <div className={className} style={{ pointerEvents: 'none', userSelect: 'none' }} dangerouslySetInnerHTML={{ __html: markup }} />;
 });
 
-const FLAG_OPTIONS = [
-  { code: 'BD', name: 'Bangladesh' },
-  { code: 'US', name: 'United States' },
-  { code: 'GB', name: 'United Kingdom' },
-  { code: 'CA', name: 'Canada' },
-  { code: 'DE', name: 'Germany' },
-  { code: 'PL', name: 'Poland' },
-  { code: 'NO', name: 'Norway' },
-  { code: 'IN', name: 'India' },
-  { code: 'FR', name: 'France' },
-  { code: 'ES', name: 'Spain' },
-  { code: 'BR', name: 'Brazil' },
-  { code: 'JP', name: 'Japan' },
-];
-
-function CountryFlag({ code, className = 'w-[18px] h-[13px]' }) {
-  const c = (code || '').toUpperCase();
-  if (!c) return null;
-  const renderSvg = () => {
-    switch (c) {
-      case 'BD':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#006A4E" />
-            <circle cx="10.8" cy="8" r="4.6" fill="#F42A41" />
-          </svg>
-        );
-      case 'US':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#B22234" />
-            <path d="M0 2.3H24M0 4.8H24M0 7.3H24M0 9.8H24M0 12.3H24M0 14.8H24" stroke="#FFFFFF" strokeWidth="1.2" />
-            <rect width="10.5" height="8.5" fill="#3C3B6E" />
-            <circle cx="2.5" cy="2.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="5.2" cy="2.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="7.9" cy="2.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="3.8" cy="4.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="6.6" cy="4.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="2.5" cy="6.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="5.2" cy="6.2" r="0.6" fill="#FFFFFF" />
-            <circle cx="7.9" cy="6.2" r="0.6" fill="#FFFFFF" />
-          </svg>
-        );
-      case 'CA':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="6" height="16" fill="#D80621" />
-            <rect x="6" width="12" height="16" fill="#FFFFFF" />
-            <rect x="18" width="6" height="16" fill="#D80621" />
-            <path d="M12 3.2L13 6L15.4 5.4L14.3 7.8L15.8 8.9L12.6 9.6L12.4 12.6H11.6L11.4 9.6L8.2 8.9L9.7 7.8L8.6 5.4L11 6Z" fill="#D80621" />
-          </svg>
-        );
-      case 'GB':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#012169" />
-            <path d="M0 0L24 16M24 0L0 16" stroke="#FFFFFF" strokeWidth="2.8" />
-            <path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" strokeWidth="1.4" />
-            <path d="M12 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="4.4" />
-            <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="2.4" />
-          </svg>
-        );
-      case 'DE':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="5.34" fill="#111111" />
-            <rect y="5.33" width="24" height="5.34" fill="#DD0000" />
-            <rect y="10.66" width="24" height="5.34" fill="#FFCE00" />
-          </svg>
-        );
-      case 'PL':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="8" fill="#FFFFFF" />
-            <rect y="8" width="24" height="8" fill="#DC143C" />
-          </svg>
-        );
-      case 'NO':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#BA0C2F" />
-            <path d="M8.5 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="4" />
-            <path d="M8.5 0V16M0 8H24" stroke="#00205B" strokeWidth="2" />
-          </svg>
-        );
-      case 'IN':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="5.34" fill="#FF9933" />
-            <rect y="5.33" width="24" height="5.34" fill="#FFFFFF" />
-            <rect y="10.66" width="24" height="5.34" fill="#138808" />
-            <circle cx="12" cy="8" r="1.9" stroke="#000080" strokeWidth="0.7" fill="none" />
-          </svg>
-        );
-      case 'FR':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="8" height="16" fill="#0055A4" />
-            <rect x="8" width="8" height="16" fill="#FFFFFF" />
-            <rect x="16" width="8" height="16" fill="#EF4135" />
-          </svg>
-        );
-      case 'ES':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="4" fill="#AA151B" />
-            <rect y="4" width="24" height="8" fill="#F1BF00" />
-            <rect y="12" width="24" height="4" fill="#AA151B" />
-          </svg>
-        );
-      case 'BR':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#009C3B" />
-            <polygon points="12,2 21,8 12,14 3,8" fill="#FFDF00" />
-            <circle cx="12" cy="8" r="3" fill="#002776" />
-          </svg>
-        );
-      case 'JP':
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#FFFFFF" />
-            <circle cx="12" cy="8" r="4.2" fill="#BC002D" />
-          </svg>
-        );
-      default:
-        return (
-          <svg viewBox="0 0 24 16" className="w-full h-full">
-            <rect width="24" height="16" fill="#243452" />
-            <circle cx="12" cy="8" r="4.5" stroke="#FFFFFF" strokeWidth="1.2" fill="none" />
-            <path d="M7.5 8H16.5M12 3.5V12.5" stroke="#FFFFFF" strokeWidth="1" />
-          </svg>
-        );
-    }
-  };
-  return (
-    <span
-      title={FLAG_OPTIONS.find((f) => f.code === c)?.name || c}
-      aria-label={FLAG_OPTIONS.find((f) => f.code === c)?.name || c}
-      className={`inline-flex overflow-hidden rounded-[2px] border border-white/20 shrink-0 align-middle ${className}`}
-    >
-      {renderSvg()}
-    </span>
-  );
-}
-
 function PieceCrestAvatar({ piece = 'n', elo, avatar, name }) {
   const [imgError, setImgError] = useState(false);
   useEffect(() => {
@@ -2556,6 +2412,23 @@ function ChessProvider({ children }) {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (settings.playerFlagManual) return;
+    let cancelled = false;
+    detectPlayerCountryLive().then((code) => {
+      if (cancelled || !code) return;
+      setSettings((prev) => {
+        if (prev.playerFlagManual || prev.playerFlag === code) return prev;
+        const next = { ...prev, playerFlag: code };
+        try {
+          localStorage.setItem('chess_settings_v5', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    });
+    return () => { cancelled = true; };
+  }, [settings.playerFlagManual]);
 
   // Unlock Web Audio on first user gesture (required for mobile browsers)
   useEffect(() => {
@@ -8860,14 +8733,40 @@ function SlideOutDrawer() {
                   {matchesSetting('player flag country') && (
                     <div className="flex items-center justify-between gap-2 py-1.5 px-1">
                       <span className="text-[14px] text-[#E8ECF4]">Player Flag</span>
-                      <div className="flex items-center gap-2">
-                        <CountryFlag code={settings.playerFlag || 'BD'} />
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CountryFlag code={settings.playerFlag || detectPlayerCountrySync()} />
                         <select
-                          value={settings.playerFlag || 'BD'}
-                          onChange={(e) => updateSetting('playerFlag', e.target.value)}
+                          value={settings.playerFlagManual ? (settings.playerFlag || detectPlayerCountrySync()) : 'AUTO'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'AUTO') {
+                              const syncCode = detectPlayerCountrySync();
+                              setSettings((prev) => {
+                                const next = { ...prev, playerFlagManual: false, playerFlag: syncCode };
+                                try { localStorage.setItem('chess_settings_v5', JSON.stringify(next)); } catch {}
+                                return next;
+                              });
+                              detectPlayerCountryLive().then((code) => {
+                                if (!code) return;
+                                setSettings((prev) => {
+                                  if (prev.playerFlagManual) return prev;
+                                  const next = { ...prev, playerFlag: code };
+                                  try { localStorage.setItem('chess_settings_v5', JSON.stringify(next)); } catch {}
+                                  return next;
+                                });
+                              });
+                            } else {
+                              setSettings((prev) => {
+                                const next = { ...prev, playerFlagManual: true, playerFlag: val };
+                                try { localStorage.setItem('chess_settings_v5', JSON.stringify(next)); } catch {}
+                                return next;
+                              });
+                            }
+                          }}
                           aria-label="Player country flag"
-                          className="bg-[#111928] border border-white/[0.12] rounded px-2 py-1 text-[13px] text-white"
+                          className="max-w-[165px] bg-[#111928] border border-white/[0.12] rounded px-2 py-1 text-[13px] text-white truncate"
                         >
+                          <option value="AUTO">Auto ({settings.playerFlag || detectPlayerCountrySync()})</option>
                           {FLAG_OPTIONS.map((f) => (
                             <option key={f.code} value={f.code}>{f.code} · {f.name}</option>
                           ))}
