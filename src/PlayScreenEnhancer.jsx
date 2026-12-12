@@ -22,6 +22,8 @@ const GREEN_CTA_LABELS = new Set([
   'Copy PGN',
   'Load into Analysis',
   'Confirm',
+  'New Pass & Play',
+  'New Room Game',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -30,28 +32,27 @@ const SLATE_CTA_LABELS = new Set([
   'Coach Hint',
   'Show',
   'Start Another Tournament',
+  'Shuffle',
 ]);
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
-      // 1. Style primary & secondary CTAs across Play, Online, Coach, Tournaments, Puzzles, Review, and Modals
+      // 1. Style primary & secondary CTAs across Play, Variants, Online, Coach, Tournaments, Puzzles, Review, and Modals
       const buttons = document.querySelectorAll(
         'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
       );
       buttons.forEach((btn) => {
         const text = (btn.textContent || '').trim();
-        if (GREEN_CTA_LABELS.has(text)) {
+        if (GREEN_CTA_LABELS.has(text) || text.startsWith('New vs ')) {
           btn.classList.remove('veritas-btn-slate');
           btn.classList.add('veritas-cta-green');
         } else if (SLATE_CTA_LABELS.has(text)) {
           btn.classList.remove('veritas-cta-green');
           btn.classList.add('veritas-btn-slate');
         } else if (text === 'Play' && btn.closest('div.space-y-1.pt-1')) {
-          // Open Lobby Challenges "Play" button
           btn.classList.add('veritas-cta-green');
         } else if (text === 'Takeback') {
-          // Coach blunder warning Takeback -> green; setup Takeback -> slate
           const inCoachWarning = Boolean(btn.closest('div')?.parentElement?.textContent?.includes('Best:'));
           if (inCoachWarning) {
             btn.classList.remove('veritas-btn-slate');
@@ -59,6 +60,48 @@ export default function PlayScreenEnhancer() {
           } else {
             btn.classList.remove('veritas-cta-green');
             btn.classList.add('veritas-btn-slate');
+          }
+        }
+      });
+
+      // 1a. Variant selector pills active green highlight
+      document.querySelectorAll('main section div.grid.grid-cols-4.gap-1').forEach((grid) => {
+        const text = (grid.textContent || '');
+        if (text.includes('Standard') && text.includes('Chess960') && text.includes('KOTH')) {
+          grid.querySelectorAll('button').forEach((vb) => {
+            if (vb.className.includes('bg-[#243452]')) {
+              vb.style.border = '1px solid #81B64C';
+              vb.style.backgroundColor = 'rgba(129, 182, 76, 0.16)';
+              vb.style.color = '#FFFFFF';
+            } else {
+              vb.style.border = '1px solid transparent';
+              vb.style.backgroundColor = '';
+              vb.style.color = '';
+            }
+          });
+        }
+      });
+
+      // 1a-2. 3-Check counter badges in PlayerBar (0/3, 1/3, 2/3, 3/3)
+      document.querySelectorAll('main section span.tabular-nums').forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (/^[0-3]\/3$/.test(t) && sp.className.includes('rounded')) {
+          if (t === '3/3') {
+            sp.style.backgroundColor = 'rgba(201, 74, 74, 0.25)';
+            sp.style.borderColor = '#C94A4A';
+            sp.style.color = '#FCA5A5';
+          } else if (t === '2/3') {
+            sp.style.backgroundColor = 'rgba(230, 145, 44, 0.22)';
+            sp.style.borderColor = '#E6912C';
+            sp.style.color = '#FDBA74';
+          } else if (t === '1/3') {
+            sp.style.backgroundColor = 'rgba(247, 198, 49, 0.18)';
+            sp.style.borderColor = '#F7C631';
+            sp.style.color = '#FDE047';
+          } else {
+            sp.style.backgroundColor = '';
+            sp.style.borderColor = '';
+            sp.style.color = '';
           }
         }
       });
