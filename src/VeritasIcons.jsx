@@ -411,6 +411,25 @@ export function VeritasEmblem({ name = 'player', className = 'w-9 h-9' }) {
         </>
       );
 
+    case 'customize':
+      return tile(
+        '#64748B',
+        '#334155',
+        'rgba(15, 23, 42, 0.6)',
+        <>
+          {/* Chunky 3D Cartoon Customize Sliders */}
+          <path
+            d="M11 13H33M11 22H33M11 31H33"
+            stroke="#CBD5E1"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          <circle cx="17" cy="13" r="4.5" fill="#38BDF8" stroke={INK} strokeWidth="2.3" />
+          <circle cx="28" cy="22" r="4.5" fill="#FFE047" stroke={INK} strokeWidth="2.3" />
+          <circle cx="19" cy="31" r="4.5" fill="#81B64C" stroke={INK} strokeWidth="2.3" />
+        </>
+      );
+
     default:
       return tile('#4482FF', '#2556C7', 'rgba(14, 34, 92, 0.55)', <circle cx="22" cy="22" r="9" fill="#FFE047" stroke={INK} strokeWidth="2.5" />);
   }
