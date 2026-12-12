@@ -92,9 +92,10 @@ html, body, #root {
   animation: veritasPageEnter 160ms ease-out;
 }
 
-/* Unify left 3-line drawer: hide Menu/Customize tab bar & top-right Customize gear */
+/* Unify left 3-line drawer & remove Install buttons */
 aside > div.grid.grid-cols-2,
-header button[aria-label="Customize settings"] {
+header button[aria-label="Customize settings"],
+header button[title="Install App"] {
   display: none !important;
 }
 

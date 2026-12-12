@@ -29,8 +29,25 @@ export default function LeftMenuController() {
         const buttons = scrollBody.querySelectorAll('button');
         buttons.forEach((btn) => {
           const text = btn.textContent || '';
-          if (text.includes('Light Ivory UI') || text.includes('Dark Slate UI')) {
+          if (
+            text.includes('Light Ivory UI') ||
+            text.includes('Dark Slate UI') ||
+            text.includes('Install VERITAS App')
+          ) {
             btn.style.display = 'none';
+          }
+        });
+
+        // Hide bottom Connection (Online/Offline) status box in the left menu
+        const divs = scrollBody.querySelectorAll('div');
+        divs.forEach((div) => {
+          const text = div.textContent || '';
+          if (
+            div.children.length === 2 &&
+            text.includes('Connection') &&
+            (text.includes('Online') || text.includes('Offline'))
+          ) {
+            div.style.display = 'none';
           }
         });
 
