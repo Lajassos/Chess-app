@@ -1,4 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+// Declarative SVG flag specs + custom detailed SVGs for 125+ countries
+// Formats:
+// - ['h', top, mid, bot] (horizontal tricolor)
+// - ['h2', top, bot] (horizontal bicolor)
+// - ['v', left, mid, right] (vertical tricolor)
+// - ['v2', left, right] (vertical bicolor)
+// - ['nordic', bg, outer, inner]
+// - ['disc', bg, fg, cx] (cx default 12)
+// - ['diag', tl, br, stripe, border]
+// - custom SVG renderers in CUSTOM_FLAGS
 
 const FLAG_DEFS = {
   // South Asia & Asia-Pacific
@@ -164,6 +175,7 @@ export const FLAG_OPTIONS = Object.entries(FLAG_DEFS)
   .map(([code, def]) => ({ code, name: def.name }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
+// Timezone -> Country Code mapping for instant automatic detection
 const TIMEZONE_TO_COUNTRY = {
   'Asia/Dhaka': 'BD', 'Asia/Dacca': 'BD',
   'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN',
@@ -748,8 +760,51 @@ function renderSpecFlag(spec) {
   return null;
 }
 
+function getStoredPlayerFlag() {
+  try {
+    const raw = localStorage.getItem('chess_settings_v5');
+    const s = raw ? JSON.parse(raw) : null;
+    if (s?.playerFlag) return String(s.playerFlag).toUpperCase();
+  } catch {}
+  return detectPlayerCountrySync();
+}
+
 export function CountryFlag({ code, className = 'w-[18px] h-[13px]' }) {
-  const c = (code || '').toUpperCase();
+  const propCode = (code || '').toUpperCase();
+  const [overrideCode, setOverrideCode] = useState(null);
+  const [isPlayerInteractive, setIsPlayerInteractive] = useState(false);
+  const spanRef = useRef(null);
+
+  useEffect(() => {
+    setOverrideCode(null);
+  }, [propCode]);
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!el) return;
+    const inButton = Boolean(el.closest('button'));
+    const curFlag = getStoredPlayerFlag();
+    const effective = (overrideCode || propCode || '').toUpperCase();
+    setIsPlayerInteractive(!inButton && effective === curFlag);
+  }, [propCode, overrideCode]);
+
+  useEffect(() => {
+    const onFlagChanged = (e) => {
+      const el = spanRef.current;
+      if (!el || el.closest('button')) return;
+      const { prevCode, newCode } = e.detail || {};
+      if (!newCode) return;
+      const active = (overrideCode || propCode || '').toUpperCase();
+      if (active === String(prevCode || '').toUpperCase() || isPlayerInteractive) {
+        setOverrideCode(String(newCode).toUpperCase());
+        setIsPlayerInteractive(true);
+      }
+    };
+    window.addEventListener('veritas-flag-changed', onFlagChanged);
+    return () => window.removeEventListener('veritas-flag-changed', onFlagChanged);
+  }, [propCode, overrideCode, isPlayerInteractive]);
+
+  const c = (overrideCode || propCode || '').toUpperCase();
   if (!c) return null;
   const def = FLAG_DEFS[c];
   const inner = def?.custom
@@ -764,11 +819,33 @@ export function CountryFlag({ code, className = 'w-[18px] h-[13px]' }) {
       </svg>
     );
 
+  const handleClick = (e) => {
+    if (!isPlayerInteractive) return;
+    e.stopPropagation();
+    window.dispatchEvent(new CustomEvent('veritas-open-flag-picker'));
+  };
+
   return (
     <span
-      title={def?.name || c}
-      aria-label={def?.name || c}
-      className={`inline-flex overflow-hidden rounded-[2px] border border-white/20 shrink-0 align-middle ${className}`}
+      ref={spanRef}
+      onClick={handleClick}
+      role={isPlayerInteractive ? 'button' : undefined}
+      tabIndex={isPlayerInteractive ? 0 : undefined}
+      onKeyDown={
+        isPlayerInteractive
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('veritas-open-flag-picker'));
+              }
+            }
+          : undefined
+      }
+      title={isPlayerInteractive ? `${def?.name || c} (Click to change)` : (def?.name || c)}
+      aria-label={isPlayerInteractive ? `Change country flag (${def?.name || c})` : (def?.name || c)}
+      className={`inline-flex overflow-hidden rounded-[2px] border border-white/20 shrink-0 align-middle ${
+        isPlayerInteractive ? 'cursor-pointer hover:ring-1 hover:ring-white/60 active:scale-95 transition' : ''
+      } ${className}`}
     >
       {inner}
     </span>
