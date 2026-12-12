@@ -24,6 +24,7 @@ const GREEN_CTA_LABELS = new Set([
   'Confirm',
   'New Pass & Play',
   'New Room Game',
+  'Done',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -33,12 +34,13 @@ const SLATE_CTA_LABELS = new Set([
   'Show',
   'Start Another Tournament',
   'Shuffle',
+  'Clear',
 ]);
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
-      // 1. Style primary & secondary CTAs across Play, Variants, Online, Coach, Tournaments, Puzzles, Review, and Modals
+      // 1. Style primary & secondary CTAs across Play, Variants, Draw Tools, Online, Coach, Tournaments, Puzzles, Review, and Modals
       const buttons = document.querySelectorAll(
         'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
       );
@@ -66,7 +68,7 @@ export default function PlayScreenEnhancer() {
 
       // 1a. Variant selector pills active green highlight
       document.querySelectorAll('main section div.grid.grid-cols-4.gap-1').forEach((grid) => {
-        const text = (grid.textContent || '');
+        const text = grid.textContent || '';
         if (text.includes('Standard') && text.includes('Chess960') && text.includes('KOTH')) {
           grid.querySelectorAll('button').forEach((vb) => {
             if (vb.className.includes('bg-[#243452]')) {
@@ -171,6 +173,36 @@ export default function PlayScreenEnhancer() {
         else if (t.startsWith('#3 ·')) sp.style.color = '#E6912C';
       });
 
+      // 1d. Zen Mode floating Exit Zen pill & TopNavbar Zen toggle highlight
+      const zenBtn = document.querySelector('header button[title="Zen Mode (Z)"]');
+      const mainSections = document.querySelectorAll('main > section');
+      const isZenActive = mainSections.length === 1 && Boolean(document.querySelector('main > section div.relative.w-full.aspect-square'));
+      if (zenBtn) {
+        if (isZenActive) {
+          zenBtn.style.backgroundColor = 'rgba(129, 182, 76, 0.22)';
+          zenBtn.style.color = '#81B64C';
+          zenBtn.style.boxShadow = 'inset 0 0 0 1.5px #81B64C';
+        } else {
+          zenBtn.style.backgroundColor = '';
+          zenBtn.style.color = '';
+          zenBtn.style.boxShadow = '';
+        }
+      }
+      let exitZenPill = document.querySelector('[data-veritas-exit-zen="1"]');
+      if (isZenActive && zenBtn) {
+        if (!exitZenPill) {
+          exitZenPill = document.createElement('button');
+          exitZenPill.type = 'button';
+          exitZenPill.setAttribute('data-veritas-exit-zen', '1');
+          exitZenPill.className = 'fixed top-16 right-4 z-40 px-3 py-1.5 rounded-full bg-[#172135]/85 backdrop-blur border border-white/15 text-white text-[12px] font-bold shadow-lg opacity-80 hover:opacity-100 transition-opacity cursor-pointer';
+          exitZenPill.textContent = 'Exit Zen (Z)';
+          exitZenPill.onclick = () => zenBtn.click();
+          document.body.appendChild(exitZenPill);
+        }
+      } else if (exitZenPill) {
+        exitZenPill.remove();
+      }
+
       // 2. Enhance GameOverModal & PuzzleSolvedModal header banner & rating delta colors
       const modal = document.querySelector('div.fixed.inset-0.z-\\[70\\] > div');
       if (modal) {
@@ -253,7 +285,10 @@ export default function PlayScreenEnhancer() {
     if (root) {
       obs.observe(root, { childList: true, subtree: true, characterData: true });
     }
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+      document.querySelector('[data-veritas-exit-zen="1"]')?.remove();
+    };
   }, []);
 
   return null;
