@@ -713,18 +713,7 @@ export default function PlayScreenEnhancer() {
       const onlineHeader = Array.from(document.querySelectorAll('main section span.text-\\[14px\\].font-semibold'))
         .find((el) => (el.textContent || '').trim() === 'Online Multiplayer');
       if (onlineHeader) {
-        const isOnlineActive = Boolean(document.querySelector('span[title="Waiting for opponent"], span[title="Opponent connected"]'));
-        const hasJoinParam = window.location.search.includes('join=');
         const onlinePanel = onlineHeader.closest('div.space-y-3');
-        if (!isOnlineActive && !hasJoinParam && onlinePanel && !onlinePanel.dataset.veritasAutoOnline) {
-          const newCodeBtn = Array.from(onlinePanel.querySelectorAll('button')).find(
-            (b) => (b.textContent || '').trim() === 'New Code'
-          );
-          if (newCodeBtn) {
-            onlinePanel.dataset.veritasAutoOnline = '1';
-            setTimeout(() => newCodeBtn.click(), 50);
-          }
-        }
         const statusSpan = onlineHeader.nextElementSibling;
         if (statusSpan) {
           const stText = (statusSpan.textContent || '').trim();

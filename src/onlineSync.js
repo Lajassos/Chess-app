@@ -2,10 +2,11 @@
 // Enables real-time cross-device Online Multiplayer & Play a Friend without a custom backend.
 
 const BROKERS = [
-  'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
+  'wss://broker.emqx.io:8084/mqtt',
   'wss://test.mosquitto.org:8081/mqtt',
 ];
+let lastGoodBrokerIdx = 0;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -86,7 +87,7 @@ class MqttWsClient {
     this.closed = false;
     this.connected = false;
     this.readyNotified = false;
-    this.brokerIdx = 0;
+    this.brokerIdx = lastGoodBrokerIdx;
     this.packetId = 1;
     this.buffer = new Uint8Array(0);
     this.pingTimer = null;
@@ -159,6 +160,7 @@ class MqttWsClient {
   _notifyReady() {
     if (this.closed || !this.connected || this.readyNotified) return;
     this.readyNotified = true;
+    lastGoodBrokerIdx = this.brokerIdx % BROKERS.length;
     clearTimeout(this.subackTimer);
     while (this.outbox.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
       const item = this.outbox.shift();
@@ -356,7 +358,7 @@ export function createRoomSession({ roomCode, clientId, onStatus, onMessage }) {
         if (!peerConfirmed && !joinRetryTimer) {
           joinRetries = 0;
           joinRetryTimer = setInterval(() => {
-            if (closed || peerConfirmed || joinRetries >= 15 || !lastJoinPayload) {
+            if (closed || peerConfirmed || joinRetries >= 40 || !lastJoinPayload) {
               clearInterval(joinRetryTimer);
               joinRetryTimer = null;
               return;
