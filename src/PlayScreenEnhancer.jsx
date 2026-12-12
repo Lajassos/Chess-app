@@ -30,6 +30,7 @@ const GREEN_CTA_LABELS = new Set([
   'Practice vs Bot',
   'Game Review',
   'Load Position',
+  'Show Best Move',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -42,6 +43,8 @@ const SLATE_CTA_LABELS = new Set([
   'Clear',
   'Analyze Line',
   'Step Through',
+  'Retry',
+  'Exit Drill',
 ]);
 
 function toSolidColor(color) {
@@ -210,6 +213,83 @@ export default function PlayScreenEnhancer() {
             btn.classList.remove('veritas-cta-green');
             btn.classList.add('veritas-btn-slate');
           }
+        }
+      });
+
+      // 1h. Game Review: Accuracy cards, Estimated Rating pill, Eval Graph colors & Classification Badges
+      const badgePalette = {
+        Brilliant: { bg: 'rgba(27, 172, 166, 0.22)', border: '#1BACA6', color: '#2DD4BF' },
+        Great: { bg: 'rgba(92, 139, 176, 0.22)', border: '#5C8BB0', color: '#93C5FD' },
+        Best: { bg: 'rgba(129, 182, 76, 0.22)', border: '#81B64C', color: '#A3E635' },
+        Inaccuracy: { bg: 'rgba(247, 198, 49, 0.2)', border: '#F7C631', color: '#FDE047' },
+        Mistake: { bg: 'rgba(230, 145, 44, 0.22)', border: '#E6912C', color: '#FDBA74' },
+        Blunder: { bg: 'rgba(201, 74, 74, 0.24)', border: '#C94A4A', color: '#FCA5A5' },
+      };
+      document.querySelectorAll('span[title]').forEach((sp) => {
+        const pal = badgePalette[sp.getAttribute('title')];
+        if (pal && sp.className.includes('rounded-full')) {
+          sp.style.backgroundColor = pal.bg;
+          sp.style.borderColor = pal.border;
+          sp.style.color = pal.color;
+        }
+      });
+
+      // White & Black Accuracy cards + Estimated Game Rating pill
+      document.querySelectorAll('main section div.grid.grid-cols-2.gap-2').forEach((grid) => {
+        const txt = grid.textContent || '';
+        if (txt.includes('White Accuracy') && txt.includes('Black Accuracy') && grid.children.length === 2) {
+          const wCard = grid.children[0];
+          const bCard = grid.children[1];
+          wCard.style.borderTop = '3px solid #FFFFFF';
+          bCard.style.borderTop = '3px solid #64748B';
+          const wVal = parseFloat((wCard.textContent.match(/(\d+(?:\.\d+)?)%/) || [])[1] || '0');
+          const bVal = parseFloat((bCard.textContent.match(/(\d+(?:\.\d+)?)%/) || [])[1] || '0');
+          const wNum = wCard.querySelector('div.text-\\[22px\\]');
+          const bNum = bCard.querySelector('div.text-\\[22px\\]');
+          if (wNum && wVal >= 80) wNum.style.color = '#81B64C';
+          if (bNum && bVal >= 80) bNum.style.color = '#81B64C';
+
+          const parent = grid.parentElement;
+          if (parent && !parent.querySelector('[data-veritas-est-rating]')) {
+            const est = Math.round(700 + ((wVal + bVal) / 2) * 18);
+            const pill = document.createElement('div');
+            pill.setAttribute('data-veritas-est-rating', '1');
+            pill.className = 'flex items-center justify-between px-3 py-1.5 rounded-md bg-[#111928]/60 border border-white/[0.08] text-[12px]';
+            pill.innerHTML = `<span class="text-[#8F9EB5] font-semibold">Estimated Game Rating</span><span class="px-2 py-0.5 rounded bg-[#81B64C]/20 border border-[#81B64C]/50 text-[#A3E635] font-bold tabular-nums">${est}</span>`;
+            grid.insertAdjacentElement('afterend', pill);
+          }
+        }
+      });
+
+      // Review analyzing progress bar
+      document.querySelectorAll('main section div.p-6.text-center').forEach((box) => {
+        if ((box.textContent || '').includes('Analyzing game move-by-move') && !box.querySelector('[data-veritas-review-bar]')) {
+          const bar = document.createElement('div');
+          bar.setAttribute('data-veritas-review-bar', '1');
+          bar.className = 'mt-3 h-1.5 w-full rounded-full bg-[#1E2B44] overflow-hidden';
+          bar.innerHTML = '<div class="h-full w-2/3 rounded-full bg-[#81B64C] animate-pulse"></div>';
+          box.appendChild(bar);
+        }
+      });
+
+      // Eval Advantage Graph line & marker colors
+      const evalGraph = document.querySelector('svg[viewBox="0 0 240 64"]');
+      if (evalGraph) {
+        const poly = evalGraph.querySelector('polyline');
+        if (poly) poly.setAttribute('stroke', '#81B64C');
+        evalGraph.querySelectorAll('circle').forEach((c) => {
+          const fill = (c.getAttribute('fill') || '').toLowerCase();
+          if (fill === '#ef4444') c.setAttribute('fill', '#C94A4A');
+          else if (fill === '#f59e0b') c.setAttribute('fill', '#E6912C');
+          else if (fill === '#38bdf8') c.setAttribute('fill', '#1BACA6');
+        });
+      }
+
+      // Interactive Lessons completed checkmarks
+      document.querySelectorAll('main section span.text-\\[12px\\].font-bold.shrink-0').forEach((sp) => {
+        if ((sp.textContent || '').trim() === '✓') {
+          sp.textContent = '✓ Completed';
+          sp.style.color = '#81B64C';
         }
       });
 
