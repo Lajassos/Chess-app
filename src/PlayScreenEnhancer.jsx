@@ -13,12 +13,14 @@ const GREEN_CTA_LABELS = new Set([
   'Start 3-Min Rush',
   'Start Sprint',
   'Play Again',
+  'Start Game Review',
+  'Analyze Position',
 ]);
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
-      // 1. Style primary Play, Puzzles, Rush, and Modal CTAs as Chess.com 3D green buttons
+      // 1. Style primary Play, Puzzles, Rush, Review, and Modal CTAs as Chess.com 3D green buttons
       const buttons = document.querySelectorAll('main section button, div.fixed.inset-0.z-\\[70\\] button');
       buttons.forEach((btn) => {
         const text = (btn.textContent || '').trim();
@@ -47,7 +49,6 @@ export default function PlayScreenEnhancer() {
           }
         }
 
-        // Colorize +/- Elo & Puzzle rating delta spans inside modals
         const spans = modal.querySelectorAll('span');
         spans.forEach((sp) => {
           const t = (sp.textContent || '').trim();
@@ -61,7 +62,7 @@ export default function PlayScreenEnhancer() {
         });
       }
 
-      // 3. Colorize Puzzles Tactics feedback banner (Correct = green, Incorrect = red)
+      // 3. Colorize Puzzles Tactics & Lesson feedback banners
       const feedbackBoxes = document.querySelectorAll('main section div.p-3.rounded-md.text-\\[15px\\]');
       feedbackBoxes.forEach((box) => {
         const t = (box.textContent || '').toLowerCase();
@@ -74,6 +75,16 @@ export default function PlayScreenEnhancer() {
         } else {
           box.style.borderColor = '';
           box.style.backgroundColor = '';
+        }
+      });
+
+      const lessonFeedbackDivs = document.querySelectorAll('main section div.text-\\[13px\\].font-bold');
+      lessonFeedbackDivs.forEach((div) => {
+        const t = (div.textContent || '').trim();
+        if (t.startsWith('Correct move!')) {
+          div.style.color = '#81B64C';
+        } else if (t.startsWith('Not quite')) {
+          div.style.color = '#E05A5A';
         }
       });
 

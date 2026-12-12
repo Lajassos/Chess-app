@@ -290,3 +290,8 @@ main > section:first-of-type div.relative.w-full.aspect-square {
   box-shadow: 0 18px 38px rgba(7, 11, 20, 0.55);
   outline: 1px solid rgba(255, 255, 255, 0.1);
 }
+
+/* EvalBar Chess.com smooth glide & crisp contrast */
+div.w-6.shrink-0.rounded.overflow-hidden > div:first-child {
+  transition: height 350ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
