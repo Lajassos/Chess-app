@@ -26,6 +26,10 @@ const GREEN_CTA_LABELS = new Set([
   'New Room Game',
   'Done',
   'Practice Drill',
+  'Play vs Bot',
+  'Practice vs Bot',
+  'Game Review',
+  'Load Position',
 ]);
 
 const SLATE_CTA_LABELS = new Set([
@@ -36,6 +40,8 @@ const SLATE_CTA_LABELS = new Set([
   'Start Another Tournament',
   'Shuffle',
   'Clear',
+  'Analyze Line',
+  'Step Through',
 ]);
 
 function toSolidColor(color) {
@@ -205,6 +211,53 @@ export default function PlayScreenEnhancer() {
             btn.classList.add('veritas-btn-slate');
           }
         }
+      });
+
+      // 1f. Multi-PV Engine Lines: compact #1/#2/#3 rank pills & #81B64C / #C94A4A eval badges
+      document.querySelectorAll('main section div.space-y-1').forEach((list) => {
+        const btns = Array.from(list.children).filter((el) => el.tagName === 'BUTTON');
+        if (btns.length === 0) return;
+        const looksLikeMultiPv = btns.every((b) => {
+          const first = b.firstElementChild;
+          return first && first.tagName === 'SPAN' && /^[+-]?\d+\.\d+$|^M\d+$/i.test((first.textContent || '').trim());
+        });
+        if (!looksLikeMultiPv) return;
+        btns.forEach((btn, idx) => {
+          btn.classList.add('veritas-multipv-row');
+          if (!btn.querySelector('[data-veritas-pv-rank]')) {
+            const rank = document.createElement('span');
+            rank.setAttribute('data-veritas-pv-rank', '1');
+            rank.className = 'px-1.5 py-0.5 rounded bg-[#172135] border border-white/10 text-[11px] font-bold text-[#8F9EB5] tabular-nums shrink-0';
+            rank.textContent = `#${idx + 1}`;
+            btn.insertBefore(rank, btn.firstChild);
+          }
+          const evalBadge = btn.querySelector('span.font-mono.font-bold');
+          if (evalBadge) {
+            const val = (evalBadge.textContent || '').trim();
+            if (val.startsWith('-')) {
+              evalBadge.style.backgroundColor = 'rgba(201, 74, 74, 0.22)';
+              evalBadge.style.color = '#FCA5A5';
+              evalBadge.style.border = '1px solid rgba(201, 74, 74, 0.5)';
+            } else {
+              evalBadge.style.backgroundColor = 'rgba(129, 182, 76, 0.22)';
+              evalBadge.style.color = '#A3E635';
+              evalBadge.style.border = '1px solid rgba(129, 182, 76, 0.5)';
+            }
+          }
+        });
+      });
+
+      // 1g. EvalBar high-contrast #FFFFFF vs #262421 fills
+      document.querySelectorAll('div.w-6.shrink-0.rounded.overflow-hidden').forEach((bar) => {
+        const segs = Array.from(bar.children).filter((el) => el.tagName === 'DIV');
+        segs.forEach((seg) => {
+          const bg = (seg.style.backgroundColor || '').toLowerCase();
+          if (bg.includes('236, 234, 228') || bg === '#eceae4') {
+            seg.style.backgroundColor = '#FFFFFF';
+          } else if (bg.includes('58, 56, 53') || bg === '#3a3835') {
+            seg.style.backgroundColor = '#262421';
+          }
+        });
       });
 
       // 1e. Endgame Drills level & goal badges

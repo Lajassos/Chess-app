@@ -412,3 +412,67 @@ div.grid.grid-cols-\[34px_1fr_1fr\] > button.bg-\[\#243452\].font-bold {
   border: 1px solid rgba(129, 182, 76, 0.65) !important;
   color: #FFFFFF !important;
 }
+
+/* Opening Explorer Win/Draw/Loss bars & Transport Bar polish */
+div.h-3\.5.rounded-\[2px\].overflow-hidden.flex > div:nth-child(1),
+div.h-1\.5.rounded-full.overflow-hidden.flex > div:nth-child(1) {
+  background-color: #FFFFFF !important;
+  color: #121B2C !important;
+}
+div.h-3\.5.rounded-\[2px\].overflow-hidden.flex > div:nth-child(2),
+div.h-1\.5.rounded-full.overflow-hidden.flex > div:nth-child(2) {
+  background-color: #64748B !important;
+  color: #FFFFFF !important;
+}
+div.h-3\.5.rounded-\[2px\].overflow-hidden.flex > div:nth-child(3),
+div.h-1\.5.rounded-full.overflow-hidden.flex > div:nth-child(3) {
+  background-color: #1E293B !important;
+  color: #FFFFFF !important;
+}
+div.h-3\.5.rounded-\[2px\].overflow-hidden.flex,
+div.h-1\.5.rounded-full.overflow-hidden.flex {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Multi-PV row hover highlight */
+.veritas-multipv-row {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.veritas-multipv-row:hover {
+  border-color: rgba(129, 182, 76, 0.65) !important;
+  background-color: rgba(36, 52, 82, 0.9) !important;
+}
+
+/* Uniform 3D slate Move Transport Bar buttons */
+button[aria-label="First move"],
+button[aria-label="Previous move"],
+button[aria-label="Next move"],
+button[aria-label="Last move"],
+button[aria-label="Latest move"],
+button[aria-label="Flip board"],
+button[title="Flip Board (F)"] {
+  background-color: #1E2B44;
+  border-bottom: 2px solid #0F172A;
+  border-radius: 0.375rem;
+  transition: transform 80ms ease, background-color 120ms ease;
+}
+button[aria-label="First move"]:hover:not(:disabled),
+button[aria-label="Previous move"]:hover:not(:disabled),
+button[aria-label="Next move"]:hover:not(:disabled),
+button[aria-label="Last move"]:hover:not(:disabled),
+button[aria-label="Latest move"]:hover:not(:disabled),
+button[aria-label="Flip board"]:hover:not(:disabled),
+button[title="Flip Board (F)"]:hover:not(:disabled) {
+  background-color: #243452;
+  color: #FFFFFF;
+}
+button[aria-label="First move"]:active:not(:disabled),
+button[aria-label="Previous move"]:active:not(:disabled),
+button[aria-label="Next move"]:active:not(:disabled),
+button[aria-label="Last move"]:active:not(:disabled),
+button[aria-label="Latest move"]:active:not(:disabled),
+button[aria-label="Flip board"]:active:not(:disabled),
+button[title="Flip Board (F)"]:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+}
