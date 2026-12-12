@@ -4,6 +4,7 @@
 const BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt',
 ];
 
 const textEncoder = new TextEncoder();
@@ -84,11 +85,13 @@ class MqttWsClient {
     this.ws = null;
     this.closed = false;
     this.connected = false;
+    this.readyNotified = false;
     this.brokerIdx = 0;
     this.packetId = 1;
     this.buffer = new Uint8Array(0);
     this.pingTimer = null;
     this.connectTimer = null;
+    this.subackTimer = null;
     this.reconnectTimer = null;
     this.subscribedTopics = new Set();
     this.outbox = [];
@@ -102,22 +105,31 @@ class MqttWsClient {
       const ws = new WebSocket(url, ['mqtt']);
       ws.binaryType = 'arraybuffer';
       this.ws = ws;
+      this.buffer = new Uint8Array(0);
+      this.readyNotified = false;
 
       clearTimeout(this.connectTimer);
       this.connectTimer = setTimeout(() => {
         if (!this.connected && !this.closed) {
           try { ws.close(); } catch {}
         }
-      }, 5000);
+      }, 3500);
 
       ws.onopen = () => {
         if (this.closed || this.ws !== ws) return;
         ws.send(buildConnectPacket(this.clientId, this.willTopic, this.willPayload));
       };
 
-      ws.onmessage = (evt) => {
+      ws.onmessage = async (evt) => {
         if (this.closed || this.ws !== ws) return;
-        const chunk = new Uint8Array(evt.data);
+        let chunk;
+        if (evt.data instanceof ArrayBuffer) {
+          chunk = new Uint8Array(evt.data);
+        } else if (typeof Blob !== 'undefined' && evt.data instanceof Blob) {
+          chunk = new Uint8Array(await evt.data.arrayBuffer());
+        } else {
+          return;
+        }
         this.buffer = concatBytes(this.buffer, chunk);
         this._drainBuffer();
       };
@@ -126,20 +138,39 @@ class MqttWsClient {
 
       ws.onclose = () => {
         clearTimeout(this.connectTimer);
+        clearTimeout(this.subackTimer);
         clearInterval(this.pingTimer);
         const wasConnected = this.connected;
         this.connected = false;
+        this.readyNotified = false;
         if (this.closed) return;
         this.onStatus?.(wasConnected ? 'reconnecting' : 'connecting');
         if (!wasConnected) this.brokerIdx += 1;
         clearTimeout(this.reconnectTimer);
-        this.reconnectTimer = setTimeout(() => this.connect(), wasConnected ? 1200 : 800);
+        this.reconnectTimer = setTimeout(() => this.connect(), wasConnected ? 1000 : 700);
       };
     } catch {
       this.brokerIdx += 1;
       clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = setTimeout(() => this.connect(), 1500);
+      this.reconnectTimer = setTimeout(() => this.connect(), 1200);
     }
+  }
+
+  _notifyReady() {
+    if (this.closed || !this.connected || this.readyNotified) return;
+    this.readyNotified = true;
+    clearTimeout(this.subackTimer);
+    while (this.outbox.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
+      const item = this.outbox.shift();
+      try {
+        this.ws.send(buildPublishPacket(item.topic, item.payload));
+      } catch {
+        this.outbox.unshift(item);
+        break;
+      }
+    }
+    this.onStatus?.('connected');
+    this.onConnect?.();
   }
 
   _drainBuffer() {
@@ -170,31 +201,30 @@ class MqttWsClient {
   _handlePacket(header, body) {
     const type = header & 0xf0;
     if (type === 0x20) {
+      // CONNACK
       if (body.length >= 2 && body[1] === 0) {
         clearTimeout(this.connectTimer);
         this.connected = true;
-        this.onStatus?.('connected');
-        if (this.subscribedTopics.size > 0) {
-          this.ws?.send(buildSubscribePacket(++this.packetId, Array.from(this.subscribedTopics)));
-        }
-        while (this.outbox.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
-          const item = this.outbox.shift();
-          try {
-            this.ws.send(buildPublishPacket(item.topic, item.payload));
-          } catch {
-            this.outbox.unshift(item);
-            break;
-          }
-        }
         clearInterval(this.pingTimer);
         this.pingTimer = setInterval(() => {
           if (this.ws?.readyState === WebSocket.OPEN) {
             this.ws.send(new Uint8Array([0xc0, 0x00]));
           }
         }, 20000);
-        this.onConnect?.();
+
+        if (this.subscribedTopics.size > 0 && this.ws?.readyState === WebSocket.OPEN) {
+          this.ws.send(buildSubscribePacket(++this.packetId, Array.from(this.subscribedTopics)));
+          clearTimeout(this.subackTimer);
+          this.subackTimer = setTimeout(() => this._notifyReady(), 900);
+        } else {
+          this._notifyReady();
+        }
       }
+    } else if (type === 0x90) {
+      // SUBACK: subscription is active on broker, safe to announce & flush outbox
+      this._notifyReady();
     } else if (type === 0x30) {
+      // PUBLISH
       if (body.length < 2) return;
       const qos = (header >> 1) & 0x03;
       const topicLen = (body[0] << 8) | body[1];
@@ -234,6 +264,7 @@ class MqttWsClient {
   close() {
     this.closed = true;
     clearTimeout(this.connectTimer);
+    clearTimeout(this.subackTimer);
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
     if (this.ws) {
@@ -252,6 +283,11 @@ export function createRoomSession({ roomCode, clientId, onStatus, onMessage }) {
   const topic = `veritas/chess/room/v1/${roomCode}`;
   const seen = new Set();
   let seq = 0;
+  let closed = false;
+  let lastJoinPayload = null;
+  let peerConfirmed = false;
+  let joinRetries = 0;
+  let joinRetryTimer = null;
 
   let bc = null;
   if (typeof BroadcastChannel !== 'undefined') {
@@ -259,6 +295,26 @@ export function createRoomSession({ roomCode, clientId, onStatus, onMessage }) {
       bc = new BroadcastChannel(`chess_room_${roomCode}`);
       bc.onmessage = (e) => handleRaw(e.data);
     } catch {}
+  }
+
+  const willPayload = JSON.stringify({ type: 'leave', clientId, msgId: `${clientId}-lwt` });
+  const mqtt = new MqttWsClient({
+    clientId: `vrt_${clientId}_${Math.random().toString(36).slice(2, 6)}`,
+    willTopic: topic,
+    willPayload,
+    onStatus,
+    onMessage: (_t, raw) => {
+      try {
+        handleRaw(JSON.parse(raw));
+      } catch {}
+    },
+  });
+
+  function dispatch(payload) {
+    if (closed) return;
+    const msg = { ...payload, clientId, msgId: `${clientId}-${++seq}` };
+    try { bc?.postMessage(msg); } catch {}
+    mqtt.publish(topic, msg);
   }
 
   function handleRaw(data) {
@@ -272,35 +328,50 @@ export function createRoomSession({ roomCode, clientId, onStatus, onMessage }) {
         seen.delete(first);
       }
     }
+    if (data.type === 'welcome' || data.type === 'move' || data.type === 'sync_state') {
+      peerConfirmed = true;
+      clearInterval(joinRetryTimer);
+    } else if (data.type === 'join') {
+      if (lastJoinPayload && !lastJoinPayload.isHost && !peerConfirmed && data.isHost) {
+        // Guest arrived before Host subscribed; re-announce join so Host replies with welcome
+        dispatch(lastJoinPayload);
+      } else {
+        peerConfirmed = true;
+        clearInterval(joinRetryTimer);
+      }
+    }
     onMessage?.(data);
   }
 
-  const willPayload = JSON.stringify({ type: 'leave', clientId, msgId: `${clientId}-lwt` });
-  const mqtt = new MqttWsClient({
-    clientId: `vrt_${clientId}_${Math.random().toString(36).slice(2, 6)}`,
-    willTopic: topic,
-    willPayload,
-    onStatus,
-    onConnect: () => {
-      onStatus?.('connected');
-    },
-    onMessage: (_t, raw) => {
-      try {
-        handleRaw(JSON.parse(raw));
-      } catch {}
-    },
-  });
-
   mqtt.subscribe(topic);
-  mqtt.connect();
+  // Debounce WebSocket connect slightly so rapid typing in room input doesn't spam connections
+  const connectDebounce = setTimeout(() => {
+    if (!closed) mqtt.connect();
+  }, 300);
 
   return {
     send(payload) {
-      const msg = { ...payload, clientId, msgId: `${clientId}-${++seq}` };
-      try { bc?.postMessage(msg); } catch {}
-      mqtt.publish(topic, msg);
+      if (payload?.type === 'join') {
+        lastJoinPayload = payload;
+        if (!peerConfirmed && !joinRetryTimer) {
+          joinRetries = 0;
+          joinRetryTimer = setInterval(() => {
+            if (closed || peerConfirmed || joinRetries >= 15 || !lastJoinPayload) {
+              clearInterval(joinRetryTimer);
+              joinRetryTimer = null;
+              return;
+            }
+            joinRetries += 1;
+            dispatch(lastJoinPayload);
+          }, 2500);
+        }
+      }
+      dispatch(payload);
     },
     close() {
+      closed = true;
+      clearTimeout(connectDebounce);
+      clearInterval(joinRetryTimer);
       try {
         const bye = { type: 'leave', clientId, msgId: `${clientId}-${++seq}` };
         bc?.postMessage(bye);
