@@ -2,6 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VeritasEmblem } from './VeritasIcons';
 
+const SECTION_META = {
+  'Board & Pieces': { badge: 'Visuals' },
+  'Gameplay & Controls': { badge: 'Play' },
+  'In-Game Display & Extras': { badge: 'HUD' },
+  'Interface & Theme': { badge: 'Theme' },
+  'Sound & Touch Feedback': { badge: 'Audio' },
+  'Keyboard Shortcuts': { badge: '7 keys' },
+  'Data & Reset': { badge: 'Danger', danger: true },
+};
+
 export default function LeftMenuController() {
   const [customizeIconHost, setCustomizeIconHost] = useState(null);
   const lastViewRef = useRef(null);
@@ -32,8 +42,10 @@ export default function LeftMenuController() {
       lastViewRef.current = isMenuView;
 
       const existingBack = scrollBody.querySelector('[data-veritas-back-menu]');
-      if (isMenuView && existingBack) {
-        existingBack.remove();
+      const existingSettingsCard = scrollBody.querySelector('[data-veritas-settings-header]');
+      if (isMenuView) {
+        if (existingBack) existingBack.remove();
+        if (existingSettingsCard) existingSettingsCard.remove();
       }
 
       const existingCustomize = scrollBody.querySelector('[data-veritas-customize-entry]');
@@ -116,7 +128,7 @@ export default function LeftMenuController() {
           const backBtn = document.createElement('button');
           backBtn.type = 'button';
           backBtn.setAttribute('data-veritas-back-menu', 'true');
-          backBtn.className = `group w-full flex items-center gap-2 px-3 py-2 mb-3 rounded-lg text-[14px] font-semibold border transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+          backBtn.className = `group w-full flex items-center gap-2 px-3 py-2 mb-2.5 rounded-lg text-[14px] font-semibold border transition-all duration-150 active:scale-[0.97] cursor-pointer ${
             isLight
               ? 'bg-[#E7E2D6] border-[#D2CBB9] text-[#1B2436] hover:bg-[#DDD6C5]'
               : 'bg-[#111928]/80 border-white/[0.08] text-white hover:bg-[#243452]'
@@ -131,12 +143,109 @@ export default function LeftMenuController() {
           scrollBody.insertBefore(backBtn, scrollBody.firstChild);
         }
 
-        // 2-tap confirmation guard on Reset All Data button
+        // Read active Board Theme colors, Piece Set, Coordinates & UI Theme for live Settings Summary
+        const activeBoardBtn = scrollBody.querySelector('div.grid.grid-cols-2 > button.border-white');
+        const boardName = activeBoardBtn?.textContent?.trim() || 'Classic Green';
+        const swatchStyle = activeBoardBtn?.querySelector('span[style]')?.getAttribute('style') || '';
+        const hexMatches = swatchStyle.match(/#[0-9a-fA-F]{3,8}/g) || [];
+        const lightSq = hexMatches[0] || '#eeeed2';
+        const darkSq = hexMatches[1] || '#769656';
+
+        const activePieceBtn = Array.from(scrollBody.querySelectorAll('div.grid.grid-cols-3 > button.bg-\\[\\#243452\\]'))
+          .find((b) => ['neo', 'classic', 'minimal'].includes((b.textContent || '').trim().toLowerCase()));
+        const pieceSet = activePieceBtn?.textContent?.trim() || 'Neo';
+
+        const activeCoordBtn = Array.from(scrollBody.querySelectorAll('div.grid.grid-cols-3 > button.bg-\\[\\#243452\\]'))
+          .find((b) => ['inside', 'outside', 'off'].includes((b.textContent || '').trim().toLowerCase()));
+        const coordMode = activeCoordBtn?.textContent?.trim() || 'Inside';
+
+        let summaryCard = scrollBody.querySelector('[data-veritas-settings-header]');
+        if (!summaryCard) {
+          summaryCard = document.createElement('div');
+          summaryCard.setAttribute('data-veritas-settings-header', 'true');
+          const backNode = scrollBody.querySelector('[data-veritas-back-menu]');
+          if (backNode && backNode.nextSibling) {
+            scrollBody.insertBefore(summaryCard, backNode.nextSibling);
+          } else {
+            scrollBody.appendChild(summaryCard);
+          }
+        }
+
+        const nextSummaryKey = `${isLight ? 'L' : 'D'}|${boardName}|${lightSq}|${darkSq}|${pieceSet}|${coordMode}`;
+        if (summaryCard.dataset.veritasSummaryKey !== nextSummaryKey) {
+          summaryCard.dataset.veritasSummaryKey = nextSummaryKey;
+          summaryCard.className = `mb-3 p-2.5 rounded-lg border flex items-center gap-3 ${
+            isLight
+              ? 'bg-[#EFECE3] border-[#D2CBB9] text-[#1B2436]'
+              : 'bg-[#111928]/80 border-white/[0.08] text-white'
+          }`;
+          summaryCard.innerHTML = `
+            <div class="w-11 h-11 rounded overflow-hidden grid grid-cols-2 grid-rows-2 shrink-0 border ${isLight ? 'border-[#C7BFA9]' : 'border-white/15'} shadow-sm" aria-hidden="true">
+              <div style="background:${lightSq}" class="relative flex items-start justify-start p-[2px]">
+                ${coordMode !== 'Off' ? `<span style="color:${darkSq};font-size:7px;line-height:1;font-weight:800">8</span>` : ''}
+              </div>
+              <div style="background:${darkSq}"></div>
+              <div style="background:${darkSq}"></div>
+              <div style="background:${lightSq}" class="relative flex items-end justify-end p-[2px]">
+                ${coordMode !== 'Off' ? `<span style="color:${darkSq};font-size:7px;line-height:1;font-weight:800">h</span>` : ''}
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[12px] font-bold tracking-tight truncate">${boardName}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#81B64C]/20 text-[#81B64C] border border-[#81B64C]/40 shrink-0">${isLight ? 'Ivory' : 'Slate'}</span>
+              </div>
+              <div class="text-[11px] mt-0.5 truncate ${isLight ? 'text-[#5A6577]' : 'text-[#8F9EB5]'}">
+                Pieces: <span class="font-semibold ${isLight ? 'text-[#1B2436]' : 'text-white/90'}">${pieceSet}</span> · Coords: <span class="font-semibold ${isLight ? 'text-[#1B2436]' : 'text-white/90'}">${coordMode}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        // Annotate Settings accordion headers with category / active toggle counts
+        scrollBody.querySelectorAll('div.border-b').forEach((acc) => {
+          const headerBtn = acc.querySelector(':scope > button');
+          const labelSpan = headerBtn?.querySelector(':scope > span');
+          if (!headerBtn || !labelSpan) return;
+          const title = (labelSpan.textContent || '').trim();
+          const meta = SECTION_META[title];
+          if (!meta) return;
+
+          const switches = acc.querySelectorAll('button[role="switch"]');
+          const enabledCount = Array.from(switches).filter((sw) => sw.getAttribute('aria-checked') === 'true').length;
+          const badgeText = switches.length > 0 ? `${enabledCount}/${switches.length} on` : meta.badge;
+
+          let badgeEl = headerBtn.querySelector('[data-veritas-acc-badge]');
+          if (!badgeEl) {
+            badgeEl = document.createElement('span');
+            badgeEl.setAttribute('data-veritas-acc-badge', '1');
+            const chevron = headerBtn.querySelector('svg');
+            if (chevron) {
+              headerBtn.insertBefore(badgeEl, chevron);
+            } else {
+              headerBtn.appendChild(badgeEl);
+            }
+          }
+          if (badgeEl.textContent !== badgeText) {
+            badgeEl.textContent = badgeText;
+          }
+          badgeEl.className = meta.danger
+            ? 'ml-auto mr-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#C94A4A]/18 text-[#FCA5A5] border border-[#C94A4A]/40 tabular-nums'
+            : switches.length > 0 && enabledCount > 0
+              ? 'ml-auto mr-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#81B64C]/18 text-[#81B64C] border border-[#81B64C]/40 tabular-nums'
+              : `ml-auto mr-2 text-[10px] font-semibold px-1.5 py-0.5 rounded border tabular-nums ${
+                  isLight
+                    ? 'bg-[#E7E2D6] text-[#5A6577] border-[#D2CBB9]'
+                    : 'bg-[#111928]/70 text-[#8F9EB5] border-white/[0.08]'
+                }`;
+        });
+
+        // 2-tap confirmation guard & 3D danger styling on Reset All Data button
         scrollBody.querySelectorAll('button').forEach((btn) => {
           const txt = (btn.textContent || '').trim();
           if (txt.includes('Reset Settings, History & Ratings') && !btn.dataset.veritasResetGuard) {
             btn.dataset.veritasResetGuard = '1';
-            btn.style.border = '1px solid rgba(201, 74, 74, 0.45)';
+            btn.setAttribute('data-veritas-reset-btn', '1');
             btn.addEventListener(
               'click',
               (e) => {
@@ -144,13 +253,13 @@ export default function LeftMenuController() {
                   e.preventDefault();
                   e.stopPropagation();
                   btn.dataset.veritasResetArmed = '1';
-                  btn.style.boxShadow = '0 0 0 2px #E05A5A';
+                  btn.style.boxShadow = '0 0 0 2px #FCA5A5';
                   let hint = btn.parentElement?.querySelector('[data-veritas-reset-hint="1"]');
                   if (!hint && btn.parentElement) {
                     hint = document.createElement('div');
                     hint.setAttribute('data-veritas-reset-hint', '1');
                     hint.className = 'text-[12px] font-semibold text-center mt-1.5';
-                    hint.style.color = '#FCA5A5';
+                    hint.style.color = isLight ? '#B91C1C' : '#FCA5A5';
                     hint.textContent = 'Tap again within 3s to confirm full reset';
                     btn.parentElement.appendChild(hint);
                   }
@@ -172,7 +281,7 @@ export default function LeftMenuController() {
     const obs = new MutationObserver(syncDrawer);
     const root = document.getElementById('root');
     if (root) {
-      obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked'] });
     }
     window.addEventListener('popstate', syncDrawer);
     return () => {

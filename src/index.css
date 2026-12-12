@@ -590,3 +590,67 @@ div[role="dialog"][aria-label="Choose promotion piece"] {
 .veritas-light span[title="Blunder"] { color: #B91C1C !important; }
 .veritas-light span[title="Brilliant"] { color: #0F766E !important; }
 .veritas-light span[title="Great"] { color: #1D4ED8 !important; }
+
+/* Detailed Settings & Customize Drawer Polish */
+aside div.grid.grid-cols-4 > button.bg-\[\#243452\],
+aside div.grid.grid-cols-2 > button.bg-\[\#243452\],
+aside div.grid.grid-cols-2 > button.bg-\[\#26354F\] {
+  border: 1px solid #81B64C !important;
+  box-shadow: 0 0 0 1px rgba(129, 182, 76, 0.45);
+  background-color: rgba(129, 182, 76, 0.16) !important;
+  color: #FFFFFF !important;
+}
+.veritas-light aside div.grid.grid-cols-2 > button.border-white,
+.veritas-light aside div.grid.grid-cols-2 > button.bg-\[\#243452\],
+.veritas-light aside div.grid.grid-cols-2 > button.bg-\[\#26354F\],
+.veritas-light aside div.grid.grid-cols-3 > button.bg-\[\#243452\],
+.veritas-light aside div.grid.grid-cols-4 > button.bg-\[\#243452\] {
+  border-color: #659636 !important;
+  box-shadow: 0 0 0 1px rgba(101, 150, 54, 0.38);
+  background-color: rgba(129, 182, 76, 0.24) !important;
+  color: #1B2436 !important;
+}
+.veritas-light button[role="switch"][aria-checked="false"] {
+  background-color: #C7BFA9 !important;
+}
+aside input[type="range"] {
+  accent-color: #81B64C !important;
+}
+aside input[placeholder="Search settings..."]:focus {
+  border-color: #81B64C !important;
+}
+.veritas-light aside input[placeholder="Search settings..."],
+.veritas-light aside select[aria-label="Player country flag"] {
+  background-color: #FFFFFF !important;
+  color: #1B2436 !important;
+  border-color: #C7BFA9 !important;
+}
+aside kbd {
+  border-bottom-width: 2px !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.veritas-light aside kbd {
+  background-color: #EFECE3 !important;
+  color: #1B2436 !important;
+  border-color: #C7BFA9 !important;
+  box-shadow: 0 1px 0 rgba(27, 36, 54, 0.15);
+}
+[data-veritas-reset-btn="1"] {
+  background-color: #C94A4A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-bottom: 4px solid #8A2424 !important;
+}
+[data-veritas-reset-btn="1"]:hover {
+  background-color: #B43C3C !important;
+}
+[data-veritas-reset-btn="1"]:active {
+  transform: translateY(1px);
+  border-bottom-width: 2px !important;
+}
+.veritas-light [data-veritas-acc-badge] {
+  color: #3F6822 !important;
+}
+.veritas-light [data-veritas-settings-header] .text-\[\#81B64C\] {
+  color: #3F6822 !important;
+}
