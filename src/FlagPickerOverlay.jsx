@@ -102,11 +102,11 @@ export default function FlagPickerOverlay() {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-[80] bg-[#0B111C]/80 overflow-y-auto flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-[#0B111C]/80 overflow-y-auto flex items-center justify-center p-4 animate-backdrop-fade"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-[440px] bg-[#172135] border border-white/[0.14] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            className="w-full max-w-[440px] bg-[#172135] border border-white/[0.14] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-modal-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
@@ -120,7 +120,7 @@ export default function FlagPickerOverlay() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close flag picker"
-                className="p-1.5 rounded-lg text-[#8F9EB5] hover:text-white hover:bg-white/[0.08]"
+                className="p-1.5 rounded-lg text-[#8F9EB5] hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all duration-150"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -130,7 +130,7 @@ export default function FlagPickerOverlay() {
               <button
                 type="button"
                 onClick={handleAutoDetect}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-left transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                   !flagState.manual
                     ? 'bg-[#243452] border-white/40 text-white'
                     : 'bg-[#111928] border-white/[0.1] text-[#E8ECF4] hover:bg-[#1B273F]'
@@ -156,14 +156,14 @@ export default function FlagPickerOverlay() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search country name or code (e.g. Bangladesh, BD, US)..."
                   autoFocus
-                  className="w-full bg-[#111928] border border-white/[0.12] rounded-lg pl-9 pr-8 py-2 text-[13px] text-white placeholder-[#8F9EB5] focus:outline-none focus:border-white/40"
+                  className="w-full bg-[#111928] border border-white/[0.12] rounded-lg pl-9 pr-8 py-2 text-[13px] text-white placeholder-[#8F9EB5] focus:outline-none focus:border-white/40 transition-colors"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F9EB5] hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F9EB5] hover:text-white active:scale-90 transition-all duration-150"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -184,7 +184,7 @@ export default function FlagPickerOverlay() {
                       key={f.code}
                       type="button"
                       onClick={() => applyFlag(f.code, true, `Flag changed to ${f.name}`)}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-left transition cursor-pointer ${
+                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                         isSelected
                           ? 'bg-[#243452] border-white/45 text-white'
                           : 'bg-[#111928]/70 border-white/[0.06] text-[#E8ECF4] hover:bg-[#1E2B45]'
@@ -205,7 +205,7 @@ export default function FlagPickerOverlay() {
       )}
 
       {toast && (
-        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[85] bg-[#172135] border border-white/25 text-white px-4 py-2 rounded-md text-[14px] font-semibold shadow-lg">
+        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[85] bg-[#172135] border border-white/25 text-white px-4 py-2 rounded-md text-[14px] font-semibold shadow-lg animate-toast-up">
           {toast}
         </div>
       )}

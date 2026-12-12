@@ -4,11 +4,13 @@ import './index.css';
 import ChessPlatform from './ChessPlatform.jsx';
 import LeftMenuController from './LeftMenuController.jsx';
 import FlagPickerOverlay from './FlagPickerOverlay.jsx';
+import AnimationController from './AnimationController.jsx';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ChessPlatform />
     <LeftMenuController />
     <FlagPickerOverlay />
+    <AnimationController />
   </React.StrictMode>
 );

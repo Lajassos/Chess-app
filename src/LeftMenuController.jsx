@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VeritasEmblem } from './VeritasIcons';
 
 export default function LeftMenuController() {
   const [customizeIconHost, setCustomizeIconHost] = useState(null);
+  const lastViewRef = useRef(null);
 
   useEffect(() => {
     const syncDrawer = () => {
@@ -18,6 +19,17 @@ export default function LeftMenuController() {
 
       const isMenuView = Boolean(scrollBody.querySelector('a[href="/play/online"]'));
       const isLight = Boolean(document.querySelector('.veritas-light'));
+
+      // Animate Menu <-> Customize swap inside the left drawer
+      if (lastViewRef.current !== null && lastViewRef.current !== isMenuView) {
+        const target = scrollBody.firstElementChild;
+        if (target) {
+          target.classList.remove('animate-drawer-swap');
+          void target.offsetWidth;
+          target.classList.add('animate-drawer-swap');
+        }
+      }
+      lastViewRef.current = isMenuView;
 
       const existingBack = scrollBody.querySelector('[data-veritas-back-menu]');
       if (isMenuView && existingBack) {
@@ -64,17 +76,17 @@ export default function LeftMenuController() {
             customizeBtn = document.createElement('button');
             customizeBtn.type = 'button';
             customizeBtn.setAttribute('data-veritas-customize-entry', 'true');
-            customizeBtn.className = `w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[15px] font-semibold transition-colors cursor-pointer ${
+            customizeBtn.className = `group w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[15px] font-semibold transition-all duration-150 active:scale-[0.97] cursor-pointer ${
               isLight
                 ? 'text-[#1B2436] hover:bg-[#E7E2D6]'
                 : 'text-white/90 hover:bg-[#111928]'
             }`;
             customizeBtn.innerHTML = `
               <span class="flex items-center gap-3">
-                <span data-veritas-customize-icon class="inline-flex shrink-0"></span>
+                <span data-veritas-customize-icon class="inline-flex shrink-0 transition-transform duration-150 group-hover:scale-105 group-active:scale-95"></span>
                 <span>Customize</span>
               </span>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 opacity-60"><path d="m9 18 6-6-6-6"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5"><path d="m9 18 6-6-6-6"/></svg>
             `;
             customizeBtn.addEventListener('click', () => {
               customizeTabBtn.click();
@@ -89,13 +101,13 @@ export default function LeftMenuController() {
           const backBtn = document.createElement('button');
           backBtn.type = 'button';
           backBtn.setAttribute('data-veritas-back-menu', 'true');
-          backBtn.className = `w-full flex items-center gap-2 px-3 py-2 mb-3 rounded-lg text-[14px] font-semibold border transition-colors cursor-pointer ${
+          backBtn.className = `group w-full flex items-center gap-2 px-3 py-2 mb-3 rounded-lg text-[14px] font-semibold border transition-all duration-150 active:scale-[0.97] cursor-pointer ${
             isLight
               ? 'bg-[#E7E2D6] border-[#D2CBB9] text-[#1B2436] hover:bg-[#DDD6C5]'
               : 'bg-[#111928]/80 border-white/[0.08] text-white hover:bg-[#243452]'
           }`;
           backBtn.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:-translate-x-0.5"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
             <span>Back to Menu</span>
           `;
           backBtn.addEventListener('click', () => {
