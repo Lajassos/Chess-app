@@ -5,6 +5,7 @@ import ChessPlatform from './ChessPlatform.jsx';
 import LeftMenuController from './LeftMenuController.jsx';
 import FlagPickerOverlay from './FlagPickerOverlay.jsx';
 import AnimationController from './AnimationController.jsx';
+import ChessHomeDashboard from './ChessHomeDashboard.jsx';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -12,5 +13,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <LeftMenuController />
     <FlagPickerOverlay />
     <AnimationController />
+    <ChessHomeDashboard />
   </React.StrictMode>
 );

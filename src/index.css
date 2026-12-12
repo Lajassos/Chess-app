@@ -242,3 +242,16 @@ header button[title="Install App"] {
     padding-bottom: 1.5rem !important;
   }
 }
+
+/* Chess.com-style Home Dashboard overrides */
+[data-veritas-legacy-home="true"] {
+  display: none !important;
+}
+.veritas-light .veritas-cta-green {
+  background-color: #81B64C !important;
+  color: #FFFFFF !important;
+  border-bottom-color: #538032 !important;
+}
+.veritas-light .veritas-cta-green:hover {
+  background-color: #93C759 !important;
+}
