@@ -1,33 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <linearGradient id="bg-maya" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#223250"/>
-      <stop offset="100%" stop-color="#111928"/>
+    <linearGradient id="bg-maya" x1="60" y1="0" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
     </linearGradient>
-    <clipPath id="face-maya">
-      <path d="M37 46C37 31 47 23 60 23C73 23 83 31 83 46V57C83 70 72 80 60 80C48 80 37 70 37 57V46Z"/>
+    <clipPath id="tile-maya">
+      <rect x="4" y="4" width="112" height="112" rx="24"/>
     </clipPath>
   </defs>
-  <rect width="120" height="120" fill="url(#bg-maya)"/>
-  <rect x="3" y="3" width="114" height="114" stroke="#93C5FD" stroke-opacity="0.3" stroke-width="1.5"/>
-  <path d="M31 46C31 24 44 15 60 15C76 15 89 24 89 46L92 88C84 92 75 93 60 93C45 93 36 92 28 88L31 46Z" fill="#0B111D"/>
-  <path d="M21 120C24 99 38 89 60 89C82 89 96 99 99 120H21Z" fill="#26354F"/>
-  <path d="M60 89C82 89 96 99 99 120H60V89Z" fill="#1E2B44"/>
-  <path d="M47 89C51 96 69 96 73 89" stroke="#FFFFFF" stroke-width="2.2"/>
-  <rect x="52" y="73" width="16" height="19" rx="5" fill="#DCE4F2"/>
-  <path d="M52 76C56 80 64 80 68 76V73H52V76Z" fill="#9EB0CE"/>
-  <ellipse cx="36" cy="57" rx="3.8" ry="6.2" fill="#DCE4F2"/>
-  <ellipse cx="84" cy="57" rx="3.8" ry="6.2" fill="#C2CEE2"/>
-  <path d="M37 46C37 31 47 23 60 23C73 23 83 31 83 46V57C83 70 72 80 60 80C48 80 37 70 37 57V46Z" fill="#FFFFFF"/>
-  <path d="M60 23C73 23 83 31 83 46V57C83 70 72 80 60 80V23Z" fill="#EDF2FA" clip-path="url(#face-maya)"/>
-  <path d="M36 47C36 28 47 19 60 19C73 19 84 28 84 47C79 37 71 32 62 30C55 35 45 39 36 47Z" fill="#111928"/>
-  <path d="M44 45C47 43.5 52 43.5 55 45" stroke="#111928" stroke-width="2" stroke-linecap="round"/>
-  <path d="M65 45C68 43.5 73 43.5 76 45" stroke="#111928" stroke-width="2" stroke-linecap="round"/>
-  <ellipse cx="49.5" cy="52.5" rx="2.8" ry="2.4" fill="#111928"/>
-  <ellipse cx="70.5" cy="52.5" rx="2.8" ry="2.4" fill="#111928"/>
-  <circle cx="49.5" cy="52.5" r="7.8" stroke="#1E2B44" stroke-width="2"/>
-  <circle cx="70.5" cy="52.5" r="7.8" stroke="#1E2B44" stroke-width="2"/>
-  <line x1="57.3" y1="52.5" x2="62.7" y2="52.5" stroke="#1E2B44" stroke-width="2"/>
-  <path d="M60 53V61C60 62 58.5 62.5 57.5 62" stroke="#9EB0CE" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M53.5 68C56.5 70.8 63.5 70.8 66.5 68" stroke="#111928" stroke-width="2.1" stroke-linecap="round"/>
+  <rect x="4" y="4" width="112" height="112" rx="24" fill="url(#bg-maya)" stroke="#161D2E" stroke-width="4.5"/>
+  <g clip-path="url(#tile-maya)">
+    <ellipse cx="34" cy="14" rx="22" ry="7" transform="rotate(-8 34 14)" fill="#FFFFFF" fill-opacity="0.28"/>
+    <!-- Back Wavy Hair -->
+    <path d="M26 52C24 26 40 13 60 13C80 13 96 26 94 52C96 68 92 84 86 94H34C28 84 24 68 26 52Z" fill="#4A2511" stroke="#161D2E" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Sweater -->
+    <path d="M18 122C22 96 38 87 60 87C82 87 98 96 102 122H18Z" fill="#FBBF24" stroke="#161D2E" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M60 87C82 87 98 96 102 122H60V87Z" fill="#D97706"/>
+    <path d="M18 122C22 96 38 87 60 87C82 87 98 96 102 122" stroke="#161D2E" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Neck -->
+    <rect x="50" y="72" width="20" height="19" rx="7" fill="#E8B288" stroke="#161D2E" stroke-width="3.5"/>
+    <path d="M50 77C55 82 65 82 70 77V72H50V77Z" fill="#C98C61"/>
+    <!-- Face -->
+    <path d="M36 47C36 30 47 22 60 22C73 22 84 30 84 47V57C84 72 73 82 60 82C47 82 36 72 36 57V47Z" fill="#E8B288" stroke="#161D2E" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M62 23C74 24 83 32 83 47V57C83 71 72 80 60 81C68 77 74 68 74 56V46C74 34 69 26 62 23Z" fill="#C98C61"/>
+    <!-- Rosy Cheeks -->
+    <ellipse cx="43" cy="60" rx="5" ry="3" fill="#FB7185" fill-opacity="0.45"/>
+    <ellipse cx="77" cy="60" rx="5" ry="3" fill="#FB7185" fill-opacity="0.45"/>
+    <!-- Front Bangs -->
+    <path d="M35 45C36 27 48 18 62 19C75 20 84 29 85 45C78 34 68 29 58 29C49 29 41 34 35 45Z" fill="#4A2511" stroke="#161D2E" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Eyebrows -->
+    <path d="M43 43C46 41 51 41 54 43" stroke="#161D2E" stroke-width="3" stroke-linecap="round"/>
+    <path d="M66 43C69 41 74 41 77 43" stroke="#161D2E" stroke-width="3" stroke-linecap="round"/>
+    <!-- Eyes -->
+    <ellipse cx="49" cy="52" rx="4.4" ry="4.8" fill="#FFFFFF" stroke="#161D2E" stroke-width="2.5"/>
+    <ellipse cx="71" cy="52" rx="4.4" ry="4.8" fill="#FFFFFF" stroke="#161D2E" stroke-width="2.5"/>
+    <circle cx="49.5" cy="52.2" r="2.6" fill="#3B2314"/>
+    <circle cx="71.5" cy="52.2" r="2.6" fill="#3B2314"/>
+    <circle cx="48.3" cy="50.8" r="1.1" fill="#FFFFFF"/>
+    <circle cx="70.3" cy="50.8" r="1.1" fill="#FFFFFF"/>
+    <!-- Nose & Smile -->
+    <path d="M60 52V60C60 61.8 58.2 62.2 57 61.8" stroke="#B6764C" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M51 68C54.5 72.5 65.5 72.5 69 68" stroke="#161D2E" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
 </svg>
