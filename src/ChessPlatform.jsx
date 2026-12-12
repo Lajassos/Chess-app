@@ -5876,7 +5876,7 @@ function PlayPanel() {
     handleOfferDraw, handleResign, confirmResign, setConfirmResign, requestHint,
     settings, updateSetting, onlineRoomCode, setOnlineRoomCode, onlineConnected, onlineStatus,
     onlinePlayerName, setOnlinePlayerName, onlineRole, setOnlineRole,
-    onlineOpponent, onlineDrawOffer, respondDrawOffer,
+    onlineOpponent, onlineDrawOffer, respondDrawOffer, onlineTakebackOffer, respondTakebackOffer, spectatorCount,
     onlineChat, sendOnlineChat,
     lobbySearching, setLobbySearching, lobbyChallenges, acceptLobbyChallenge,
     showToast, openingInfo,
@@ -7583,7 +7583,7 @@ function PuzzlesPanel() {
 function AnalyzePanel() {
   const {
     analyzeSubTab, setAnalyzeSubTab, multiPvLines, engineBackend, chessAtPly, makeMove, savePositionBookmark,
-    savedMainLine, setSavedMainLine, setHistory, setViewPly, startFen,
+    savedMainLine, setSavedMainLine, setHistory, viewPly, setViewPly, startFen,
     setExplorerHoverArrow, reviewData, isReviewing, runGameReview,
     retryState, setRetryState, setHintArrow, editorFen, setEditorFen, importPgnOrFen,
     editorTool, setEditorTool, startNewGame, setActiveTab, settings, updateSetting,
