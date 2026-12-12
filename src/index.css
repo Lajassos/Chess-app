@@ -92,7 +92,13 @@ html, body, #root {
   animation: veritasPageEnter 160ms ease-out;
 }
 
-/* Mobile: remove bottom icon nav (moved to top-right 3-line menu) */
+/* Unify left 3-line drawer: hide Menu/Customize tab bar & top-right Customize gear */
+aside > div.grid.grid-cols-2,
+header button[aria-label="Customize settings"] {
+  display: none !important;
+}
+
+/* Hide bottom icon nav on mobile (all options live in the left 3-line menu) */
 @media (max-width: 767px) {
   main ~ nav.fixed.bottom-0 {
     display: none !important;
