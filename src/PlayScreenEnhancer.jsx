@@ -37,9 +37,149 @@ const SLATE_CTA_LABELS = new Set([
   'Clear',
 ]);
 
+function toSolidColor(color) {
+  if (!color) return '#EBAA2D';
+  const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (m) return `rgb(${m[1]}, ${m[2]}, ${m[3]})`;
+  return color;
+}
+
+function upgradeBoardArrows() {
+  const arrowSvgs = document.querySelectorAll('svg[viewBox="0 0 100 100"].z-30');
+  arrowSvgs.forEach((svg) => {
+    const groups = Array.from(svg.children).filter((el) => el.tagName.toLowerCase() === 'g');
+    groups.forEach((g) => {
+      const origLine = g.querySelector(':scope > line');
+      const origPath = g.querySelector(':scope > path');
+      const ns = 'http://www.w3.org/2000/svg';
+
+      if (origLine) {
+        const x1 = parseFloat(origLine.getAttribute('x1'));
+        const y1 = parseFloat(origLine.getAttribute('y1'));
+        const x2Raw = parseFloat(origLine.getAttribute('x2'));
+        const y2Raw = parseFloat(origLine.getAttribute('y2'));
+        const color = origLine.getAttribute('stroke') || '#EBAA2D';
+        const sig = `L|${x1}|${y1}|${x2Raw}|${y2Raw}|${color}`;
+        if (g.dataset.veritasArrowSig === sig) return;
+        g.dataset.veritasArrowSig = sig;
+
+        origLine.style.display = 'none';
+        g.querySelectorAll('[data-veritas-arrow="1"]').forEach((el) => el.remove());
+
+        const x2 = x1 + (x2Raw - x1) / 0.92;
+        const y2 = y1 + (y2Raw - y1) / 0.92;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
+
+        const ux = dx / len;
+        const uy = dy / len;
+        const px = -uy;
+        const py = ux;
+
+        const sx = x1 + ux * 2.6;
+        const sy = y1 + uy * 2.6;
+        const tx = x2 - ux * 1.3;
+        const ty = y2 - uy * 1.3;
+        const headLen = Math.min(4.4, len * 0.48);
+        const bx = tx - ux * headLen;
+        const by = ty - uy * headLen;
+
+        const sw = 1.25;
+        const hw = 2.85;
+
+        const d = [
+          `M ${(sx + px * sw).toFixed(2)} ${(sy + py * sw).toFixed(2)}`,
+          `L ${(bx + px * sw).toFixed(2)} ${(by + py * sw).toFixed(2)}`,
+          `L ${(bx + px * hw).toFixed(2)} ${(by + py * hw).toFixed(2)}`,
+          `L ${tx.toFixed(2)} ${ty.toFixed(2)}`,
+          `L ${(bx - px * hw).toFixed(2)} ${(by - py * hw).toFixed(2)}`,
+          `L ${(bx - px * sw).toFixed(2)} ${(by - py * sw).toFixed(2)}`,
+          `L ${(sx - px * sw).toFixed(2)} ${(sy - py * sw).toFixed(2)}`,
+          'Z',
+        ].join(' ');
+
+        const pathEl = document.createElementNS(ns, 'path');
+        pathEl.setAttribute('data-veritas-arrow', '1');
+        pathEl.setAttribute('d', d);
+        pathEl.setAttribute('fill', toSolidColor(color));
+        pathEl.setAttribute('fill-opacity', '0.84');
+        g.appendChild(pathEl);
+      } else if (origPath) {
+        const dAttr = origPath.getAttribute('d') || '';
+        const color = origPath.getAttribute('stroke') || '#EBAA2D';
+        const sig = `P|${dAttr}|${color}`;
+        if (g.dataset.veritasArrowSig === sig) return;
+        g.dataset.veritasArrowSig = sig;
+
+        const m = dAttr.match(/M\s*([\d.-]+)\s+([\d.-]+)\s+L\s*([\d.-]+)\s+([\d.-]+)\s+L\s*([\d.-]+)\s+([\d.-]+)/i);
+        if (!m) return;
+
+        origPath.style.display = 'none';
+        g.querySelectorAll('[data-veritas-arrow="1"]').forEach((el) => el.remove());
+
+        const x1 = parseFloat(m[1]);
+        const y1 = parseFloat(m[2]);
+        const mx = parseFloat(m[3]);
+        const my = parseFloat(m[4]);
+        const x2 = parseFloat(m[5]);
+        const y2 = parseFloat(m[6]);
+
+        const len1 = Math.hypot(mx - x1, my - y1);
+        const len2 = Math.hypot(x2 - mx, y2 - my);
+        if (len1 < 1 || len2 < 1) return;
+
+        const ux1 = (mx - x1) / len1;
+        const uy1 = (my - y1) / len1;
+        const sx = x1 + ux1 * 2.6;
+        const sy = y1 + uy1 * 2.6;
+
+        const ux2 = (x2 - mx) / len2;
+        const uy2 = (y2 - my) / len2;
+        const px2 = -uy2;
+        const py2 = ux2;
+
+        const tx = x2 - ux2 * 1.3;
+        const ty = y2 - uy2 * 1.3;
+        const headLen = 4.3;
+        const bx = tx - ux2 * headLen;
+        const by = ty - uy2 * headLen;
+        const hw = 2.85;
+
+        const wrap = document.createElementNS(ns, 'g');
+        wrap.setAttribute('data-veritas-arrow', '1');
+        wrap.setAttribute('opacity', '0.84');
+
+        const stem = document.createElementNS(ns, 'path');
+        stem.setAttribute('d', `M ${sx.toFixed(2)} ${sy.toFixed(2)} L ${mx.toFixed(2)} ${my.toFixed(2)} L ${bx.toFixed(2)} ${by.toFixed(2)}`);
+        stem.setAttribute('fill', 'none');
+        stem.setAttribute('stroke', toSolidColor(color));
+        stem.setAttribute('stroke-width', '2.5');
+        stem.setAttribute('stroke-linecap', 'butt');
+        stem.setAttribute('stroke-linejoin', 'round');
+
+        const head = document.createElementNS(ns, 'polygon');
+        head.setAttribute(
+          'points',
+          `${(bx + px2 * hw).toFixed(2)},${(by + py2 * hw).toFixed(2)} ${tx.toFixed(2)},${ty.toFixed(2)} ${(bx - px2 * hw).toFixed(2)},${(by - py2 * hw).toFixed(2)}`
+        );
+        head.setAttribute('fill', toSolidColor(color));
+
+        wrap.appendChild(stem);
+        wrap.appendChild(head);
+        g.appendChild(wrap);
+      }
+    });
+  });
+}
+
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
+      // 0. Upgrade Chessboard SVG arrows to Chess.com-style unified crisp geometry
+      upgradeBoardArrows();
+
       // 1. Style primary & secondary CTAs across Play, Variants, Draw Tools, Online, Coach, Tournaments, Puzzles, Review, and Modals
       const buttons = document.querySelectorAll(
         'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
