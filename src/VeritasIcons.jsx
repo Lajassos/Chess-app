@@ -1,21 +1,23 @@
 import React from 'react';
 
-// Accurate, cel-shaded cartoon game tiles: HTML 3D bevel badges + thick-ink SVG art.
-const INK = '#151B2B';
+// Chunky, cel-shaded cartoon game tiles inspired by Chess.com's tactile 3D icon style.
+const INK = '#161D2E';
+const BOARD_LIGHT = '#EEEED2';
+const BOARD_GREEN = '#779556';
 
 export function VeritasEmblem({ name = 'player', className = 'w-9 h-9' }) {
-  const tile = (bg, children) => (
+  const tile = (topBg, bottomBg, lipBg, children) => (
     <div
       aria-hidden="true"
       className={`relative inline-flex items-center justify-center rounded-[11px] overflow-hidden shrink-0 select-none ${className}`}
       style={{
-        backgroundColor: bg,
-        border: '1.5px solid rgba(22, 29, 46, 0.85)',
-        boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.32), inset 0 1.5px 0 rgba(255,255,255,0.28), 0 2px 4px rgba(0,0,0,0.25)',
+        background: `linear-gradient(180deg, ${topBg} 0%, ${bottomBg} 100%)`,
+        border: `2px solid ${INK}`,
+        boxShadow: `inset 0 -3.5px 0 ${lipBg}, inset 0 2px 0 rgba(255,255,255,0.36), 0 2px 4px rgba(0,0,0,0.28)`,
       }}
     >
-      <span className="pointer-events-none absolute top-[3px] left-[4px] w-[42%] h-[22%] rounded-full bg-white/25 -rotate-6" />
-      <svg viewBox="0 0 40 40" fill="none" className="w-[82%] h-[82%] relative z-10">
+      <span className="pointer-events-none absolute top-[3px] left-[4px] w-[46%] h-[22%] rounded-full bg-white/30 -rotate-6" />
+      <svg viewBox="0 0 44 44" fill="none" className="w-[88%] h-[88%] relative z-10">
         {children}
       </svg>
     </div>
@@ -24,107 +26,383 @@ export function VeritasEmblem({ name = 'player', className = 'w-9 h-9' }) {
   switch (name) {
     case 'player':
       return tile(
-        '#2B59C3',
+        '#4482FF',
+        '#2556C7',
+        'rgba(14, 34, 92, 0.55)',
         <>
-          {/* Classic Staunton Knight */}
+          {/* Chunky 3D Staunton Knight */}
           <path
-            d="M11 33.5H29V30C29 28.5 27.8 27.5 26.2 27.5H13.8C12.2 27.5 11 28.5 11 30V33.5Z"
-            fill="#F6C445"
+            d="M11 37.5H33V33.2C33 31.4 31.5 30 29.6 30H14.4C12.5 30 11 31.4 11 33.2V37.5Z"
+            fill="#FFC82C"
             stroke={INK}
-            strokeWidth="2.1"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path d="M24 30H29.6C31.5 30 33 31.4 33 33.2V37.5H24V30Z" fill="#E59800" />
+          <path
+            d="M11 37.5H33V33.2C33 31.4 31.5 30 29.6 30H14.4C12.5 30 11 31.4 11 33.2V37.5Z"
+            stroke={INK}
+            strokeWidth="2.4"
             strokeLinejoin="round"
           />
           <path
-            d="M13.5 27.5C13.5 22.8 15.5 19.8 18.8 18L14.2 17.5L11.5 14.5L15.8 10.5L17.5 6.5L21 9C25.8 9.8 28.5 14.2 28 20C27.6 23.5 26.5 25.6 26.5 27.5H13.5Z"
+            d="M13.5 30C13.5 24.5 16 21 20 19L14.5 18.2L11 14.5L16.2 9.5L18 5.2L22.5 8.2C28.2 9.2 31.5 14.2 30.8 21.2C30.3 25.2 29 27.8 29 30H13.5Z"
             fill="#FFFDF5"
             stroke={INK}
-            strokeWidth="2.1"
+            strokeWidth="2.4"
             strokeLinejoin="round"
           />
-          <path d="M23 12C25.2 14.2 25.8 18 24.8 24" stroke="#CBD5E1" strokeWidth="2.1" strokeLinecap="round" />
-          <circle cx="17.2" cy="13" r="1.35" fill={INK} />
+          <path
+            d="M23.5 9.2C27.5 11.2 29.5 15.8 28.8 21.5C28.4 25 27.3 27.6 27.3 29H23.2C24.4 25.5 25.5 18 23.5 9.2Z"
+            fill="#E2D9C5"
+          />
+          <circle cx="18.2" cy="12.8" r="2.2" fill={INK} />
+          <circle cx="17.6" cy="12.1" r="0.8" fill="#FFFFFF" />
+          <path d="M14.5 13.5L17.5 10.5" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
         </>
       );
 
     case 'playOnline':
       return tile(
-        '#5E9E35',
+        '#91C854',
+        '#5D9948',
+        'rgba(39, 74, 24, 0.55)',
         <>
-          {/* Globe backdrop + two opposing chess pawns */}
-          <circle cx="20" cy="19" r="12" fill="#2B8AE2" stroke={INK} strokeWidth="2" />
-          <ellipse cx="20" cy="19" rx="5.5" ry="12" stroke="#BAE6FD" strokeWidth="1.4" />
-          <path d="M8.5 19H31.5" stroke="#BAE6FD" strokeWidth="1.4" />
-          <circle cx="27" cy="21" r="3.4" fill="#334155" stroke={INK} strokeWidth="1.8" />
-          <path d="M22 33.5C22 28.8 24.1 26 27 26C29.9 26 32 28.8 32 33.5H22Z" fill="#334155" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
-          <circle cx="13.5" cy="19.5" r="3.8" fill="#FFFDF5" stroke={INK} strokeWidth="2" />
-          <path d="M8 33.5C8 28.2 10.3 25 13.5 25C16.7 25 19 28.2 19 33.5H8Z" fill="#FFFDF5" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          {/* Blue globe + opposing chunky cartoon pawns */}
+          <circle cx="22" cy="19.5" r="13.5" fill="#38A1F3" stroke={INK} strokeWidth="2.4" />
+          <path d="M22 6C29.5 6 35.5 12 35.5 19.5C35.5 27 29.5 33 22 33" fill="#1E74C9" opacity="0.45" />
+          <ellipse cx="22" cy="19.5" rx="6.2" ry="13.5" stroke="#BAE6FD" strokeWidth="1.7" />
+          <path d="M9 19.5H35" stroke="#BAE6FD" strokeWidth="1.7" />
+          <circle cx="22" cy="19.5" r="13.5" stroke={INK} strokeWidth="2.4" />
+          {/* Dark Pawn */}
+          <circle cx="30" cy="22.5" r="4" fill="#475569" stroke={INK} strokeWidth="2.2" />
+          <path d="M24 37.5C24 31.8 26.5 28.2 30 28.2C33.5 28.2 36 31.8 36 37.5H24Z" fill="#475569" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          {/* White Pawn */}
+          <circle cx="14.5" cy="21" r="4.4" fill="#FFFDF5" stroke={INK} strokeWidth="2.3" />
+          <circle cx="13.2" cy="19.6" r="1.2" fill="#FFFFFF" />
+          <path d="M8 37.5C8 31 10.8 27 14.5 27C18.2 27 21 31 21 37.5H8Z" fill="#FFFDF5" stroke={INK} strokeWidth="2.3" strokeLinejoin="round" />
         </>
       );
 
     case 'playBot':
       return tile(
-        '#2A7DE1',
+        '#47A7FF',
+        '#1E6ED9',
+        'rgba(12, 46, 112, 0.55)',
         <>
-          <line x1="20" y1="6.5" x2="20" y2="11" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
-          <circle cx="20" cy="5.8" r="2.5" fill="#FF5A4E" stroke={INK} strokeWidth="1.9" />
-          <rect x="8" y="11" width="24" height="18.5" rx="5" fill="#F8FAFC" stroke={INK} strokeWidth="2.1" />
-          <rect x="11.5" y="15" width="17" height="8" rx="3" fill="#1E293B" stroke={INK} strokeWidth="1.8" />
-          <circle cx="16.2" cy="19" r="2.1" fill="#4ADE80" />
-          <circle cx="23.8" cy="19" r="2.1" fill="#4ADE80" />
-          <path d="M16 26H24" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-          <rect x="13" y="29.5" width="14" height="4.5" rx="1.5" fill="#94A3B8" stroke={INK} strokeWidth="2" />
+          {/* Chunky Chess.com style Bot */}
+          <line x1="22" y1="6.5" x2="22" y2="11.5" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="22" cy="5.8" r="3" fill="#FF5A4E" stroke={INK} strokeWidth="2.2" />
+          <circle cx="21" cy="4.8" r="0.9" fill="#FFD4D1" />
+          <rect x="6" y="19" width="4" height="7" rx="1.8" fill="#94A3B8" stroke={INK} strokeWidth="2" />
+          <rect x="34" y="19" width="4" height="7" rx="1.8" fill="#94A3B8" stroke={INK} strokeWidth="2" />
+          <rect x="8.5" y="11.5" width="27" height="21" rx="6.5" fill="#F8FAFC" stroke={INK} strokeWidth="2.5" />
+          <path d="M8.5 26.5H35.5V26.5C35.5 30.1 32.6 32.5 29 32.5H15C11.4 32.5 8.5 30.1 8.5 26.5Z" fill="#CBD5E1" />
+          <rect x="8.5" y="11.5" width="27" height="21" rx="6.5" stroke={INK} strokeWidth="2.5" />
+          <rect x="12.5" y="15.5" width="19" height="9.5" rx="3.5" fill="#1E293B" stroke={INK} strokeWidth="2" />
+          <circle cx="17.5" cy="20.2" r="2.6" fill="#4ADE80" />
+          <circle cx="26.5" cy="20.2" r="2.6" fill="#4ADE80" />
+          <circle cx="16.7" cy="19.3" r="0.9" fill="#FFFFFF" />
+          <circle cx="25.7" cy="19.3" r="0.9" fill="#FFFFFF" />
+          <path d="M17.5 28.2H26.5" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
+          <rect x="14.5" y="32.5" width="15" height="5" rx="2" fill="#94A3B8" stroke={INK} strokeWidth="2.2" />
         </>
       );
 
     case 'playCoach':
       return tile(
-        '#6B4CE6',
+        '#8567FF',
+        '#5537C9',
+        'rgba(34, 17, 102, 0.55)',
         <>
+          {/* Mortarboard + gold tassel & sparkle */}
           <path
-            d="M11 19V27C11 29.8 15 32.2 20 32.2C25 32.2 29 29.8 29 27V19H11Z"
+            d="M12 21V29.5C12 32.8 16.5 35.5 22 35.5C27.5 35.5 32 32.8 32 29.5V21H12Z"
             fill="#4338CA"
             stroke={INK}
-            strokeWidth="2.1"
+            strokeWidth="2.4"
             strokeLinejoin="round"
           />
           <path
-            d="M20 8.5L35 15L20 21.5L5 15L20 8.5Z"
+            d="M22 9L38.5 16.5L22 24L5.5 16.5L22 9Z"
             fill="#FFFDF5"
             stroke={INK}
-            strokeWidth="2.1"
+            strokeWidth="2.5"
             strokeLinejoin="round"
           />
-          <path d="M32 16.5V27" stroke="#FBBF24" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="32" cy="28.5" r="2.3" fill="#FBBF24" stroke={INK} strokeWidth="1.8" />
+          <circle cx="22" cy="16.5" r="2.2" fill="#FFC82C" stroke={INK} strokeWidth="1.6" />
+          <path d="M35 18.5V30" stroke="#FFC82C" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="35" cy="31.5" r="2.8" fill="#FFC82C" stroke={INK} strokeWidth="2" />
         </>
       );
 
     case 'puzzles':
       return tile(
-        '#E87A1E',
+        '#FF8A2B',
+        '#D45A0D',
+        'rgba(104, 34, 0, 0.55)',
         <>
-          {/* Jigsaw puzzle piece with chess bolt */}
+          {/* Chunky 3D Puzzle Piece with bold bolt */}
           <path
-            d="M10.5 11H16.5C16.5 8.8 18.1 7 20 7C21.9 7 23.5 8.8 23.5 11H29.5V17C31.7 17 33.5 18.6 33.5 20.5C33.5 22.4 31.7 24 29.5 24V30H23.5C23.5 27.8 21.9 26 20 26C18.1 26 16.5 27.8 16.5 30H10.5V24C8.3 24 6.5 22.4 6.5 20.5C6.5 18.6 8.3 17 10.5 17V11Z"
-            fill="#FFE055"
+            d="M11 12.5H18C18 9.8 19.8 7.5 22 7.5C24.2 7.5 26 9.8 26 12.5H33V19.5C35.7 19.5 38 21.3 38 23.5C38 25.7 35.7 27.5 33 27.5V34.5H26C26 31.8 24.2 29.5 22 29.5C19.8 29.5 18 31.8 18 34.5H11V27.5C8.3 27.5 6 25.7 6 23.5C6 21.3 8.3 19.5 11 19.5V12.5Z"
+            fill="#FFE047"
             stroke={INK}
-            strokeWidth="2.1"
+            strokeWidth="2.5"
             strokeLinejoin="round"
           />
-          <path d="M21 15L17.5 21H20.5L19 26L22.5 20H19.5L21 15Z" fill={INK} />
+          <path d="M23.2 16.5L19 23.5H22.5L20.8 29.5L25 22.5H21.5L23.2 16.5Z" fill={INK} />
+          <path d="M13 15.5H17" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
         </>
       );
 
     case 'puzzleRush':
       return tile(
-        '#D93B2B',
+        '#F44336',
+        '#B71C1C',
+        'rgba(92, 12, 12, 0.58)',
         <>
-          {/* Stopwatch + lightning bolt for timed Puzzle Rush */}
-          <rect x="17" y="5.5" width="6" height="3" rx="1" fill="#F8FAFC" stroke={INK} strokeWidth="1.8" />
-          <circle cx="20" cy="21.5" r="12" fill="#FFFDF5" stroke={INK} strokeWidth="2.2" />
-          <circle cx="20" cy="21.5" r="9" fill="#FEE2E2" />
+          {/* Chunky Stopwatch + Bold 3D Lightning Bolt */}
+          <rect x="18.5" y="5.5" width="7" height="3.8" rx="1.4" fill="#E2E8F0" stroke={INK} strokeWidth="2.1" />
+          <line x1="31.5" y1="10.5" x2="34.5" y2="8" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="22" cy="23.5" r="13.5" fill="#FFFDF5" stroke={INK} strokeWidth="2.6" />
+          <circle cx="22" cy="23.5" r="10" fill="#FEE2E2" />
           <path
-            d="M21.8 12.5L15 21.8H19.5L17.8 30.5L25.5 20.2H20.8L21.8 12.5Z"
+            d="M24 13L16 24H21.2L19.2 34L28.5 22H23L24 13Z"
+            fill="#FFE047"
+            stroke={INK}
+            strokeWidth="2.3"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'soloChess':
+      return tile(
+        '#29B573',
+        '#147D4E',
+        'rgba(8, 56, 34, 0.55)',
+        <>
+          {/* 2x2 Chess.com Green & Cream Board + Knight */}
+          <rect x="6.5" y="6.5" width="31" height="31" rx="4" fill={BOARD_GREEN} stroke={INK} strokeWidth="2.4" />
+          <rect x="8" y="8" width="14" height="14" fill={BOARD_LIGHT} />
+          <rect x="22" y="22" width="14" height="14" fill={BOARD_LIGHT} />
+          <rect x="6.5" y="6.5" width="31" height="31" rx="4" stroke={INK} strokeWidth="2.4" />
+          <path d="M14 34.5H30V31H14V34.5Z" fill="#FFC82C" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <path
+            d="M16 31C16 25.5 18 22 21 20L16 18.8L14 15.5L18.5 11.5L21 8.5L24.5 11C28.5 12.5 29.8 17.5 29.2 23C28.7 26.8 27.5 29.2 27.5 31H16Z"
+            fill="#FFFDF5"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <circle cx="20.5" cy="14.5" r="1.7" fill={INK} />
+        </>
+      );
+
+    case 'coords':
+      return tile(
+        '#F43F5E',
+        '#BE123C',
+        'rgba(88, 10, 32, 0.55)',
+        <>
+          {/* 2x2 Chess.com Board + Precision Bullseye */}
+          <rect x="7" y="7" width="30" height="30" rx="4" fill={BOARD_LIGHT} stroke={INK} strokeWidth="2.4" />
+          <rect x="22" y="8.5" width="13.5" height="13.5" fill={BOARD_GREEN} />
+          <rect x="8.5" y="22" width="13.5" height="13.5" fill={BOARD_GREEN} />
+          <rect x="7" y="7" width="30" height="30" rx="4" stroke={INK} strokeWidth="2.4" />
+          <circle cx="22" cy="22" r="9.5" fill="#FFFDF5" fillOpacity="0.88" stroke="#EF4444" strokeWidth="3" />
+          <circle cx="22" cy="22" r="4" fill="#EF4444" stroke={INK} strokeWidth="2" />
+          <path d="M22 6V13.5M22 30.5V38M6 22H13.5M30.5 22H38" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+        </>
+      );
+
+    case 'endgame':
+      return tile(
+        '#F59E0B',
+        '#B45309',
+        'rgba(88, 36, 0, 0.55)',
+        <>
+          {/* Chunky 3D Staunton King */}
+          <path d="M22 5.2V11.2M19 8.2H25" stroke="#FFE047" strokeWidth="2.8" strokeLinecap="round" />
+          <path
+            d="M13 17C13 13.8 16.2 12 19.5 13.5L22 15L24.5 13.5C27.8 12 31 13.8 31 17C31 20.8 28.5 24.5 27.2 27.5H16.8C15.5 24.5 13 20.8 13 17Z"
+            fill="#FFFDF5"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path d="M22 15L24.5 13.5C27.8 12 31 13.8 31 17C31 20.8 28.5 24.5 27.2 27.5H23C24.5 24 26 20 22 15Z" fill="#E2D9C5" />
+          <rect x="15" y="27.5" width="14" height="3.6" rx="1.6" fill="#FFC82C" stroke={INK} strokeWidth="2.2" />
+          <path
+            d="M11.5 37.5H32.5V33.6C32.5 32 31.2 31 29.4 31H14.6C12.8 31 11.5 32 11.5 33.6V37.5Z"
+            fill="#FFE047"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'analyze':
+      return tile(
+        '#2B8AE2',
+        '#1D4ED8',
+        'rgba(12, 34, 102, 0.55)',
+        <>
+          {/* 2x2 Chess.com Board + Magnifier + Rising Eval */}
+          <rect x="6.5" y="6.5" width="19" height="19" rx="3" fill={BOARD_LIGHT} stroke={INK} strokeWidth="2.2" />
+          <rect x="7.5" y="7.5" width="8.5" height="8.5" fill={BOARD_GREEN} />
+          <rect x="16" y="16" width="8.5" height="8.5" fill={BOARD_GREEN} />
+          <rect x="6.5" y="6.5" width="19" height="19" rx="3" stroke={INK} strokeWidth="2.2" />
+          <path d="M29.5 28.5L37 36" stroke={INK} strokeWidth="5.8" strokeLinecap="round" />
+          <path d="M29.5 28.5L37 36" stroke="#FFC82C" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="23" cy="22" r="9.5" fill="#E0F2FE" stroke={INK} strokeWidth="2.5" />
+          <path d="M18.2 23.8L21.2 20.2L23.5 22.5L27.5 18" stroke="#16A34A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'review':
+      return tile(
+        '#81B64C',
+        '#4E8236',
+        'rgba(32, 62, 18, 0.55)',
+        <>
+          {/* Chess.com Game Review Star/Check Badge */}
+          <circle cx="22" cy="22" r="14" fill="#FFFDF5" stroke={INK} strokeWidth="2.5" />
+          <circle cx="22" cy="22" r="10.5" fill="#DCFCE7" />
+          <path d="M15.5 22.5L20 27.2L29.5 17.2" stroke="#16A34A" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'editor':
+      return tile(
+        '#E59819',
+        '#A16207',
+        'rgba(78, 42, 0, 0.55)',
+        <>
+          {/* 2x2 Chess.com Board + Chunky Cartoon Pencil */}
+          <rect x="6.5" y="8" width="24" height="24" rx="3.5" fill={BOARD_LIGHT} stroke={INK} strokeWidth="2.2" />
+          <rect x="7.5" y="9" width="11" height="11" fill={BOARD_GREEN} />
+          <rect x="18.5" y="20" width="11" height="11" fill={BOARD_GREEN} />
+          <rect x="6.5" y="8" width="24" height="24" rx="3.5" stroke={INK} strokeWidth="2.2" />
+          <path
+            d="M12 32.5L14.5 24L29 9.5C30.4 8.1 32.6 8.1 34 9.5L35.5 11C36.9 12.4 36.9 14.6 35.5 16L21 30.5L12 32.5Z"
+            fill="#FFE047"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path d="M29 9.5C30.4 8.1 32.6 8.1 34 9.5L35.5 11C36.9 12.4 36.9 14.6 35.5 16L32.8 18.7L26.3 12.2L29 9.5Z" fill="#FB7185" stroke={INK} strokeWidth="2.2" />
+          <path d="M12 32.5L14.5 24L21 30.5L12 32.5Z" fill="#FDE68A" stroke={INK} strokeWidth="2.1" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'openings':
+      return tile(
+        '#22B8CF',
+        '#0F766E',
+        'rgba(8, 54, 50, 0.55)',
+        <>
+          {/* Chunky 3D Open Book + Red Bookmark */}
+          <path
+            d="M6.5 11.5C6.5 10 7.8 9 9.5 9H21.5V34H9.5C7.8 34 6.5 33 6.5 31.5V11.5Z"
+            fill="#FFFDF5"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M37.5 11.5C37.5 10 36.2 9 34.5 9H22.5V34H34.5C36.2 34 37.5 33 37.5 31.5V11.5Z"
+            fill="#E2E8F0"
+            stroke={INK}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path d="M11 15.5H17.5M11 20.5H17.5M26.5 15.5H33M26.5 20.5H33" stroke="#64748B" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M27.5 9H32.2V19L29.8 17L27.5 19V9Z" fill="#EF4444" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'tournament':
+      return tile(
+        '#E59819',
+        '#9A5B06',
+        'rgba(74, 38, 0, 0.58)',
+        <>
+          {/* Chunky 3D Golden Trophy */}
+          <path d="M13.5 12H8C8 17.5 10.2 21 13.5 21.5" stroke="#FFE047" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M30.5 12H36C36 17.5 33.8 21 30.5 21.5" stroke="#FFE047" strokeWidth="3.2" strokeLinecap="round" />
+          <path
+            d="M13.5 8.5H30.5V18.8C30.5 23.8 26.7 27.8 22 27.8C17.3 27.8 13.5 23.8 13.5 18.8V8.5Z"
+            fill="#FFE047"
+            stroke={INK}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M22 13L23.2 15.6L26 16L24 18L24.5 20.8L22 19.4L19.5 20.8L20 18L18 16L20.8 15.6L22 13Z"
+            fill="#F59E0B"
+            stroke={INK}
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <rect x="19.5" y="27.8" width="5" height="4.8" fill="#F59E0B" stroke={INK} strokeWidth="2" />
+          <rect x="14.5" y="32.5" width="15" height="4.5" rx="1.8" fill="#F59E0B" stroke={INK} strokeWidth="2.3" />
+        </>
+      );
+
+    case 'stats':
+      return tile(
+        '#3B82F6',
+        '#1E40AF',
+        'rgba(12, 28, 86, 0.55)',
+        <>
+          {/* 3 Chunky 3D Bars + Rising Arrow */}
+          <rect x="7.5" y="24" width="7.2" height="12.5" rx="2" fill="#38BDF8" stroke={INK} strokeWidth="2.3" />
+          <rect x="18.4" y="17.5" width="7.2" height="19" rx="2" fill="#81B64C" stroke={INK} strokeWidth="2.3" />
+          <rect x="29.3" y="11" width="7.2" height="25.5" rx="2" fill="#FFE047" stroke={INK} strokeWidth="2.3" />
+          <path d="M9 17.5L20 11.5L32.5 6.5" stroke="#FFFDF5" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="33" cy="6.5" r="2.5" fill="#FFE047" stroke={INK} strokeWidth="1.7" />
+        </>
+      );
+
+    case 'dailyPuzzle':
+      return tile(
+        '#E11D48',
+        '#9F1239',
+        'rgba(74, 6, 26, 0.58)',
+        <>
+          {/* Ring-bound Calendar + Big Gold Star */}
+          <rect x="8" y="11" width="28" height="25.5" rx="4.5" fill="#FFFDF5" stroke={INK} strokeWidth="2.5" />
+          <path d="M8 15.5C8 13 10 11 12.5 11H31.5C34 11 36 13 36 15.5V18.5H8V15.5Z" fill="#EF4444" stroke={INK} strokeWidth="2.3" />
+          <line x1="15.5" y1="7" x2="15.5" y2="13" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="28.5" y1="7" x2="28.5" y2="13" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+          <path
+            d="M22 20.5L24.2 24.8L29 25.5L25.5 28.8L26.3 33.5L22 31.2L17.7 33.5L18.5 28.8L15 25.5L19.8 24.8L22 20.5Z"
+            fill="#FFE047"
+            stroke={INK}
+            strokeWidth="2.1"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'streak':
+      return tile(
+        '#F04438',
+        '#B42318',
+        'rgba(82, 12, 8, 0.58)',
+        <>
+          {/* Chunky 3D Cartoon Flame */}
+          <path
+            d="M22.5 5.5C22.5 5.5 33 12.8 33 23.5C33 30.8 28 36.5 22 36.5C16 36.5 11 30.8 11 23.5C11 18.2 13.6 13.5 16.5 11C16.5 15 19 16.5 19 16.5C19 16.5 18.2 10 22.5 5.5Z"
+            fill="#FF7A1A"
+            stroke={INK}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M22 21C22 21 26.5 24.5 26.5 28.8C26.5 31.6 24.5 33.8 22 33.8C19.5 33.8 17.5 31.6 17.5 28.8C17.5 25.6 19.5 22.8 22 21Z"
             fill="#FFE047"
             stroke={INK}
             strokeWidth="2"
@@ -133,206 +411,7 @@ export function VeritasEmblem({ name = 'player', className = 'w-9 h-9' }) {
         </>
       );
 
-    case 'soloChess':
-      return tile(
-        '#1D9B74',
-        <>
-          {/* 2x2 board + lone highlighted knight */}
-          <rect x="7" y="7" width="26" height="26" rx="3" fill="#0F766E" stroke={INK} strokeWidth="2" />
-          <rect x="8" y="8" width="12" height="12" fill="#CCFBF1" fillOpacity="0.3" />
-          <rect x="20" y="20" width="12" height="12" fill="#CCFBF1" fillOpacity="0.3" />
-          <path d="M14 31.5H26V28.5H14V31.5Z" fill="#F6C445" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" />
-          <path
-            d="M15.5 28.5C15.5 23.8 17 20.5 19.5 18.8L15.5 17.8L14 15L17.8 11.8L20.2 9L23 11.2C26.2 12.5 27.2 16.5 26.8 21.2C26.4 24.5 25.5 26.8 25.5 28.5H15.5Z"
-            fill="#FFFDF5"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <circle cx="19" cy="14.5" r="1.2" fill={INK} />
-        </>
-      );
-
-    case 'coords':
-      return tile(
-        '#D93B48',
-        <>
-          {/* 2x2 chessboard + precision crosshair */}
-          <rect x="7.5" y="7.5" width="25" height="25" rx="3" fill="#FFFDF5" stroke={INK} strokeWidth="2.1" />
-          <rect x="20" y="8.5" width="11.5" height="11.5" fill="#94A3B8" />
-          <rect x="8.5" y="20" width="11.5" height="11.5" fill="#94A3B8" />
-          <circle cx="20" cy="20" r="8.5" stroke="#EF4444" strokeWidth="2.4" fill="none" />
-          <circle cx="20" cy="20" r="3" fill="#EF4444" stroke={INK} strokeWidth="1.5" />
-          <path d="M20 7V13M20 27V33M7 20H13M27 20H33" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-        </>
-      );
-
-    case 'endgame':
-      return tile(
-        '#C78016',
-        <>
-          {/* True Staunton Chess King with cross finial */}
-          <path d="M20 5.5V10.5M17.5 8H22.5" stroke="#FFE047" strokeWidth="2.4" strokeLinecap="round" />
-          <path
-            d="M12.5 15.5C12.5 13 15.2 11.5 17.8 12.8L20 14L22.2 12.8C24.8 11.5 27.5 13 27.5 15.5C27.5 18.5 25.5 21.5 24.5 24.5H15.5C14.5 21.5 12.5 18.5 12.5 15.5Z"
-            fill="#FFFDF5"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <rect x="14" y="24.5" width="12" height="3.2" rx="1.4" fill="#F6C445" stroke={INK} strokeWidth="1.9" />
-          <path
-            d="M11 33.5H29V30.2C29 28.8 27.8 27.8 26.2 27.8H13.8C12.2 27.8 11 28.8 11 30.2V33.5Z"
-            fill="#FFE047"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-
-    case 'analyze':
-      return tile(
-        '#2274C4',
-        <>
-          <rect x="7" y="7" width="16" height="16" rx="2.5" fill="#FFFDF5" stroke={INK} strokeWidth="2" />
-          <rect x="8" y="8" width="7" height="7" fill="#94A3B8" />
-          <rect x="15" y="15" width="7" height="7" fill="#94A3B8" />
-          <path d="M27 26L33.5 32.5" stroke={INK} strokeWidth="4.8" strokeLinecap="round" />
-          <path d="M27 26L33.5 32.5" stroke="#FBBF24" strokeWidth="2.6" strokeLinecap="round" />
-          <circle cx="21" cy="20" r="8.5" fill="#E0F2FE" stroke={INK} strokeWidth="2.3" />
-          <path d="M17 21.5L19.5 18.5L21.5 20.5L24.8 16.8" stroke="#16A34A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      );
-
-    case 'review':
-      return tile(
-        '#4C9E2E',
-        <>
-          <circle cx="20" cy="20" r="12.5" fill="#FFFDF5" stroke={INK} strokeWidth="2.2" />
-          <path d="M14 20.5L18.2 24.8L26.8 15.8" stroke="#16A34A" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      );
-
-    case 'editor':
-      return tile(
-        '#C47D1A',
-        <>
-          <rect x="7.5" y="7.5" width="23" height="23" rx="2.5" fill="#FFFDF5" fillOpacity="0.22" stroke={INK} strokeWidth="1.8" />
-          <rect x="8.5" y="8.5" width="10.5" height="10.5" fill="#FFFDF5" fillOpacity="0.28" />
-          <rect x="19" y="19" width="10.5" height="10.5" fill="#FFFDF5" fillOpacity="0.28" />
-          <path
-            d="M11 29.5L13 22L26 9C27.2 7.8 29.1 7.8 30.3 9L31.5 10.2C32.7 11.4 32.7 13.3 31.5 14.5L18.5 27.5L11 29.5Z"
-            fill="#FFE047"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <path d="M26 9C27.2 7.8 29.1 7.8 30.3 9L31.5 10.2C32.7 11.4 32.7 13.3 31.5 14.5L29.2 16.8L23.7 11.3L26 9Z" fill="#FB7185" stroke={INK} strokeWidth="2" />
-          <path d="M11 29.5L13 22L18.5 27.5L11 29.5Z" fill="#FDE68A" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
-        </>
-      );
-
-    case 'openings':
-      return tile(
-        '#1D88A8',
-        <>
-          <path
-            d="M6.5 11C6.5 9.8 7.5 9 8.8 9H19.5V30.5H8.8C7.5 30.5 6.5 29.7 6.5 28.5V11Z"
-            fill="#FFFDF5"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M33.5 11C33.5 9.8 32.5 9 31.2 9H20.5V30.5H31.2C32.5 30.5 33.5 29.7 33.5 28.5V11Z"
-            fill="#E2E8F0"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <path d="M10.5 14.5H16M10.5 19H16M24 14.5H29.5M24 19H29.5" stroke="#64748B" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M25 9H28.8V16.8L26.9 15.2L25 16.8V9Z" fill="#EF4444" stroke={INK} strokeWidth="1.5" />
-        </>
-      );
-
-    case 'tournament':
-      return tile(
-        '#B87414',
-        <>
-          <path d="M12.5 11.5H8C8 16 9.8 18.8 12.5 19.2" stroke="#FFE047" strokeWidth="2.8" strokeLinecap="round" />
-          <path d="M27.5 11.5H32C32 16 30.2 18.8 27.5 19.2" stroke="#FFE047" strokeWidth="2.8" strokeLinecap="round" />
-          <path
-            d="M12.5 8.5H27.5V17.2C27.5 21.4 24.1 24.8 20 24.8C15.9 24.8 12.5 21.4 12.5 17.2V8.5Z"
-            fill="#FFE047"
-            stroke={INK}
-            strokeWidth="2.1"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M20 12.2L21 14.3L23.3 14.6L21.6 16.2L22 18.5L20 17.4L18 18.5L18.4 16.2L16.7 14.6L19 14.3L20 12.2Z"
-            fill="#F59E0B"
-            stroke={INK}
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          <rect x="18" y="24.8" width="4" height="4.5" fill="#F59E0B" stroke={INK} strokeWidth="1.8" />
-          <rect x="13.5" y="29" width="13" height="3.8" rx="1.5" fill="#F59E0B" stroke={INK} strokeWidth="2" />
-        </>
-      );
-
-    case 'stats':
-      return tile(
-        '#365B9E',
-        <>
-          <rect x="7.5" y="22" width="6.2" height="10.5" rx="1.5" fill="#38BDF8" stroke={INK} strokeWidth="2" />
-          <rect x="16.9" y="16" width="6.2" height="16.5" rx="1.5" fill="#4ADE80" stroke={INK} strokeWidth="2" />
-          <rect x="26.3" y="10.5" width="6.2" height="22" rx="1.5" fill="#FFE047" stroke={INK} strokeWidth="2" />
-          <path d="M8.5 16.5L18 11L28.5 6.5" stroke="#FFFDF5" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="29" cy="6.5" r="2.1" fill="#FFE047" stroke={INK} strokeWidth="1.4" />
-        </>
-      );
-
-    case 'dailyPuzzle':
-      return tile(
-        '#C43C58',
-        <>
-          <rect x="8" y="10.5" width="24" height="22" rx="4" fill="#FFFDF5" stroke={INK} strokeWidth="2.1" />
-          <path d="M8 14.5C8 12.3 9.8 10.5 12 10.5H28C30.2 10.5 32 12.3 32 14.5V17H8V14.5Z" fill="#EF4444" stroke={INK} strokeWidth="2" />
-          <line x1="14.5" y1="7.5" x2="14.5" y2="12" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="25.5" y1="7.5" x2="25.5" y2="12" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-          <path
-            d="M20 19.2L21.9 22.8L25.8 23.4L23 26.1L23.7 30L20 28.1L16.3 30L17 26.1L14.2 23.4L18.1 22.8L20 19.2Z"
-            fill="#FFE047"
-            stroke={INK}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-
-    case 'streak':
-      return tile(
-        '#C73A2B',
-        <>
-          <path
-            d="M20.5 6C20.5 6 29.5 12.2 29.5 21.5C29.5 27.6 25.2 32.5 20 32.5C14.8 32.5 10.5 27.6 10.5 21.5C10.5 17 12.8 13 15.2 10.8C15.2 14.2 17.5 15.5 17.5 15.5C17.5 15.5 16.8 9.8 20.5 6Z"
-            fill="#FF8A2B"
-            stroke={INK}
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M20 19.5C20 19.5 23.8 22.5 23.8 26C23.8 28.4 22.1 30.2 20 30.2C17.9 30.2 16.2 28.4 16.2 26C16.2 23.4 17.9 21 20 19.5Z"
-            fill="#FFE047"
-            stroke={INK}
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-
     default:
-      return tile('#2B59C3', <circle cx="20" cy="20" r="8" fill="#FFE047" stroke={INK} strokeWidth="2.2" />);
+      return tile('#4482FF', '#2556C7', 'rgba(14, 34, 92, 0.55)', <circle cx="22" cy="22" r="9" fill="#FFE047" stroke={INK} strokeWidth="2.5" />);
   }
 }
