@@ -52,6 +52,8 @@ const SLATE_CTA_LABELS = new Set([
   'Hint',
   'Replay',
   'Start Survival (3 Strikes)',
+  'Undo',
+  'Reset',
 ]);
 
 function toSolidColor(color) {
@@ -220,6 +222,32 @@ export default function PlayScreenEnhancer() {
             btn.classList.remove('veritas-cta-green');
             btn.classList.add('veritas-btn-slate');
           }
+        }
+      });
+
+      // 1l. Solo Chess, Coach Feedback Chips & Accessibility aria-labels
+      document.querySelectorAll('button[title]:not([aria-label])').forEach((btn) => {
+        const title = btn.getAttribute('title');
+        if (title) btn.setAttribute('aria-label', title);
+      });
+
+      // Solo Chess active card & Solved ✓
+      document.querySelectorAll('main section div.space-y-1\\.5 > button.border-white').forEach((card) => {
+        card.style.borderColor = '#81B64C';
+        card.style.backgroundColor = 'rgba(129, 182, 76, 0.14)';
+      });
+
+      // Coach live feedback chips (Best Move, Great Find, Inaccuracy, Mistake, Blunder)
+      document.querySelectorAll('main section span').forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (t === 'Best Move') {
+          sp.style.backgroundColor = 'rgba(129, 182, 76, 0.22)';
+          sp.style.color = '#81B64C';
+          sp.style.border = '1px solid rgba(129, 182, 76, 0.5)';
+        } else if (t === 'Great Find') {
+          sp.style.backgroundColor = 'rgba(92, 139, 176, 0.22)';
+          sp.style.color = '#93C5FD';
+          sp.style.border = '1px solid rgba(92, 139, 176, 0.5)';
         }
       });
 

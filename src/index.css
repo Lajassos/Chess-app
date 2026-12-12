@@ -488,3 +488,105 @@ div.fixed.inset-0.z-50 textarea:focus {
   border-color: #81B64C !important;
   box-shadow: 0 0 0 1.5px rgba(129, 182, 76, 0.45);
 }
+
+/* Full-App Board Coordinates, Check Glow, Mobile 100dvh & Light Ivory Contrast Audit */
+div[role="grid"][aria-label="Chessboard"] span.text-\[12px\].font-bold.leading-none.pointer-events-none {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+/* Check King radial crimson glow & premove highlight */
+div[role="grid"][aria-label="Chessboard"] div.bg-\[\#b83227\]\/55 {
+  background-color: rgba(235, 64, 52, 0.42) !important;
+}
+div.font-mono.tabular-nums.bg-\[\#8f2d26\] {
+  background-color: #C94A4A !important;
+  border-color: #EF4444 !important;
+  color: #FFFFFF !important;
+}
+
+/* Touch safety on Promotion Picker */
+div[role="dialog"][aria-label="Choose promotion piece"] {
+  touch-action: none;
+}
+
+/* Mobile 100dvh compact viewport fit */
+@media (max-width: 767px) {
+  header ~ main {
+    padding-top: 0.45rem !important;
+    padding-bottom: 1rem !important;
+  }
+  main > section:first-of-type {
+    gap: 0.35rem !important;
+  }
+}
+
+/* Complete Light Ivory Mode (.veritas-light) WCAG Contrast Audit */
+.veritas-light .veritas-cta-green,
+.veritas-light .veritas-cta-green * {
+  color: #FFFFFF !important;
+}
+.veritas-light .veritas-btn-slate,
+.veritas-light .veritas-btn-slate * {
+  background-color: #E5DFD3 !important;
+  color: #1B2436 !important;
+  border-bottom-color: #BFB7A6 !important;
+}
+.veritas-light .veritas-btn-slate:hover {
+  background-color: #DAD2C2 !important;
+}
+.veritas-light button[aria-label="First move"],
+.veritas-light button[aria-label="Previous move"],
+.veritas-light button[aria-label="Next move"],
+.veritas-light button[aria-label="Last move"],
+.veritas-light button[aria-label="Latest move"],
+.veritas-light button[aria-label="Flip board"],
+.veritas-light button[title="Flip Board (F)"] {
+  background-color: #E5DFD3 !important;
+  border-bottom-color: #BFB7A6 !important;
+  color: #1B2436 !important;
+}
+.veritas-light button[aria-label="First move"]:hover:not(:disabled),
+.veritas-light button[aria-label="Previous move"]:hover:not(:disabled),
+.veritas-light button[aria-label="Next move"]:hover:not(:disabled),
+.veritas-light button[aria-label="Last move"]:hover:not(:disabled),
+.veritas-light button[aria-label="Latest move"]:hover:not(:disabled),
+.veritas-light button[aria-label="Flip board"]:hover:not(:disabled),
+.veritas-light button[title="Flip Board (F)"]:hover:not(:disabled) {
+  background-color: #DAD2C2 !important;
+  color: #1B2436 !important;
+}
+.veritas-light div.grid.grid-cols-\[34px_1fr_1fr\] > button.bg-\[\#243452\].font-bold {
+  background-color: rgba(129, 182, 76, 0.28) !important;
+  border-color: #538032 !important;
+  color: #1B2436 !important;
+}
+.veritas-light [data-veritas-exit-zen="1"] {
+  background-color: rgba(250, 248, 242, 0.94) !important;
+  color: #1B2436 !important;
+  border-color: #D2CBB9 !important;
+}
+.veritas-light .bg-\[\#111928\]\/60,
+.veritas-light .bg-\[\#111928\]\/70,
+.veritas-light .bg-\[\#111928\]\/80 {
+  background-color: rgba(250, 248, 242, 0.9) !important;
+}
+.veritas-light .border-white\/\[0\.08\],
+.veritas-light .border-white\/\[0\.06\],
+.veritas-light .border-white\/\[0\.1\] {
+  border-color: #D2CBB9 !important;
+}
+.veritas-light [data-veritas-est-rating] {
+  background-color: #FAF8F2 !important;
+  border-color: #D2CBB9 !important;
+}
+.veritas-light [data-veritas-est-rating] span:last-child {
+  color: #3F6822 !important;
+}
+.veritas-light span[title="Best"] { color: #3F6822 !important; }
+.veritas-light span[title="Inaccuracy"] { color: #9A6B00 !important; }
+.veritas-light span[title="Mistake"] { color: #B45309 !important; }
+.veritas-light span[title="Blunder"] { color: #B91C1C !important; }
+.veritas-light span[title="Brilliant"] { color: #0F766E !important; }
+.veritas-light span[title="Great"] { color: #1D4ED8 !important; }
