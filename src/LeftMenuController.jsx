@@ -43,6 +43,21 @@ export default function LeftMenuController() {
       }
 
       if (isMenuView) {
+        // Highlight currently active route with Chess.com green left accent bar
+        const currentPath = window.location.pathname;
+        scrollBody.querySelectorAll('a[href]').forEach((a) => {
+          const href = a.getAttribute('href') || '';
+          const isActive =
+            (href === '/' && currentPath === '/') ||
+            (href !== '/' && (currentPath === href || currentPath.startsWith(`${href}/`))) ||
+            a.className.includes('bg-[#243452]');
+          if (isActive) {
+            a.setAttribute('data-veritas-active', 'true');
+          } else {
+            a.removeAttribute('data-veritas-active');
+          }
+        });
+
         const buttons = scrollBody.querySelectorAll('button');
         buttons.forEach((btn) => {
           const text = btn.textContent || '';
@@ -115,6 +130,41 @@ export default function LeftMenuController() {
           });
           scrollBody.insertBefore(backBtn, scrollBody.firstChild);
         }
+
+        // 2-tap confirmation guard on Reset All Data button
+        scrollBody.querySelectorAll('button').forEach((btn) => {
+          const txt = (btn.textContent || '').trim();
+          if (txt.includes('Reset Settings, History & Ratings') && !btn.dataset.veritasResetGuard) {
+            btn.dataset.veritasResetGuard = '1';
+            btn.style.border = '1px solid rgba(201, 74, 74, 0.45)';
+            btn.addEventListener(
+              'click',
+              (e) => {
+                if (btn.dataset.veritasResetArmed !== '1') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  btn.dataset.veritasResetArmed = '1';
+                  btn.style.boxShadow = '0 0 0 2px #E05A5A';
+                  let hint = btn.parentElement?.querySelector('[data-veritas-reset-hint="1"]');
+                  if (!hint && btn.parentElement) {
+                    hint = document.createElement('div');
+                    hint.setAttribute('data-veritas-reset-hint', '1');
+                    hint.className = 'text-[12px] font-semibold text-center mt-1.5';
+                    hint.style.color = '#FCA5A5';
+                    hint.textContent = 'Tap again within 3s to confirm full reset';
+                    btn.parentElement.appendChild(hint);
+                  }
+                  setTimeout(() => {
+                    btn.dataset.veritasResetArmed = '';
+                    btn.style.boxShadow = '';
+                    btn.parentElement?.querySelector('[data-veritas-reset-hint="1"]')?.remove();
+                  }, 3500);
+                }
+              },
+              true
+            );
+          }
+        });
       }
     };
 
@@ -124,7 +174,11 @@ export default function LeftMenuController() {
     if (root) {
       obs.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
-    return () => obs.disconnect();
+    window.addEventListener('popstate', syncDrawer);
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('popstate', syncDrawer);
+    };
   }, []);
 
   return customizeIconHost

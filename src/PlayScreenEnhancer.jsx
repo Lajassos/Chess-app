@@ -15,19 +15,41 @@ const GREEN_CTA_LABELS = new Set([
   'Play Again',
   'Start Game Review',
   'Analyze Position',
+  'Download 1200×1200 PNG',
+  'Copy PGN',
+  'Load into Analysis',
 ]);
 
 export default function PlayScreenEnhancer() {
   useEffect(() => {
     const enhance = () => {
-      // 1. Style primary Play, Puzzles, Rush, Review, and Modal CTAs as Chess.com 3D green buttons
-      const buttons = document.querySelectorAll('main section button, div.fixed.inset-0.z-\\[70\\] button');
+      // 1. Style primary Play, Puzzles, Rush, Review, Modal & Export CTAs as Chess.com 3D green buttons
+      const buttons = document.querySelectorAll(
+        'main section button, div.fixed.inset-0.z-\\[70\\] button, div.fixed.inset-0.z-50 button'
+      );
       buttons.forEach((btn) => {
         const text = (btn.textContent || '').trim();
         if (GREEN_CTA_LABELS.has(text) && !btn.classList.contains('veritas-cta-green')) {
           btn.classList.add('veritas-cta-green');
+        } else if (text === 'Copy FEN' && !btn.classList.contains('veritas-btn-slate')) {
+          btn.classList.add('veritas-btn-slate');
         }
       });
+
+      // 1b. ExportShareModal segmented tab highlight
+      const exportModal = document.querySelector('div.fixed.inset-0.z-50');
+      if (exportModal) {
+        const tabBar = exportModal.querySelector('div.grid.grid-cols-3');
+        if (tabBar) {
+          tabBar.querySelectorAll('button').forEach((tb) => {
+            if (tb.className.includes('bg-[#243452]')) {
+              tb.style.borderBottom = '2px solid #81B64C';
+            } else {
+              tb.style.borderBottom = '';
+            }
+          });
+        }
+      }
 
       // 2. Enhance GameOverModal & PuzzleSolvedModal header banner & rating delta colors
       const modal = document.querySelector('div.fixed.inset-0.z-\\[70\\] > div');
