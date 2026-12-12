@@ -232,7 +232,7 @@ export default function PlayScreenEnhancer() {
       });
 
       // Solo Chess active card & Solved ✓
-      document.querySelectorAll('main section div.space-y-1\\.5 > button.border-white').forEach((card) => {
+      document.querySelectorAll('main section div.space-y-1\.5 > button.border-white').forEach((card) => {
         card.style.borderColor = '#81B64C';
         card.style.backgroundColor = 'rgba(129, 182, 76, 0.14)';
       });
@@ -702,6 +702,51 @@ export default function PlayScreenEnhancer() {
           lbl.nextElementSibling.style.color = '#81B64C';
         }
       });
+
+      // 5. Online Play: auto-activate online gameMode when entering Online tab & colorize status
+      const onlineHeader = Array.from(document.querySelectorAll('main section span.text-\\[14px\\].font-semibold'))
+        .find((el) => (el.textContent || '').trim() === 'Online Multiplayer');
+      if (onlineHeader) {
+        const isOnlineActive = Boolean(document.querySelector('span[title="Waiting for opponent"], span[title="Opponent connected"]'));
+        const hasJoinParam = window.location.search.includes('join=');
+        const onlinePanel = onlineHeader.closest('div.space-y-3');
+        if (!isOnlineActive && !hasJoinParam && onlinePanel && !onlinePanel.dataset.veritasAutoOnline) {
+          const newCodeBtn = Array.from(onlinePanel.querySelectorAll('button')).find(
+            (b) => (b.textContent || '').trim() === 'New Code'
+          );
+          if (newCodeBtn) {
+            onlinePanel.dataset.veritasAutoOnline = '1';
+            setTimeout(() => newCodeBtn.click(), 50);
+          }
+        }
+        const statusSpan = onlineHeader.nextElementSibling;
+        if (statusSpan) {
+          const stText = (statusSpan.textContent || '').trim();
+          const dot = statusSpan.querySelector('span.rounded-full');
+          if (stText.startsWith('Connected') || stText.startsWith('Playing') || stText.startsWith('Spectating')) {
+            statusSpan.style.color = '#81B64C';
+            if (dot) { dot.style.backgroundColor = '#81B64C'; dot.style.borderColor = '#81B64C'; }
+          } else if (stText.includes('Connecting') || stText.includes('Reconnecting')) {
+            statusSpan.style.color = '#F7C631';
+            if (dot) { dot.style.backgroundColor = '#F7C631'; dot.style.borderColor = '#F7C631'; }
+          }
+        }
+        if (onlinePanel) {
+          const cancelBtn = Array.from(onlinePanel.querySelectorAll('button')).find(
+            (b) => (b.textContent || '').trim() === 'Cancel Matchmaking'
+          );
+          const quickMatchCard = cancelBtn?.closest('div.space-y-2');
+          if (cancelBtn && quickMatchCard && !quickMatchCard.querySelector('[data-veritas-lobby-hint]')) {
+            const hint = document.createElement('div');
+            hint.setAttribute('data-veritas-lobby-hint', '1');
+            hint.className = 'text-[11px] text-[#8F9EB5] leading-snug pt-0.5';
+            hint.textContent = 'Waiting for another live player on this time control. For instant games with a friend, share the Invite link below.';
+            quickMatchCard.appendChild(hint);
+          } else if (!cancelBtn) {
+            onlinePanel.querySelector('[data-veritas-lobby-hint]')?.remove();
+          }
+        }
+      }
 
       const rushBadges = document.querySelectorAll('main section span.w-5.h-5.rounded');
       rushBadges.forEach((badge) => {
